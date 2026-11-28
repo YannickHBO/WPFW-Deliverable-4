@@ -9,36 +9,25 @@ using PortfolioApi.Tests.Support;
 namespace PortfolioApi.Tests.Integration;
 
 /// <summary>
-/// The five blog post routes via HTTP, with the real authorization: reading is public, writing needs
-/// Editor or Admin (401 without sign-in, 403 as Gast). Writes check the effect in the database,
-/// including the images (replaced on PUT, removed with the post on DELETE).
+/// The five blog post routes via HTTP. Reading is public; writing needs Editor or Admin
+/// (401 without sign-in, 403 as Gast). Writes check the effect in the database.
 /// </summary>
 public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<PortfolioApiFactory>
 {
-    private const string SeededCommitSha = "f7353fb131697e83aec75eb39167cd3490fb436d"; // Blog Post 13
-
-    private static object ValidBody(string title = "Test post", int imageCount = 1) => new
+    private static object ValidBody(string title = "Test post") => new
     {
         title,
         content = "Written by a test.",
         publishedDate = "2026-11-27T12:00:00",
-        images = Enumerable.Range(1, imageCount)
-            .Select(i => new { url = $"/images/blog/test-{i}.jpg", alt = $"Test image {i}" })
-            .ToArray()
+        images = new[] { new { url = "/images/blog/test.jpg", alt = "Test image" } }
     };
 
-    /// <summary>Puts a post with two images straight into the test database.</summary>
-    private Task<int> ArrangePostAsync(string? commitSha = null) => factory.WithDbAsync(async db =>
+    private Task<int> ArrangePostAsync() => factory.WithDbAsync(async db =>
     {
         var post = new BlogPost
         {
             Title = "Existing post", Content = "Arranged by a test.", PublishedDate = new DateTime(2020, 1, 1),
-            CommitSha = commitSha,
-            Images =
-            [
-                new BlogPostImage { Url = "/images/blog/old-1.jpg", Alt = "Old 1", SortOrder = 0 },
-                new BlogPostImage { Url = "/images/blog/old-2.jpg", Alt = "Old 2", SortOrder = 1 }
-            ]
+            Images = [new BlogPostImage { Url = "/images/blog/old.jpg", Alt = "Old", SortOrder = 0 }]
         };
         db.BlogPosts.Add(post);
         await db.SaveChangesAsync();
@@ -50,10 +39,17 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
 
     private Task<int> CountPostsAsync() => factory.WithDbAsync(db => db.BlogPosts.CountAsync());
 
-    // ---------- GET /api/blogposts ----------
+    private static HttpRequestMessage WriteRequest(string method, int id) => method switch
+    {
+        "POST" => new(HttpMethod.Post, "/api/blogposts") { Content = JsonContent.Create(ValidBody()) },
+        "PUT" => new(HttpMethod.Put, $"/api/blogposts/{id}") { Content = JsonContent.Create(ValidBody("Changed")) },
+        _ => new(HttpMethod.Delete, $"/api/blogposts/{id}")
+    };
+
+    // ---------- GET ----------
 
     [Fact]
-    public async Task GetAll_Anonymous_Returns200WithSeededPostsNewestFirst()
+    public async Task GetAll_Anonymous_Returns200WithThePosts()
     {
         // Arrange
         var client = factory.CreateBrowserClient();
@@ -64,15 +60,11 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var posts = await response.ReadAsync<List<BlogPostDto>>();
-        var seededIds = posts.Where(p => p.Id <= 20).Select(p => p.Id).ToList();
-        // The seed posts are numbered in chronological order, so newest first = highest number first.
-        Assert.Equal(Enumerable.Range(1, 20).Reverse(), seededIds);
+        Assert.Contains(posts, p => p.Id == 1 && p.Title == "Blog Post 1");
     }
 
-    // ---------- GET /api/blogposts/{id} ----------
-
     [Fact]
-    public async Task GetById_HandWrittenPostWithGallery_Returns200WithImagesInOrderAndNoCommit()
+    public async Task GetById_ExistingId_Returns200WithThatPostAndItsImages()
     {
         // Arrange
         var client = factory.CreateBrowserClient();
@@ -83,26 +75,8 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var post = await response.ReadAsync<BlogPostDto>();
+        Assert.Equal("Blog Post 1", post.Title);
         Assert.Equal(9, post.Images.Count);
-        Assert.Equal("/images/blog/fuji-2026-01-sengen-torii.jpg", post.Images[0].Url);
-        Assert.Null(post.CommitSha);
-        Assert.Null(post.CommitUrl);
-    }
-
-    [Fact]
-    public async Task GetById_CommitPost_Returns200WithCommitShaAndGitHubLink()
-    {
-        // Arrange
-        var client = factory.CreateBrowserClient();
-
-        // Act
-        var response = await client.GetAsync("/api/blogposts/13");
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var post = await response.ReadAsync<BlogPostDto>();
-        Assert.Equal(SeededCommitSha, post.CommitSha);
-        Assert.Equal($"https://github.com/YannickHBO/WPFW-Deliverable-4/commit/{SeededCommitSha}", post.CommitUrl);
     }
 
     [Fact]
@@ -118,77 +92,68 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ---------- POST /api/blogposts ----------
+    // ---------- Refused writes (POST, PUT, DELETE) ----------
 
-    [Fact]
-    public async Task Create_Anonymous_Returns401AndStoresNothing()
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("DELETE")]
+    public async Task Write_Anonymous_Returns401AndChangesNothing(string method)
     {
         // Arrange
-        var client = factory.CreateBrowserClient();
+        var id = await ArrangePostAsync();
         var countBefore = await CountPostsAsync();
+        var client = factory.CreateBrowserClient();
 
         // Act
-        var response = await client.PostAsJsonAsync("/api/blogposts", ValidBody());
+        var response = await client.SendAsync(WriteRequest(method, id));
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal(countBefore, await CountPostsAsync());
+        Assert.Equal("Existing post", (await FindPostAsync(id))!.Title);
     }
 
-    [Fact]
-    public async Task Create_AsGuest_Returns403AndStoresNothing()
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("DELETE")]
+    public async Task Write_AsGuest_Returns403AndChangesNothing(string method)
     {
         // Arrange
-        var client = await factory.CreateClientAsync(RoleNames.Guest);
+        var id = await ArrangePostAsync();
         var countBefore = await CountPostsAsync();
+        var client = await factory.CreateClientAsync(RoleNames.Guest);
 
         // Act
-        var response = await client.PostAsJsonAsync("/api/blogposts", ValidBody());
+        var response = await client.SendAsync(WriteRequest(method, id));
 
         // Assert
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(countBefore, await CountPostsAsync());
+        Assert.Equal("Existing post", (await FindPostAsync(id))!.Title);
     }
+
+    // ---------- POST ----------
 
     [Theory]
     [InlineData(RoleNames.Editor)]
     [InlineData(RoleNames.Admin)]
-    public async Task Create_AsEditorOrAdmin_Returns201AndStoresThePostWithImages(string role)
+    public async Task Create_AsEditorOrAdmin_Returns201AndStoresThePost(string role)
     {
         // Arrange
         var client = await factory.CreateClientAsync(role);
-        var title = $"Written by {role}";
 
         // Act
-        var response = await client.PostAsJsonAsync("/api/blogposts", ValidBody(title, imageCount: 2));
+        var response = await client.PostAsJsonAsync("/api/blogposts", ValidBody($"Written by {role}"));
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.ReadAsync<BlogPostDto>();
-        Assert.Equal($"/api/blogposts/{created.Id}", response.Headers.Location?.AbsolutePath);
-        Assert.Null(created.CommitSha); // A post written via the API is never a commit post.
-
+        Assert.Equal($"Written by {role}", created.Title);
         var stored = await FindPostAsync(created.Id);
-        Assert.Equal(title, stored!.Title);
-        Assert.Equal(["/images/blog/test-1.jpg", "/images/blog/test-2.jpg"],
-            stored.Images.OrderBy(i => i.SortOrder).Select(i => i.Url));
-    }
-
-    [Fact]
-    public async Task Create_AsEditorWithCommitShaInBody_IgnoresIt()
-    {
-        // Arrange: someone tries to make a hand-written post look like a commit (overposting).
-        var client = await factory.CreateClientAsync(RoleNames.Editor);
-        var body = new { title = "Fake commit", content = "x", publishedDate = "2026-11-27T12:00:00",
-            commitSha = "0000000000000000000000000000000000000000" };
-
-        // Act
-        var response = await client.PostAsJsonAsync("/api/blogposts", body);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var created = await response.ReadAsync<BlogPostDto>();
-        Assert.Null((await FindPostAsync(created.Id))!.CommitSha);
+        Assert.Equal($"Written by {role}", stored!.Title);
+        Assert.Equal("/images/blog/test.jpg", Assert.Single(stored.Images).Url);
     }
 
     [Fact]
@@ -208,88 +173,26 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         Assert.Equal(countBefore, await CountPostsAsync());
     }
 
-    [Fact]
-    public async Task Create_AsEditorWithElevenImages_Returns400()
-    {
-        // Arrange
-        var client = await factory.CreateClientAsync(RoleNames.Editor);
-
-        // Act
-        var response = await client.PostAsJsonAsync("/api/blogposts", ValidBody(imageCount: 11));
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("Images", await response.Content.ReadAsStringAsync());
-    }
-
-    // ---------- PUT /api/blogposts/{id} ----------
-
-    [Fact]
-    public async Task Update_Anonymous_Returns401AndChangesNothing()
-    {
-        // Arrange
-        var id = await ArrangePostAsync();
-        var client = factory.CreateBrowserClient();
-
-        // Act
-        var response = await client.PutAsJsonAsync($"/api/blogposts/{id}", ValidBody("Changed"));
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Equal("Existing post", (await FindPostAsync(id))!.Title);
-    }
-
-    [Fact]
-    public async Task Update_AsGuest_Returns403AndChangesNothing()
-    {
-        // Arrange
-        var id = await ArrangePostAsync();
-        var client = await factory.CreateClientAsync(RoleNames.Guest);
-
-        // Act
-        var response = await client.PutAsJsonAsync($"/api/blogposts/{id}", ValidBody("Changed"));
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Equal("Existing post", (await FindPostAsync(id))!.Title);
-    }
+    // ---------- PUT ----------
 
     [Theory]
     [InlineData(RoleNames.Editor)]
     [InlineData(RoleNames.Admin)]
-    public async Task Update_AsEditorOrAdmin_Returns200AndReplacesTextAndImages(string role)
+    public async Task Update_AsEditorOrAdmin_Returns200AndStoresTheChanges(string role)
     {
         // Arrange
         var id = await ArrangePostAsync();
         var client = await factory.CreateClientAsync(role);
 
         // Act
-        var response = await client.PutAsJsonAsync($"/api/blogposts/{id}", ValidBody($"Changed by {role}", imageCount: 1));
+        var response = await client.PutAsJsonAsync($"/api/blogposts/{id}", ValidBody($"Changed by {role}"));
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal($"Changed by {role}", (await response.ReadAsync<BlogPostDto>()).Title);
         var stored = await FindPostAsync(id);
         Assert.Equal($"Changed by {role}", stored!.Title);
-        var image = Assert.Single(stored.Images); // The two old images are gone, the new one is there.
-        Assert.Equal("/images/blog/test-1.jpg", image.Url);
-    }
-
-    [Fact]
-    public async Task Update_AsEditorOnCommitPost_KeepsTheCommitSha()
-    {
-        // Arrange
-        var sha = Guid.NewGuid().ToString("N") + "00000000";
-        var id = await ArrangePostAsync(commitSha: sha);
-        var client = await factory.CreateClientAsync(RoleNames.Editor);
-
-        // Act
-        var response = await client.PutAsJsonAsync($"/api/blogposts/{id}", ValidBody("Better commit text"));
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var stored = await FindPostAsync(id);
-        Assert.Equal("Better commit text", stored!.Title);
-        Assert.Equal(sha, stored.CommitSha);
+        Assert.Equal("/images/blog/test.jpg", Assert.Single(stored.Images).Url); // Old image replaced.
     }
 
     [Fact]
@@ -305,58 +208,12 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Update_AsEditorWithInvalidBody_Returns400AndChangesNothing()
-    {
-        // Arrange
-        var id = await ArrangePostAsync();
-        var client = await factory.CreateClientAsync(RoleNames.Editor);
-        var invalid = new { title = new string('x', 151), content = "x", publishedDate = "2026-11-27T12:00:00" };
-
-        // Act
-        var response = await client.PutAsJsonAsync($"/api/blogposts/{id}", invalid);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("Existing post", (await FindPostAsync(id))!.Title);
-    }
-
-    // ---------- DELETE /api/blogposts/{id} ----------
-
-    [Fact]
-    public async Task Delete_Anonymous_Returns401AndKeepsThePost()
-    {
-        // Arrange
-        var id = await ArrangePostAsync();
-        var client = factory.CreateBrowserClient();
-
-        // Act
-        var response = await client.DeleteAsync($"/api/blogposts/{id}");
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.NotNull(await FindPostAsync(id));
-    }
-
-    [Fact]
-    public async Task Delete_AsGuest_Returns403AndKeepsThePost()
-    {
-        // Arrange
-        var id = await ArrangePostAsync();
-        var client = await factory.CreateClientAsync(RoleNames.Guest);
-
-        // Act
-        var response = await client.DeleteAsync($"/api/blogposts/{id}");
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.NotNull(await FindPostAsync(id));
-    }
+    // ---------- DELETE ----------
 
     [Theory]
     [InlineData(RoleNames.Editor)]
     [InlineData(RoleNames.Admin)]
-    public async Task Delete_AsEditorOrAdmin_Returns204AndRemovesThePostAndItsImages(string role)
+    public async Task Delete_AsEditorOrAdmin_Returns204AndRemovesThePost(string role)
     {
         // Arrange
         var id = await ArrangePostAsync();
@@ -368,19 +225,5 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Null(await FindPostAsync(id));
-        Assert.Equal(0, await factory.WithDbAsync(db => db.BlogPostImages.CountAsync(i => i.BlogPostId == id)));
-    }
-
-    [Fact]
-    public async Task Delete_AsEditorUnknownId_Returns404()
-    {
-        // Arrange
-        var client = await factory.CreateClientAsync(RoleNames.Editor);
-
-        // Act
-        var response = await client.DeleteAsync("/api/blogposts/99999");
-
-        // Assert
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

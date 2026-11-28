@@ -169,8 +169,8 @@ mag schrijven.
 De policy staat met `[Authorize(Policy = Policies.CanEditContent)]` **op elke schrijfactie**, zoals in
 de les. Het alternatief is de policy op de hele controller zetten en de GET-routes vrijgeven met
 `[AllowAnonymous]`; dan is een nieuwe route standaard afgeschermd. Ik heb gekozen voor de variant per
-actie, omdat je bij elke route direct ziet wat er geldt. De integratietesten controleren dat geen
-enkele schrijfroute zonder deze policy bereikbaar is.
+actie, omdat je bij elke route direct ziet wat er geldt. De integratietests controleren voor elke
+POST, PUT en DELETE dat je zonder aanmelding 401 krijgt en als Gast 403.
 
 De rol- en policynamen staan als constanten in `Auth/RoleNames.cs` en `Auth/Policies.cs`, zodat een
 typfout een compileerfout geeft in plaats van een rol die stilletjes niet werkt.
@@ -297,9 +297,8 @@ SHA staat in de tooltip, en een screenreader hoort dat de link GitHub in een nie
 
 ### 8.6 Testbaar en zonder geheimen
 
-De GitHub-aanroep zit achter een interface (`IGitHubCommitClient`), zodat de tests een nep-versie met
-vaste commits gebruiken en nooit echt GitHub aanroepen. De tijd komt van `TimeProvider`, zodat ook die in
-tests vast te zetten is. De repository is openbaar, dus een token is niet nodig. Wie er toch een gebruikt
+De GitHub-aanroep zit achter een interface (`IGitHubCommitClient`), zodat de tests een nep-versie
+gebruiken en nooit echt GitHub aanroepen. De repository is openbaar, dus een token is niet nodig. Wie er toch een gebruikt
 (voor een hogere rate limit), zet het in de user-secrets of in de configuratie van de host, nooit in de
 repository.
 
