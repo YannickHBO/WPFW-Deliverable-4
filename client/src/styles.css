@@ -1686,3 +1686,20 @@ body:not(.theme-dark) .detail-page .tag,
 body:not(.theme-dark) .blog-commit {
     background: #ffffff;
 }
+
+/* The title of a project card is the link to its page. Always underlined, so it is recognisable as a link. */
+.project-card h2 a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+}
+
+.project-card h2 a:hover {
+    text-decoration-thickness: 3px;
+}
+
+.project-card h2 a:focus-visible {
+    border-radius: 4px;
+    outline: 3px solid currentColor;
+    outline-offset: 4px;
+}
