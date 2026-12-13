@@ -6,7 +6,7 @@ namespace PortfolioApi.Mappings;
 
 /// <summary>
 /// Converts between the BlogPost/BlogPostImage entities and their DTOs. CommitSha is never taken from
-/// a create/update DTO: only the commit sync sets it.
+/// a create/update DTO: only the seed data sets it.
 /// </summary>
 public static class BlogPostMappings
 {
@@ -23,7 +23,7 @@ public static class BlogPostMappings
     {
         Title = dto.Title,
         Content = dto.Content,
-        PublishedDate = dto.PublishedDate,
+        PublishedDate = dto.PublishedDate!.Value, // [Required], so never null here
         Images = ToImageEntities(dto.Images)
     };
 
@@ -32,7 +32,7 @@ public static class BlogPostMappings
     {
         post.Title = dto.Title;
         post.Content = dto.Content;
-        post.PublishedDate = dto.PublishedDate;
+        post.PublishedDate = dto.PublishedDate!.Value;
         post.Images.Clear();
         post.Images.AddRange(ToImageEntities(dto.Images));
     }

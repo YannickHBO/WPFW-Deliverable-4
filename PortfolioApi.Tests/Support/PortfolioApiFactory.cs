@@ -11,7 +11,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using PortfolioApi.Auth;
 using PortfolioApi.Data;
-using PortfolioApi.GitHub;
 using PortfolioApi.Models;
 using System.Net.Http.Json;
 
@@ -23,7 +22,6 @@ namespace PortfolioApi.Tests.Support;
 /// <list type="bullet">
 /// <item>SQL Server → a SQLite database in memory, created from the model with the seed data. Every
 /// factory has its own, so test data never touches PortfolioDb and test classes can't see each other's data.</item>
-/// <item>GitHub → <see cref="FakeGitHubCommitClient"/>; the background sync is switched off.</item>
 /// <item>The cookie encryption keys → temporary keys that only exist during the test run.</item>
 /// </list>
 /// </summary>
@@ -35,8 +33,6 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
     // An in-memory SQLite database lives as long as its connection is open, so the factory keeps one open.
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
-    public FakeGitHubCommitClient GitHub { get; } = new();
-
     public PortfolioApiFactory() => _connection.Open();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -44,7 +40,6 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
         // Not "Development": no user-secrets and no Swagger, only what the API itself needs.
         builder.UseEnvironment("Testing");
         builder.UseSetting("Database:MigrateOnStartup", "false");
-        builder.UseSetting("GitHub:SyncEnabled", "false");
 
         builder.ConfigureTestServices(services =>
         {
@@ -52,9 +47,6 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<PortfolioDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<PortfolioDbContext>>();
             services.AddDbContext<PortfolioDbContext>(options => options.UseSqlite(_connection));
-
-            services.RemoveAll<IGitHubCommitClient>();
-            services.AddSingleton<IGitHubCommitClient>(GitHub);
 
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
         });

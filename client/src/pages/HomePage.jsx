@@ -9,8 +9,8 @@ export default function HomePage() {
       <h1>Welcome to WPFWDesigns</h1>
       <p>
         This is my portfolio as a programmer. Under <Link to="/projects" className="text-link">Projects</Link> you can
-        search through the things I've built, the <Link to="/blog" className="text-link">Blog</Link> follows the
-        development of this site commit by commit (plus the odd milestone like a marathon or a mountain), and{' '}
+        search through the things I've built, the <Link to="/blog" className="text-link">Blog</Link> has life updates like
+        a marathon or a mountain, and{' '}
         <Link to="/whoami" className="text-link">Whoami</Link> tells you a bit more about me. Want to get in touch? Use
         the <Link to="/contact" className="text-link">Contact</Link> page.
       </p>

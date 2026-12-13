@@ -11,8 +11,8 @@ export default function BlogPage() {
     <main className="page-content blog-page">
       <h1>Blog</h1>
       <p className="page-intro">
-        Most posts here are git commits from building this site: the commit message is the post and the commit time is
-        the publish date. Every now and then I add a post by hand about a milestone away from the keyboard.
+        Life updates from away from the keyboard. The oldest posts are the very first commits of this site; what I
+        commit these days is in the GitHub activity on the home page.
       </p>
 
       {status === 'loading' && <p className="search-status" role="status">Loading blog posts...</p>}
@@ -33,7 +33,7 @@ export default function BlogPage() {
                   <br />
                   {formatTime(post.publishedDate)}
                 </time>
-                {/* Commit posts link to the commit on GitHub; the short SHA (7 characters, like git log
+                {/* The first posts are commits and link to the commit on GitHub; the short SHA (7 characters, like git log
                     --oneline) keeps the link narrow enough for the date column and phones. */}
                 {post.commitUrl && (
                   <a className="badge badge--link blog-commit" href={post.commitUrl} target="_blank" rel="noreferrer"

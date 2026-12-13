@@ -162,14 +162,16 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         // Arrange
         var client = await factory.CreateClientAsync(RoleNames.Editor);
         var countBefore = await CountProjectsAsync();
-        var invalid = new { title = "", description = "x", category = "x", date = "2026-11-27" };
+        var invalid = new { title = "", description = "x", category = "x" }; // Empty title, no date.
 
         // Act
         var response = await client.PostAsJsonAsync("/api/projects", invalid);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("Title", await response.Content.ReadAsStringAsync());
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Title", body);
+        Assert.Contains("Date", body);
         Assert.Equal(countBefore, await CountProjectsAsync());
     }
 

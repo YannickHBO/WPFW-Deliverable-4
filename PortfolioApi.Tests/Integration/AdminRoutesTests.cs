@@ -6,7 +6,7 @@ using PortfolioApi.Tests.Support;
 namespace PortfolioApi.Tests.Integration;
 
 /// <summary>
-/// Security of the admin routes: only an Admin may list users, make a Gast an Editor or start the commit sync.
+/// Security of the admin routes: only an Admin may list users or make a Gast an Editor.
 /// Editor is the highest role that is not Admin, so if Editor is refused, Gast is too.
 /// </summary>
 public class AdminRoutesTests(PortfolioApiFactory factory) : IClassFixture<PortfolioApiFactory>
@@ -19,8 +19,6 @@ public class AdminRoutesTests(PortfolioApiFactory factory) : IClassFixture<Portf
     [InlineData(RoleNames.Editor, "GET", "/api/admin/users", HttpStatusCode.Forbidden)]
     [InlineData(null, "POST", "/api/admin/users/{guestId}/editor", HttpStatusCode.Unauthorized)]
     [InlineData(RoleNames.Editor, "POST", "/api/admin/users/{guestId}/editor", HttpStatusCode.Forbidden)]
-    [InlineData(null, "POST", "/api/admin/sync-commits", HttpStatusCode.Unauthorized)]
-    [InlineData(RoleNames.Editor, "POST", "/api/admin/sync-commits", HttpStatusCode.Forbidden)]
     public async Task AdminRoute_NotAdmin_IsRefusedAndChangesNothing(string? role, string method, string url, HttpStatusCode expected)
     {
         // Arrange

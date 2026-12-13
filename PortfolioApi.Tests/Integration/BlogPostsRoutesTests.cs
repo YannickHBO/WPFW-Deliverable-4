@@ -60,7 +60,7 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var posts = await response.ReadAsync<List<BlogPostDto>>();
-        Assert.Contains(posts, p => p.Id == 1 && p.Title == "Blog Post 1");
+        Assert.Contains(posts, p => p.Id == 1 && p.Title == "Climbing Mount Fuji");
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var post = await response.ReadAsync<BlogPostDto>();
-        Assert.Equal("Blog Post 1", post.Title);
+        Assert.Equal("Climbing Mount Fuji", post.Title);
         Assert.Equal(9, post.Images.Count);
     }
 
@@ -162,14 +162,16 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         // Arrange
         var client = await factory.CreateClientAsync(RoleNames.Editor);
         var countBefore = await CountPostsAsync();
-        var invalid = new { title = "No content", content = "", publishedDate = "2026-11-27T12:00:00" };
+        var invalid = new { title = "No content", content = "" }; // Empty content, no date.
 
         // Act
         var response = await client.PostAsJsonAsync("/api/blogposts", invalid);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("Content", await response.Content.ReadAsStringAsync());
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Content", body);
+        Assert.Contains("PublishedDate", body);
         Assert.Equal(countBefore, await CountPostsAsync());
     }
 

@@ -6,16 +6,14 @@ Testproject: [`PortfolioApi.Tests`](PortfolioApi.Tests), in de solution `Portfol
 dotnet test
 ```
 
-Uitkomst: 47 tests, alle geslaagd.
+Uitkomst: 45 tests, alle geslaagd.
 
 ## Aanpak
 
 De tests roepen de API aan via HTTP. `WebApplicationFactory` start de echte API in het geheugen, met dezelfde
-controllers, Identity-configuratie, cookie en policies. Alleen de omgeving is vervangen:
-
-- **Database:** SQLite in het geheugen, per testklasse een eigen database met de seed data. De tests komen
-  nooit aan `PortfolioDb`.
-- **GitHub:** een nep-versie (`FakeGitHubCommitClient`). De commit-sync staat uit.
+controllers, Identity-configuratie, cookie en policies. Alleen de
+database is vervangen: SQLite in het geheugen, per testklasse een eigen database met de seed data. De tests
+komen nooit aan `PortfolioDb`.
 
 Elke test heeft de blokken `// Arrange`, `// Act` en `// Assert`. Na een POST, PUT of DELETE kijkt de test in
 de database wat er met de gegevens is gebeurd. Bij een geweigerd verzoek controleert de test dat er niets is
@@ -57,7 +55,7 @@ uitdelen en gebruikersgegevens tonen.
 
 | Route | Verwacht | Test |
 |---|---|---|
-| `GET /api/admin/users`, `POST /api/admin/users/{id}/editor`, `POST /api/admin/sync-commits` | zonder aanmelding 401, als Editor 403, rollen ongewijzigd | `AdminRoute_NotAdmin_IsRefusedAndChangesNothing` |
+| `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | zonder aanmelding 401, als Editor 403, rollen ongewijzigd | `AdminRoute_NotAdmin_IsRefusedAndChangesNothing` |
 | `POST /api/admin/users/{id}/editor` | als Admin 200, de Gast is Editor en moet opnieuw inloggen | `GrantEditor_AsAdminForAGuest_Returns200AndTheGuestMustSignInAgain` |
 
 ## Coverage
@@ -71,15 +69,14 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 
 | | Hele API | CRUD (controllers en services van projecten en blogposts) |
 |---|---|---|
-| Lines | 75,9 % | 100 % |
-| Branches | 48,1 % | 80 % |
+| Lines | 92,1 % | 100 % |
+| Branches | 67,5 % | 80 % |
 
 De tests dekken wat de opdracht vraagt (de tien CRUD-routes, registratie en login) en de beveiliging van de
 beheerroutes. Elke regel van de CRUD-code wordt uitgevoerd. Twee takken niet: `DELETE` met een onbekend id
 (een onbekend id is getest bij `GET` en `PUT`) en een request zonder tags of afbeeldingen. Verder is niet
 getest:
 
-- **De werking van de uitbreidingen:** de commit-sync en de gevallen 404/409 van de beheerroute. Die zijn met
-  de hand getest tegen een SQL Server-database en de echte GitHub API.
+- **De beheerroute:** de gevallen 404 en 409. Die zijn met de hand getest tegen een SQL Server-database.
 - **`Program.cs`:** de migraties bij het starten en Swagger. In de tests staan die uit.
 - **`AuthController`:** `logout`, `me` en het terugdraaien van een registratie als de rol Gast ontbreekt.
