@@ -28,7 +28,9 @@ export default function HomePage() {
           The Web Content Accessibility Guidelines (WCAG) make sure a website works for everyone, including people who
           use a screen reader, navigate with a keyboard or have low vision. That's why I build with semantic HTML, clear
           labels and ARIA attributes, visible focus outlines and enough colour contrast in both light and dark mode.
-          I also respect your system's reduced-motion setting, and form errors are announced instead of only shown in red.
+          Form errors are announced instead of only shown in red. With the bar at the top of every page you can make
+          the text up to twice as large, magnify the text you point at, switch to a more readable font, add text
+          spacing, use high contrast or light mode, and stop all motion. Your choices are remembered on your device.
         </p>
       </section>
 

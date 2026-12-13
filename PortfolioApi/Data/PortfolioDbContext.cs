@@ -49,7 +49,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                     Description = "Currently working on setting up my own Kubernetes cluster: learning how to deploy containerised applications, scale them, and keep them running reliably and securely.",
                     Tags = ["Kubernetes", "Docker", "DevOps"] },
                 new Project { Id = 6, Title = "WPFWDesigns Portfolio", Category = "Web development", Date = new DateOnly(2026, 9, 7), InProgress = true,
-                    Description = "This website: a React frontend with a typewriter look, weather-based dark mode and photo galleries, backed by my own ASP.NET Core Web API that stores projects and blog posts in SQL Server via EF Core.",
+                    Description = "This website: a React frontend with a typewriter look, an accessibility bar and photo galleries, backed by my own ASP.NET Core Web API that stores projects and blog posts in SQL Server via EF Core.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     Tags = ["React", "ASP.NET Core", "SQL Server"] },
                 // Private repository, so no GitHubUrl: shown as closed source.

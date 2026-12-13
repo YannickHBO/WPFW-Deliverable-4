@@ -68,7 +68,10 @@ export default function GitHubActivity() {
             {activity.total} contributions in the last four weeks: commits, pull requests and reviews, including my work
             in private repositories.
           </p>
-          <ActivityCalendar days={activity.days} />
+          {/* Focusable, so keyboard users can scroll it when it is wider than the screen. */}
+          <div className="activity-scroll" role="region" aria-label="GitHub activity calendar" tabIndex={0}>
+            <ActivityCalendar days={activity.days} />
+          </div>
         </>
       )}
 

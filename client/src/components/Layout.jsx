@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import AccessibilityBar from './AccessibilityBar.jsx';
 import NavMenu from './NavMenu.jsx';
 
 // Page order for the scroll cue: each page links to the next one, looping back to home.
@@ -26,6 +27,12 @@ export default function Layout() {
 
   return (
     <>
+      {/* First on the page, so keyboard users can skip the bar and the menu (WCAG 2.4.1). */}
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
+      <AccessibilityBar />
+
       <Link to="/" className="brand-logo" aria-label="WPFWDesigns, go to the home page">
         {/* Logo mark: a terminal console, black with a white border and a ">_" prompt. */}
         <svg className="brand-logo__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
@@ -48,7 +55,7 @@ export default function Layout() {
 
       <NavMenu />
 
-      <div className="route-fade" key={pathname}>
+      <div className="route-fade" id="content" tabIndex={-1} key={pathname}>
         <Outlet />
       </div>
 
