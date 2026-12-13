@@ -3,15 +3,13 @@
 React-frontend met een ASP.NET Core Web API (.NET 10) die projecten en blogposts in SQL Server opslaat.
 Accounts en rollen via ASP.NET Core Identity, tests met xUnit.
 
-- Ontwerpkeuzes: [ARCHITECTUUR.md](ARCHITECTUUR.md)
-- Tests en coverage: [TESTEN.md](TESTEN.md)
-- Hosting op Azure en Netlify: [DEPLOYMENT.md](DEPLOYMENT.md)
+Tests en coverage: [TESTEN.md](TESTEN.md)
 
 ## Projectstructuur
 
 ```
 PortfolioApi/          Web API (controllers → services → EF Core)
-PortfolioApi.Tests/    xUnit: Integration/ (via HTTP), Unit/, Support/
+PortfolioApi.Tests/    xUnit: Integration/ (via HTTP) en Support/
 client/                React-frontend (Vite)
 scripts/               assign-role.sql: rol toekennen
 PortfolioApi.slnx      Solution met API en testproject
@@ -94,7 +92,6 @@ repository.
 | `POST /api/auth/register`, `/login`, `/logout` | Iedereen |
 | `GET /api/auth/me` | Aangemeld |
 | `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | Admin |
-| `POST /api/admin/sync-commits` | Admin |
 
 Een schrijfverzoek zonder aanmelding geeft 401, een aangemelde gebruiker zonder Editor- of Admin-rol 403.
 De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md).
@@ -105,19 +102,12 @@ De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md
 dotnet test
 ```
 
-De tests draaien op een eigen SQLite-database in het geheugen en gebruiken een nep-GitHub; SQL Server en
-internet zijn niet nodig. Coverage meten (eenmalig `dotnet tool install -g dotnet-reportgenerator-globaltool`):
+De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig. Coverage meten (eenmalig `dotnet tool install -g dotnet-reportgenerator-globaltool`):
 
 ```bash
 dotnet test --settings PortfolioApi.Tests/coverage.runsettings --results-directory TestResults
 reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coveragereport -reporttypes:"Html;TextSummary"
 ```
-
-## Commits op de blog
-
-Commits op `main` worden automatisch blogposts: bij het starten van de API, elke 15 minuten en met
-`POST /api/admin/sync-commits`. Merge commits worden overgeslagen. Een commitpost heeft een `commitSha` en
-een link naar GitHub. Uitzetten kan met `GitHub:SyncEnabled = false` in `appsettings.json`.
 
 ## Online
 
@@ -127,4 +117,3 @@ een link naar GitHub. Uitzetten kan met `GitHub:SyncEnabled = false` in `appsett
 | API (Azure App Service) | https://wpfwdesigns-api.azurewebsites.net |
 
 Een push naar `main` draait de tests en deployt daarna de API (GitHub Actions) en de frontend (Netlify).
-Inrichting en beheer: [DEPLOYMENT.md](DEPLOYMENT.md).
