@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import * as authApi from '../api/auth.js';
+import { onSessionEnded } from '../api/client.js';
 
 const AuthContext = createContext(null);
 
@@ -27,6 +28,9 @@ export function AuthProvider({ children }) {
     refreshUser(controller.signal);
     return () => controller.abort();
   }, []);
+
+  // Any request can find out that the session has ended, for example because the role was changed.
+  useEffect(() => onSessionEnded(() => setUser(null)), []);
 
   async function login(credentials) {
     await authApi.login(credentials);

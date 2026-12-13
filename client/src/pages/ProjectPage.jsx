@@ -1,6 +1,9 @@
 import { Link, useParams } from 'react-router-dom';
-import { getProject } from '../api/projects.js';
+import { deleteProject, getProject } from '../api/projects.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import ConfirmDelete from '../components/ConfirmDelete.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
+import { useGoWithNotice } from '../components/Notice.jsx';
 import ProjectSummary from '../components/ProjectSummary.jsx';
 import TagList from '../components/TagList.jsx';
 import useApiData from '../hooks/useApiData.js';
@@ -11,6 +14,13 @@ export default function ProjectPage() {
   const { projectId } = useParams();
   const { data: project, status, reload } = useApiData(getProject, projectId);
   useDocumentTitle(status === 'success' ? project.title : 'Project');
+  const { canEdit } = useAuth();
+  const goTo = useGoWithNotice();
+
+  async function removeProject() {
+    await deleteProject(project.id);
+    goTo('/projects', `The project "${project.title}" has been deleted.`);
+  }
 
   return (
     <main className="page-content detail-page">
@@ -20,6 +30,12 @@ export default function ProjectPage() {
           <ProjectSummary project={project} />
           <p className="project-card__description">{project.description}</p>
           <TagList tags={project.tags} />
+          {canEdit && (
+            <div className="actions">
+              <Link to={`/projects/${project.id}/edit`} className="button">Edit</Link>
+              <ConfirmDelete what={`the project "${project.title}"`} onDelete={removeProject} />
+            </div>
+          )}
         </article>
       ) : (
         <>

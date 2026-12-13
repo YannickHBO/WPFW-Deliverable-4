@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { register } from '../api/auth.js';
 import FormField from '../components/FormField.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import useFormSubmit from '../hooks/useFormSubmit.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,39 +32,27 @@ function fieldErrors(apiErrors) {
 export default function RegisterPage() {
   useDocumentTitle('Register');
   const goTo = useGoWithNotice();
-  const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { errors, message, busy, submit } = useFormSubmit();
 
-  function showErrors(form, nextErrors) {
-    setErrors(nextErrors);
-    const firstInvalid = Object.keys(nextErrors).find((name) => nextErrors[name]);
-    if (firstInvalid) form.elements[firstInvalid].focus();
-    return Boolean(firstInvalid);
-  }
-
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const email = form.email.value.trim();
-    const password = form.password.value;
+    const email = form.elements.email.value.trim();
+    const password = form.elements.password.value;
 
-    setMessage('');
-    const hasErrors = showErrors(form, {
-      email: emailPattern.test(email) ? '' : 'Enter a valid e-mail address, such as name@example.com.',
-      password: passwordError(password),
-      repeat: form.repeat.value === password ? '' : 'The passwords are not the same.'
-    });
-    if (hasErrors) return;
-
-    setBusy(true);
-    try {
-      await register({ email, password });
-      goTo('/login', 'Your account has been created. You can sign in now.');
-    } catch (error) {
-      setBusy(false);
-      if (!showErrors(form, fieldErrors(error.errors ?? {}))) setMessage(error.message);
-    }
+    submit(
+      form,
+      {
+        email: emailPattern.test(email) ? '' : 'Enter a valid e-mail address, such as name@example.com.',
+        password: passwordError(password),
+        repeat: form.elements.repeat.value === password ? '' : 'The passwords are not the same.'
+      },
+      async () => {
+        await register({ email, password });
+        goTo('/login', 'Your account has been created. You can sign in now.');
+      },
+      (error) => ({ fields: fieldErrors(error.errors ?? {}) })
+    );
   }
 
   return (

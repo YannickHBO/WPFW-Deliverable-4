@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getProjects } from '../api/projects.js';
+import { useAuth } from '../auth/AuthContext.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import ProjectCard from '../components/ProjectCard.jsx';
 import useApiData from '../hooks/useApiData.js';
@@ -13,10 +15,16 @@ export default function ProjectsPage() {
   useDocumentTitle('Projects');
   const { data: projects, status, reload } = useApiData(getProjects);
   const [query, setQuery] = useState('');
+  const { canEdit } = useAuth();
 
   return (
     <main className="page-content card-page">
       <h1>Projects</h1>
+      {canEdit && (
+        <p>
+          <Link to="/projects/new" className="button">Add project</Link>
+        </p>
+      )}
       <LoadMessage status={status} what="projects" onRetry={reload} />
       {status === 'success' && <ProjectList projects={projects} query={query} onQueryChange={setQuery} />}
     </main>

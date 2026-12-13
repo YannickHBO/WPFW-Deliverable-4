@@ -1,44 +1,37 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import FormField from '../components/FormField.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import useFormSubmit from '../hooks/useFormSubmit.js';
 
 export default function LoginPage() {
   useDocumentTitle('Sign in');
   const { user, login } = useAuth();
+  const { errors, message, busy, submit } = useFormSubmit();
   const goTo = useGoWithNotice();
-  const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { state } = useLocation(); // state.from: the page that asked to sign in first
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const credentials = { email: form.email.value.trim(), password: form.password.value };
+    const credentials = { email: form.elements.email.value.trim(), password: form.elements.password.value };
 
-    const nextErrors = {
-      email: credentials.email ? '' : 'Enter your e-mail address.',
-      password: credentials.password ? '' : 'Enter your password.'
-    };
-    setErrors(nextErrors);
-    setMessage('');
-    const firstInvalid = Object.keys(nextErrors).find((name) => nextErrors[name]);
-    if (firstInvalid) return form.elements[firstInvalid].focus();
-
-    setBusy(true);
-    try {
-      await login(credentials);
-      goTo('/', `You are signed in as ${credentials.email}.`);
-    } catch (error) {
-      setMessage(
+    submit(
+      form,
+      {
+        email: credentials.email ? '' : 'Enter your e-mail address.',
+        password: credentials.password ? '' : 'Enter your password.'
+      },
+      async () => {
+        await login(credentials);
+        goTo(state?.from ?? '/', `You are signed in as ${credentials.email}.`);
+      },
+      (error) =>
         error.status === 401
-          ? 'This e-mail address and password do not match. After 3 wrong passwords an account is locked for 5 minutes.'
-          : error.message
-      );
-      setBusy(false);
-    }
+          ? { text: 'This e-mail address and password do not match. After 3 wrong passwords an account is locked for 5 minutes.' }
+          : {}
+    );
   }
 
   return (

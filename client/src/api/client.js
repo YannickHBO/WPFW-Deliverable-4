@@ -23,6 +23,16 @@ export class ApiError extends Error {
   }
 }
 
+// Lets AuthContext know when the API answers 401, so the menu doesn't keep saying "Signed in as".
+let sessionEndedListener = null;
+
+export function onSessionEnded(listener) {
+  sessionEndedListener = listener;
+  return () => {
+    sessionEndedListener = null;
+  };
+}
+
 /**
  * Sends a request to the API and returns the JSON from the answer (null for 204 No Content).
  * @param {string} path the part after /api, e.g. "/projects/3"
@@ -44,6 +54,7 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
   }
 
   if (!response.ok) {
+    if (response.status === 401) sessionEndedListener?.();
     // 401 and 403 have no body; a validation error (400) has the messages per field.
     const problem = await response.json().catch(() => null);
     throw new ApiError(response.status, problem?.errors);
