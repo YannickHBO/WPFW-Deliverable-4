@@ -54,6 +54,17 @@ npm install
 npm run dev
 ```
 
+### GitHub-activiteit (optioneel)
+
+De homepagina toont mijn GitHub-activiteit van de laatste vier weken. De API haalt die op met een token zonder
+rechten (GitHub → Settings → Developer settings → Tokens (classic), geen scopes aanvinken). Zonder token
+werkt de rest van de site gewoon.
+
+```bash
+cd PortfolioApi
+dotnet user-secrets set "GitHub:Token" "<token>"
+```
+
 ## Gebruikers en rollen
 
 | Rol | Hoe | Mag |
@@ -92,6 +103,7 @@ repository.
 | `POST /api/auth/register`, `/login`, `/logout` | Iedereen |
 | `GET /api/auth/me` | Aangemeld |
 | `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | Admin |
+| `GET /api/github/activity` | Iedereen |
 
 Een schrijfverzoek zonder aanmelding geeft 401, een aangemelde gebruiker zonder Editor- of Admin-rol 403.
 De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md).

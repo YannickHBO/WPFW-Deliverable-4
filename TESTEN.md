@@ -69,14 +69,15 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 
 | | Hele API | CRUD (controllers en services van projecten en blogposts) |
 |---|---|---|
-| Lines | 92,1 % | 100 % |
-| Branches | 67,5 % | 80 % |
+| Lines | 82,5 % | 100 % |
+| Branches | 54,3 % | 80 % |
 
 De tests dekken wat de opdracht vraagt (de tien CRUD-routes, registratie en login) en de beveiliging van de
 beheerroutes. Elke regel van de CRUD-code wordt uitgevoerd. Twee takken niet: `DELETE` met een onbekend id
 (een onbekend id is getest bij `GET` en `PUT`) en een request zonder tags of afbeeldingen. Verder is niet
 getest:
 
+- **De GitHub-activiteit op de homepagina:** met de hand getest, ook met GitHub onbereikbaar.
 - **De beheerroute:** de gevallen 404 en 409. Die zijn met de hand getest tegen een SQL Server-database.
 - **`Program.cs`:** de migraties bij het starten en Swagger. In de tests staan die uit.
 - **`AuthController`:** `logout`, `me` en het terugdraaien van een registratie als de rol Gast ontbreekt.

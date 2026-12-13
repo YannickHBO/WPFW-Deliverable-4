@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import GitHubActivity from '../components/GitHubActivity.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 
 export default function HomePage() {
@@ -18,6 +19,8 @@ export default function HomePage() {
         The site itself is part of the portfolio: a React frontend that loads its projects and blog posts from my own
         ASP.NET Core Web API, which stores them in SQL Server.
       </p>
+
+      <GitHubActivity />
 
       <section>
         <h2>WCAG Compliance</h2>

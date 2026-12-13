@@ -1494,3 +1494,61 @@ body.theme-dark .brand-logo__sub {
         letter-spacing: 0.36em;
     }
 }
+
+/* ---- GitHub activity on the home page ---- */
+/* One blue that gets stronger with the count. Every number has a contrast of at least 4.5:1 on its cell. */
+.activity-calendar {
+    margin: 16px auto;
+    border-collapse: separate;
+    border-spacing: 4px;
+    font-size: 0.85rem;
+}
+
+.activity-calendar th {
+    padding: 0 4px;
+    color: #334155;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.activity-calendar th[scope="row"],
+.activity-calendar th:first-child {
+    padding-right: 8px;
+    text-align: right;
+}
+
+.activity-day {
+    width: 44px;
+    height: 36px;
+    padding: 0;
+    border-radius: 6px;
+    text-align: center;
+}
+
+.activity-day--0 { background: #ffffff; color: #475569; }
+.activity-day--1 { background: #cce3fd; color: #17365c; }
+.activity-day--2 { background: #84b9f3; color: #0b2545; }
+.activity-day--3 { background: #2370cd; color: #ffffff; }
+.activity-day--4 { background: #0f4a96; color: #ffffff; }
+
+body.theme-dark .activity-calendar th { color: #cbd5e1; }
+body.theme-dark .activity-day--0 { background: #1f2933; color: #aab8c7; }
+body.theme-dark .activity-day--1 { background: #0e3d7e; color: #ffffff; }
+body.theme-dark .activity-day--2 { background: #1b64be; color: #ffffff; }
+body.theme-dark .activity-day--3 { background: #6aabf1; color: #0b1a2e; }
+body.theme-dark .activity-day--4 { background: #cce3fd; color: #0b1a2e; }
+
+@media (max-width: 480px) {
+    .activity-calendar {
+        width: 100%;
+        border-spacing: 2px;
+        font-size: 0.75rem;
+    }
+
+    .activity-calendar th { padding: 0; }
+
+    .activity-calendar th[scope="row"],
+    .activity-calendar th:first-child { padding-right: 4px; }
+
+    .activity-day { width: auto; }
+}

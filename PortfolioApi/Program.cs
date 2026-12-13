@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PortfolioApi.Auth;
 using PortfolioApi.Data;
+using PortfolioApi.GitHub;
 using PortfolioApi.Models;
 using PortfolioApi.Services;
 
@@ -68,6 +69,17 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<IBlogPostService, BlogPostService>();
 builder.Services.AddScoped<IUserAdminService, UserAdminService>();
+
+// GitHub activity on the home page. The token comes from user-secrets or the host's settings.
+builder.Services.AddMemoryCache();
+builder.Services.Configure<GitHubOptions>(builder.Configuration.GetSection(GitHubOptions.SectionName));
+builder.Services.AddHttpClient<GitHubActivityClient>(client =>
+{
+    client.BaseAddress = new Uri("https://api.github.com/");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("PortfolioApi"); // GitHub refuses requests without one.
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddScoped<IGitHubActivityService, GitHubActivityService>();
 
 // HTTP layer + Swagger (Swashbuckle.AspNetCore).
 builder.Services.AddControllers();
