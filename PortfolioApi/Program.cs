@@ -1,6 +1,8 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PortfolioApi.Auth;
+using PortfolioApi.Contact;
 using PortfolioApi.Data;
 using PortfolioApi.GitHub;
 using PortfolioApi.Models;
@@ -80,6 +82,25 @@ builder.Services.AddHttpClient<GitHubActivityClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 builder.Services.AddScoped<IGitHubActivityService, GitHubActivityService>();
+
+// Contact form: mails me through Resend. The key and my address come from user-secrets or the host's settings.
+builder.Services.AddOptions<ContactOptions>().Configure<IConfiguration>((options, configuration) =>
+{
+    options.ApiKey = configuration["Resend:ApiKey"];
+    options.ToEmail = configuration["Contact:ToEmail"];
+});
+builder.Services.AddHttpClient<ResendClient>(client =>
+{
+    client.BaseAddress = new Uri("https://api.resend.com/");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("PortfolioApi"); // Resend refuses requests without one.
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddSingleton<RateLimiter>(_ => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+{
+    PermitLimit = 10, // messages per hour, for all visitors together
+    Window = TimeSpan.FromHours(1)
+}));
+builder.Services.AddScoped<IContactService, ContactService>();
 
 // HTTP layer + Swagger (Swashbuckle.AspNetCore).
 builder.Services.AddControllers();

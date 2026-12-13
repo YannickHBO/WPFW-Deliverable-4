@@ -1,132 +1,106 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { sendMessage } from '../api/contact.js';
+import FormField from '../components/FormField.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import useFormSubmit from '../hooks/useFormSubmit.js';
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const fields = [
-  {
-    name: 'name',
-    label: 'Name',
-    validate: (value) => {
-      const v = value.trim();
-      if (!v) return 'Enter your name.';
-      if (v.length < 2) return 'Name must be at least 2 characters.';
-      if (v.length > 80) return 'Name must be 80 characters or fewer.';
-      return '';
-    }
-  },
-  {
-    name: 'email',
-    label: 'Email',
-    validate: (value) => {
-      const v = value.trim();
-      if (!v) return 'Enter your email address.';
-      if (!emailPattern.test(v)) return 'Enter a valid email address.';
-      if (v.length > 254) return 'Email must be 254 characters or fewer.';
-      return '';
-    }
-  },
-  {
-    name: 'message',
-    label: 'Message',
-    validate: (value) => {
-      const v = value.trim();
-      if (!v) return 'Enter a feedback message.';
-      if (v.length < 2) return 'Message must be at least 2 characters.';
-      if (v.length > 1000) return 'Message must be 1000 characters or fewer.';
-      return '';
-    }
+/** The same rules as the API, so most mistakes show up without a request. The API checks them again. */
+function findErrors({ name, email, message }) {
+  const errors = {};
+  if (name.length < 2) errors.name = 'Enter your name, at least 2 characters.';
+  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) {
+    errors.email = 'Enter a valid e-mail address, such as name@example.com.';
   }
-];
+  if (message.length < 2) errors.message = 'Enter a message, at least 2 characters.';
+  return errors;
+}
 
-const validateAll = (values) =>
-  Object.fromEntries(fields.map((field) => [field.name, field.validate(values[field.name])]));
+/** Why the message was not sent. The text stays in the form, so the visitor can try again. */
+function explain({ status }) {
+  if (status === 429) return { text: 'There have been many messages in a short time. Try again in an hour.' };
+  if (status === 400) return {}; // The messages at the fields say what is wrong.
+  return { text: 'Your message could not be sent. It is still here, so you can try again later.' };
+}
 
 export default function ContactPage() {
   useDocumentTitle('Contact');
-  const [values, setValues] = useState({ name: '', email: '', message: '' });
-  const [errors, setErrors] = useState({});
-  const [attempted, setAttempted] = useState(false);
-  const [status, setStatus] = useState({ text: '', isError: false });
-  const inputRefs = useRef({});
-
-  const handleChange = (event) => {
-    const next = { ...values, [event.target.name]: event.target.value };
-    setValues(next);
-    if (attempted) {
-      setErrors(validateAll(next));
-      setStatus({ text: '', isError: false });
-    }
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setAttempted(true);
-    const nextErrors = validateAll(values);
-    setErrors(nextErrors);
-
-    const firstInvalid = fields.find((field) => nextErrors[field.name]);
-    if (firstInvalid) {
-      setStatus({ text: 'Please correct the highlighted fields and try again.', isError: true });
-      inputRefs.current[firstInvalid.name].focus();
-      return;
-    }
-
-    setStatus({ text: 'Your message was not sent or saved. This form is a demo only.', isError: false });
-  };
-
-  const renderField = ({ name, label }) => {
-    const id = `contact-${name}`;
-    const error = errors[name];
-    const common = {
-      id,
-      name,
-      value: values[name],
-      onChange: handleChange,
-      ref: (element) => {
-        inputRefs.current[name] = element;
-      },
-      'aria-describedby': `${id}-error`,
-      'aria-invalid': attempted ? Boolean(error) : undefined,
-      required: true
-    };
-
-    return (
-      <div className="form-field" key={name}>
-        <label htmlFor={id}>{label}</label>
-        {name === 'message' ? (
-          <textarea {...common} rows={6} placeholder="Write your feedback here" maxLength={1000} />
-        ) : (
-          <input
-            {...common}
-            type={name === 'email' ? 'email' : 'text'}
-            autoComplete={name}
-            placeholder={name === 'email' ? 'name@example.com' : 'Enter your name'}
-            maxLength={name === 'email' ? 254 : 80}
-          />
-        )}
-        <p className="form-error" id={`${id}-error`} hidden={!error}>
-          {error}
-        </p>
-      </div>
-    );
-  };
+  const [sentFrom, setSentFrom] = useState(''); // the visitor's address, once a message has been sent
 
   return (
     <main className="page-content form-page">
-      <h1>Contact Us</h1>
-      <p className="contact-intro">Have a question or want to get in touch? Send me a message.</p>
-
-      <form className="form" noValidate onSubmit={handleSubmit}>
-        {fields.map(renderField)}
-        <p className="contact-note">This form is currently a demo and does not send or store your information.</p>
-        <button className="button" type="submit">
-          Send message
-        </button>
-        <p className={`form-message${status.isError ? ' is-error' : ''}`} role="status" aria-live="polite">
-          {status.text}
-        </p>
-      </form>
+      <h1>Contact</h1>
+      {sentFrom ? (
+        <MessageSent email={sentFrom} onNewMessage={() => setSentFrom('')} />
+      ) : (
+        <ContactForm onSent={setSentFrom} />
+      )}
     </main>
+  );
+}
+
+function ContactForm({ onSent }) {
+  const { errors, message, busy, submit } = useFormSubmit();
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const text = (name) => form.elements[name].value.trim();
+    const values = {
+      name: text('name'),
+      email: text('email'),
+      message: text('message'),
+      leaveEmpty: text('leaveEmpty')
+    };
+
+    submit(
+      form,
+      findErrors(values),
+      async () => {
+        await sendMessage(values);
+        onSent(values.email);
+      },
+      explain
+    );
+  }
+
+  return (
+    <>
+      <p className="contact-intro">Have a question or want to get in touch? Send me a message.</p>
+      <form className="form" noValidate onSubmit={handleSubmit}>
+        <FormField label="Name" name="name" autoComplete="name" maxLength={80} error={errors.name} />
+        <FormField label="E-mail address" name="email" type="email" autoComplete="email" maxLength={254}
+          hint="So I can answer you." error={errors.email} />
+        <FormField label="Message" name="message" multiline rows={6} maxLength={1000} error={errors.message} />
+        {/* A trap for spam bots: people don't see this field, bots fill in everything. */}
+        <div className="is-visually-hidden" aria-hidden="true">
+          <label htmlFor="field-leaveEmpty">Leave this field empty</label>
+          <input id="field-leaveEmpty" name="leaveEmpty" tabIndex={-1} autoComplete="off" />
+        </div>
+
+        <p className="contact-note">
+          Your message is sent to my mailbox through the mail service Resend. This website does not store it.
+        </p>
+        <button className="button" type="submit" disabled={busy}>
+          {busy ? 'Sending...' : 'Send message'}
+        </button>
+        <p className="form-message is-error" role="alert">{message}</p>
+      </form>
+    </>
+  );
+}
+
+/** Takes the place of the form. Gets the focus, so screen readers read it and the keyboard doesn't lose its place. */
+function MessageSent({ email, onNewMessage }) {
+  const headingRef = useRef(null);
+  useEffect(() => {
+    headingRef.current.focus();
+  }, []);
+
+  return (
+    <section className="contact-sent">
+      <h2 ref={headingRef} tabIndex={-1}>Your message has been sent</h2>
+      <p>Thank you! I will answer you at {email}.</p>
+      <button type="button" className="button button--secondary" onClick={onNewMessage}>Send another message</button>
+    </section>
   );
 }

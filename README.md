@@ -39,7 +39,7 @@ Bij het starten voert de API de EF Core-migraties uit. Daarmee worden de databas
 Identity-tabellen, de rollen Gast, Editor en Admin en de seed data aangemaakt. Handmatig kan ook:
 
 ```bash
-dotnet tool install --global dotnet-ef --version 10.0.14
+dotnet tool install --global dotnet-ef --version 10.0.16
 cd PortfolioApi
 dotnet ef database update
 ```
@@ -63,6 +63,17 @@ werkt de rest van de site gewoon.
 ```bash
 cd PortfolioApi
 dotnet user-secrets set "GitHub:Token" "<token>"
+```
+
+### Contactformulier (optioneel)
+
+De API mailt berichten door via [Resend](https://resend.com). Nodig: een API-sleutel met alleen "Sending access"
+en het adres van het Resend-account. Zonder deze instellingen meldt het formulier dat versturen niet lukt.
+
+```bash
+cd PortfolioApi
+dotnet user-secrets set "Resend:ApiKey" "<sleutel>"
+dotnet user-secrets set "Contact:ToEmail" "<e-mailadres>"
 ```
 
 ## Gebruikers en rollen
@@ -104,6 +115,7 @@ repository.
 | `GET /api/auth/me` | Aangemeld |
 | `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | Admin |
 | `GET /api/github/activity` | Iedereen |
+| `POST /api/contact` | Iedereen, samen maximaal 10 berichten per uur |
 
 Een schrijfverzoek zonder aanmelding geeft 401, een aangemelde gebruiker zonder Editor- of Admin-rol 403.
 De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md).

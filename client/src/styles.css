@@ -1862,3 +1862,12 @@ body.theme-dark .photo-fields legend {
 .photo-fields__row .form-field {
     width: 100%;
 }
+
+.contact-sent {
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.contact-sent h2:focus {
+    outline: none; /* Only focused by the page itself, not with the keyboard. */
+}
