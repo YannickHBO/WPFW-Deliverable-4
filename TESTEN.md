@@ -6,7 +6,7 @@ Testproject: [`PortfolioApi.Tests`](PortfolioApi.Tests), in de solution `Portfol
 dotnet test
 ```
 
-Uitkomst: 49 tests, alle geslaagd.
+Uitkomst: 52 tests, alle geslaagd.
 
 ## Aanpak
 
@@ -15,6 +15,8 @@ controllers, Identity-configuratie, cookie en policies. Alleen de
 database en de mailservice zijn vervangen: SQLite in het geheugen, per testklasse een eigen database met de
 seed data, en een nep-Resend die mails alleen bewaart. De tests komen nooit aan `PortfolioDb` en versturen
 nooit een echte mail.
+
+De testclient haalt voor elke schrijfactie een CSRF-token op, net als de React-app.
 
 Elke test heeft de blokken `// Arrange`, `// Act` en `// Assert`. Na een POST, PUT of DELETE kijkt de test in
 de database wat er met de gegevens is gebeurd. Bij een geweigerd verzoek controleert de test dat er niets is
@@ -50,6 +52,13 @@ Registratie en login: `AuthRoutesTests`.
 | | 401, geen cookie | `Login_WrongPassword_Returns401WithoutCookie` |
 | | 401 na 3 foute pogingen | `Login_AfterThreeWrongPasswords_IsLockedOutEvenWithTheRightPassword` |
 | | oude cookie 401 na rolwijziging, nieuwe login heeft de nieuwe rol | `Login_AfterRoleChange_OldCookieReturns401AndNewLoginHasTheNewRole` |
+
+CSRF: `CsrfTests`. De gebruiker is aangemeld, maar het token ontbreekt of is verzonnen.
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `POST /api/projects` | als Editor 400, niets opgeslagen | `Create_AsEditorWithoutValidCsrfToken_Returns400AndStoresNothing` |
+| `POST /api/auth/logout` | 400, nog steeds aangemeld | `Logout_WithoutValidCsrfToken_Returns400AndStaysSignedIn` |
 
 Beheerroutes (uitbreiding): `AdminRoutesTests`. Alleen de beveiliging is getest, omdat deze routes rechten
 uitdelen en gebruikersgegevens tonen.

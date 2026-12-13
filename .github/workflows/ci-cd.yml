@@ -1,0 +1,124 @@
+# One workflow for the whole site:
+#   verify   backend tests and the production build of React, on every push to main and every pull request
+#   publish  builds the two images and stores them in Azure Container Registry
+#   deploy   lets Azure Container Apps run the new images
+# Each job waits for the one before it ("needs"), so a failed test or build stops the release.
+#
+# Signing in to Azure uses OpenID Connect (OIDC): GitHub proves to Azure who it is for this one run.
+# No Azure password is stored in GitHub. The three IDs below are not secrets in themselves, but are
+# kept as secrets of the environment "production" so they don't end up in the logs.
+#
+# Actions are pinned to a full commit SHA (the tag is in the comment): a tag can be moved to other
+# code later, a commit SHA can't.
+
+name: CI en CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # A "Run workflow" button in the Actions tab, to publish by hand.
+
+# Default for all jobs: read the code, nothing more.
+permissions:
+  contents: read
+
+# Never two releases at the same time; a newer push waits for the running one.
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-portfolio
+  REGISTRY: wpfwdesigns
+  # The commit is the version number of both images.
+  API_IMAGE: wpfwdesigns.azurecr.io/portfolio-api:${{ github.sha }}
+  WEB_IMAGE: wpfwdesigns.azurecr.io/portfolio-web:${{ github.sha }}
+
+jobs:
+  verify:
+    name: Tests en React-build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Backendtests
+        run: dotnet test PortfolioApi.slnx --configuration Release
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: React-build
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+
+  publish:
+    name: Images publiceren
+    needs: verify
+    # Only from main (a push or the button), never from a pull request.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # Needed for the OIDC sign-in to Azure.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Images bouwen
+        run: |
+          docker build --file PortfolioApi/Dockerfile --tag "$API_IMAGE" .
+          docker build --file client/Dockerfile --tag "$WEB_IMAGE" .
+      - name: Inloggen bij Azure (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Images naar de registry
+        run: |
+          az acr login --name "$REGISTRY"
+          docker push "$API_IMAGE"
+          docker push "$WEB_IMAGE"
+
+  deploy:
+    name: Deploy naar Azure
+    needs: publish
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Inloggen bij Azure (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # The API first, because the new frontend may need it. The API runs new migrations when it starts.
+      # Azure keeps the old version online until the new one has started.
+      - name: Nieuwe versie van de API
+        run: az containerapp update --name portfolio-api --resource-group "$RESOURCE_GROUP" --image "$API_IMAGE" --output none
+      - name: Nieuwe versie van de frontend
+        run: az containerapp update --name portfolio-web --resource-group "$RESOURCE_GROUP" --image "$WEB_IMAGE" --output none
+      - name: Controleren of de nieuwe versies draaien
+        run: |
+          for app in portfolio-api portfolio-web; do
+            for attempt in $(seq 1 30); do
+              read -r latest ready < <(az containerapp show --name "$app" --resource-group "$RESOURCE_GROUP" \
+                --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" --output tsv | paste -sd ' ')
+              [ "$latest" = "$ready" ] && echo "$app: $ready" && break
+              [ "$attempt" = 30 ] && echo "::error::$app: $latest is niet gestart" && exit 1
+              sleep 10
+            done
+          done
+      # Through the public address: browser -> frontend -> API -> database. The first answer can take a while.
+      - name: Controleren of de website de projecten toont
+        run: |
+          site=$(az containerapp show --name portfolio-web --resource-group "$RESOURCE_GROUP" --query properties.configuration.ingress.fqdn --output tsv)
+          curl --fail --silent --show-error --output /dev/null --retry 10 --retry-delay 10 --retry-all-errors --max-time 60 "https://$site/api/projects"
+          echo "Online: https://$site" >> "$GITHUB_STEP_SUMMARY"

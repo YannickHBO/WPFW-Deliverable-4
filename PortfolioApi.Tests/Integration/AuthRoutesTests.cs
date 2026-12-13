@@ -47,9 +47,9 @@ public class AuthRoutesTests(PortfolioApiFactory factory) : IClassFixture<Portfo
     [Fact]
     public async Task Login_CorrectPassword_Returns200AndAnAuthenticationCookie()
     {
-        // Arrange: a client that doesn't swallow the cookie, so the Set-Cookie header can be read.
+        // Arrange
         var user = await factory.CreateUserAsync();
-        var client = factory.CreateBrowserClient(handleCookies: false);
+        var client = factory.CreateBrowserClient();
 
         // Act
         var response = await client.PostAsJsonAsync("/api/auth/login", new { user.Email, user.Password });
@@ -58,6 +58,7 @@ public class AuthRoutesTests(PortfolioApiFactory factory) : IClassFixture<Portfo
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("PortfolioAuth="));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -65,7 +66,7 @@ public class AuthRoutesTests(PortfolioApiFactory factory) : IClassFixture<Portfo
     {
         // Arrange
         var user = await factory.CreateUserAsync();
-        var client = factory.CreateBrowserClient(handleCookies: false);
+        var client = factory.CreateBrowserClient();
 
         // Act
         var response = await client.PostAsJsonAsync("/api/auth/login", new { user.Email, password = "Wrong-Password1" });

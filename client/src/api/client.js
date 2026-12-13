@@ -1,5 +1,5 @@
 // The one place that calls fetch. The other files in this folder say which route to call; the components don't
-// know any URLs. Paths are relative: Vite (locally) and Netlify (online) forward /api to the ASP.NET Core API.
+// know any URLs. Paths are relative: Vite (npm run dev) and Nginx (in the container) forward /api to the ASP.NET Core API.
 
 // What a status means for the visitor. The API decides; React only explains its answer.
 const messages = {
@@ -33,25 +33,38 @@ export function onSessionEnded(listener) {
   };
 }
 
+/** fetch, with the sign-in cookie. Throws an ApiError when the API can't be reached. */
+async function send(path, options) {
+  try {
+    // JavaScript itself can't read the cookie.
+    return await fetch(`/api${path}`, { ...options, credentials: 'include' });
+  } catch (error) {
+    if (error.name === 'AbortError') throw error; // The page was left: not a problem.
+    throw new ApiError(0);
+  }
+}
+
+/**
+ * The token that proves to the API that a write comes from this site (CSRF). Asked again for every write, because
+ * a token only works for the account that was signed in at that moment.
+ */
+async function getCsrfToken(signal) {
+  const response = await send('/security/csrf', { signal, cache: 'no-store' });
+  if (!response.ok) throw new ApiError(0);
+  return (await response.json()).token;
+}
+
 /**
  * Sends a request to the API and returns the JSON from the answer (null for 204 No Content).
  * @param {string} path the part after /api, e.g. "/projects/3"
  * @param {{method?: string, body?: object, signal?: AbortSignal}} options
  */
 export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
-  let response;
-  try {
-    response = await fetch(`/api${path}`, {
-      method,
-      signal,
-      credentials: 'include', // Send the sign-in cookie along. JavaScript itself can't read that cookie.
-      headers: body ? { 'Content-Type': 'application/json' } : {},
-      body: body && JSON.stringify(body)
-    });
-  } catch (error) {
-    if (error.name === 'AbortError') throw error; // The page was left: not a problem.
-    throw new ApiError(0);
-  }
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET') headers['X-CSRF-TOKEN'] = await getCsrfToken(signal);
+
+  const response = await send(path, { method, signal, headers, body: body && JSON.stringify(body) });
 
   if (!response.ok) {
     if (response.status === 401) sessionEndedListener?.();

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ using Microsoft.Extensions.Hosting;
 using PortfolioApi.Auth;
 using PortfolioApi.Contact;
 using PortfolioApi.Data;
+using PortfolioApi.Dtos;
 using PortfolioApi.Models;
 using System.Net.Http.Json;
 
@@ -82,15 +84,12 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>
-    /// A client like a browser: it keeps cookies and talks HTTPS (the authentication cookie is Secure,
-    /// so it is only sent over HTTPS). Redirects are not followed, so a redirect would show up as one.
+    /// A client like the React app in a browser: it keeps cookies, sends a CSRF token with every write and talks
+    /// HTTPS (the cookies are Secure, so they are only sent over HTTPS). Redirects are not followed, so a
+    /// redirect would show up as one.
     /// </summary>
-    public HttpClient CreateBrowserClient(bool handleCookies = true) => CreateClient(new WebApplicationFactoryClientOptions
-    {
-        BaseAddress = new Uri("https://localhost"),
-        AllowAutoRedirect = false,
-        HandleCookies = handleCookies
-    });
+    public HttpClient CreateBrowserClient() =>
+        CreateDefaultClient(new Uri("https://localhost"), new CsrfHandler(), new CookieContainerHandler());
 
     /// <summary>
     /// A new account with the role Gast (like registration) plus the given extra roles (like the SQL
@@ -153,6 +152,21 @@ public class FakeResend(ConcurrentQueue<string> sentMails) : HttpMessageHandler
     {
         sentMails.Enqueue(await request.Content!.ReadAsStringAsync(cancellationToken));
         return new HttpResponseMessage(HttpStatusCode.OK);
+    }
+}
+
+/// <summary>Adds a CSRF token to every write, like client/src/api/client.js. A test can set its own header instead.</summary>
+public class CsrfHandler : DelegatingHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.Method != HttpMethod.Get && !request.Headers.Contains(Csrf.HeaderName))
+        {
+            var tokenRequest = new HttpRequestMessage(HttpMethod.Get, new Uri(request.RequestUri!, "/api/security/csrf"));
+            var response = await base.SendAsync(tokenRequest, cancellationToken);
+            request.Headers.Add(Csrf.HeaderName, (await response.ReadAsync<CsrfTokenDto>()).Token);
+        }
+        return await base.SendAsync(request, cancellationToken);
     }
 }
 

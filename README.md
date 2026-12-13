@@ -18,6 +18,7 @@ client/                React-frontend (Vite)
   src/hooks/           Laden van gegevens, versturen van formulieren
   src/pages/           Een component per pagina
 scripts/               assign-role.sql: rol toekennen
+compose.yaml           Start frontend, API en database samen in containers
 PortfolioApi.slnx      Solution met API en testproject
 ```
 
@@ -42,7 +43,50 @@ flowchart LR
 React verbergt de beheerknoppen voor wie ze niet mag gebruiken. Dat is voor de duidelijkheid: de API
 controleert zelf en geeft 401 of 403.
 
-## Lokaal starten
+## Starten met Docker
+
+Nodig: alleen [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+1. Kopieer `.env.example` naar `.env` en vul bij `MSSQL_SA_PASSWORD` zelf een wachtwoord in: minimaal 8 tekens,
+   met hoofdletters, kleine letters en een cijfer. `.env` komt niet in Git.
+2. Start alles vanuit de hoofdmap:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. Open http://localhost:8080. De eerste keer downloadt Docker een paar GB.
+
+```mermaid
+flowchart LR
+    B["Browser"] -->|"localhost:8080"| W["web<br>Nginx met de gebouwde React-app"]
+    W -->|"/api/..."| A["api<br>ASP.NET Core"]
+    A -->|"EF Core"| D[("db<br>SQL Server")]
+    D --- V[/"volume portfolio-data"/]
+```
+
+| Onderdeel | Image | Bijzonderheden |
+|---|---|---|
+| `web` | `client/Dockerfile` | Bouwt React met Node; de uiteindelijke image bevat alleen Nginx en de gebouwde bestanden. Als enige bereikbaar vanaf de computer |
+| `api` | `PortfolioApi/Dockerfile` | Bouwt met de .NET SDK, draait op alleen de runtime. Voert bij het starten de migraties uit |
+| `db` | SQL Server 2025 van Microsoft | Bewaart de gegevens in het volume `portfolio-data` |
+
+Een geregistreerd account een rol geven (daarna opnieuw inloggen):
+
+```bash
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -W -d PortfolioDb -i /scripts/assign-role.sql -v Email="editor@example.test" Role="Editor"
+```
+
+De containers vervangen en controleren dat een zelf toegevoegd project er nog is:
+
+```bash
+docker compose up -d --force-recreate
+```
+
+`docker compose down` verwijdert de containers en bewaart de gegevens. Met `-v` erbij gaat ook het volume weg. Het
+wachtwoord wordt vastgelegd als het volume wordt gemaakt; later wijzigen in `.env` werkt dan niet meer.
+
+## Lokaal starten zonder Docker
 
 Nodig: .NET 10 SDK (10.0.16 of nieuwer), Node.js en SQL Server Express of LocalDB.
 
@@ -147,22 +191,28 @@ dotnet user-secrets set "Resend:ApiKey" "<sleutel>"
 dotnet user-secrets set "Contact:ToEmail" "<e-mailadres>"
 ```
 
-## Cookie en CSRF vóór een deployment
+## Cookie en CSRF
 
-De API herkent een gebruiker aan de cookie `PortfolioAuth` (ingesteld in `Program.cs`). De browser stuurt die
-cookie vanzelf mee. Een andere site mag daar geen misbruik van kunnen maken (CSRF).
+De API herkent een gebruiker aan de cookie `PortfolioAuth`. De browser stuurt die vanzelf mee, ook als een andere
+site een verzoek naar de API laat doen (CSRF). Daarom vraagt elke schrijfactie ook om een token:
 
-| Instelling | Nu | Let op bij een deployment |
+1. React haalt vóór elke POST, PUT en DELETE een token op met `GET /api/security/csrf`. De API zet daarbij de
+   cookie `PortfolioCsrf` (`client/src/api/client.js`).
+2. React stuurt het token mee in de header `X-CSRF-TOKEN`.
+3. Een filter in de API vergelijkt de header met de cookie en met de aangemelde gebruiker. Klopt er iets niet, dan
+   volgt 400 (`Program.cs`).
+
+Een andere site kan het token niet lezen. De controle op aanmelding en rol blijft daarnaast gewoon gelden.
+
+| Instelling | Waarde | Waarom |
 |---|---|---|
-| `HttpOnly` | Aan | Zo laten: JavaScript kan de cookie niet lezen |
-| `Secure` | Altijd | Online is HTTPS verplicht, anders komt de cookie niet mee. Op `http://localhost` werkt hij wel |
-| `SameSite` | `Lax` | Een andere site kan de cookie niet meesturen met POST, PUT of DELETE. Dit werkt alleen als frontend en API voor de browser op hetzelfde adres staan |
-| Zelfde adres | Vite-proxy | Online doet Netlify hetzelfde (`netlify.toml`) |
-| CORS | Uit | Uit laten. De API accepteert alleen JSON, en een andere site heeft daar toestemming via CORS voor nodig |
+| `HttpOnly` | Aan | JavaScript kan de cookies niet lezen |
+| `Secure` | Altijd (`PortfolioCsrf` lokaal alleen bij HTTPS) | De cookies gaan online alleen over HTTPS |
+| `SameSite` | `Lax`, bij `PortfolioCsrf` `Strict` | Extra bescherming tegen verzoeken vanaf een andere site |
+| CORS | Uit | React en de API staan voor de browser op hetzelfde adres |
 
-Komen frontend en API ooit op verschillende adressen zonder proxy, dan is `SameSite=None` nodig. De bescherming
-van `Lax` vervalt dan. Voeg in dat geval antiforgery-tokens toe en sta met CORS alleen het adres van de frontend
-toe.
+De sleutels waarmee de API de cookies versleutelt, staan in de database. Na het vervangen van de API blijven
+gebruikers daardoor aangemeld.
 
 ## Routes
 
@@ -174,11 +224,13 @@ toe.
 | `POST`, `PUT`, `DELETE /api/blogposts` | Editor, Admin |
 | `POST /api/auth/register`, `/login`, `/logout` | Iedereen |
 | `GET /api/auth/me` | Aangemeld |
+| `GET /api/security/csrf` | Iedereen |
 | `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | Admin |
 | `GET /api/github/activity` | Iedereen |
 | `POST /api/contact` | Iedereen, samen maximaal 10 berichten per uur |
 
-Een schrijfverzoek zonder aanmelding geeft 401, een aangemelde gebruiker zonder Editor- of Admin-rol 403.
+Een schrijfverzoek zonder aanmelding geeft 401, een aangemelde gebruiker zonder Editor- of Admin-rol 403 en een
+verzoek zonder geldig CSRF-token 400.
 De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md).
 
 ## Testen
@@ -190,7 +242,7 @@ dotnet test
 ```
 
 ```
-Passed!  - Failed:     0, Passed:    49, Skipped:     0, Total:    49, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    52, Skipped:     0, Total:    52, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
 ```
 
 De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig.
@@ -222,9 +274,42 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 
 ## Online
 
-| | Adres |
-|---|---|
-| Frontend (Netlify) | https://wpfwdesigns.netlify.app (voorlopig privé) |
-| API (Azure App Service) | https://wpfwdesigns-api.azurewebsites.net |
+https://portfolio-web.icyrock-745664e8.belgiumcentral.azurecontainerapps.io
 
-Een push naar `main` draait de tests en deployt daarna de API (GitHub Actions) en de frontend (Netlify).
+Na een tijd zonder bezoekers stoppen de containers. Het eerste bezoek daarna duurt daardoor langer.
+
+```mermaid
+flowchart LR
+    B["Browser"] -->|"HTTPS"| W["portfolio-web<br>Nginx, openbaar"]
+    W -->|"/api/..."| A["portfolio-api<br>alleen intern bereikbaar"]
+    A -->|"TLS"| D[("Azure SQL Database<br>PortfolioDb")]
+    R["Azure Container Registry"] -.->|"images"| W
+    R -.->|"images"| A
+```
+
+### Publiceren
+
+Een push naar `main` start `.github/workflows/ci-cd.yml`. Handmatig kan ook: Actions → CI en CD → Run workflow.
+
+| Job | Doet | Wanneer |
+|---|---|---|
+| `verify` | Backendtests en de productiebuild van React | Elke pull request en elke push naar `main` |
+| `publish` | Bouwt de twee images en zet ze in de registry, met de commit als versienummer | Alleen vanaf `main`, als `verify` slaagt |
+| `deploy` | Laat Azure de nieuwe images draaien en controleert of de site projecten teruggeeft | Als `publish` slaagt |
+
+Mislukt een test of de build, dan wordt er niets gepubliceerd. Het testproject zit niet in de images.
+
+### Database en migraties
+
+De API voert nieuwe EF Core-migraties zelf uit als ze start. De gegevens staan in Azure SQL en niet in een
+container, dus ze blijven bestaan bij een nieuwe versie.
+
+### Geheimen
+
+| Wat | Waar |
+|---|---|
+| GitHub → Azure | Geen wachtwoord: GitHub logt in met OpenID Connect |
+| API → database | Geen wachtwoord: de API logt in met haar managed identity |
+| Containers → registry | Geen wachtwoord: ook met een managed identity |
+| GitHub-token, Resend-sleutel en mailadres | Secrets van de Container App `portfolio-api` |
+| Lokaal databasewachtwoord | `.env`, staat niet in Git |
