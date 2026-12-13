@@ -1,7 +1,8 @@
-using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PortfolioApi.Auth;
+using PortfolioApi.Contact;
 using PortfolioApi.Data;
 using PortfolioApi.GitHub;
 using PortfolioApi.Models;
@@ -71,24 +72,38 @@ builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<IBlogPostService, BlogPostService>();
 builder.Services.AddScoped<IUserAdminService, UserAdminService>();
 
-// Commit sync: commits on GitHub become blog posts (background service + POST /api/admin/sync-commits).
+// GitHub activity on the home page. The token comes from user-secrets or the host's settings.
+builder.Services.AddMemoryCache();
 builder.Services.Configure<GitHubOptions>(builder.Configuration.GetSection(GitHubOptions.SectionName));
-builder.Services.AddHttpClient<IGitHubCommitClient, GitHubCommitClient>(client =>
+builder.Services.AddHttpClient<GitHubActivityClient>(client =>
 {
     client.BaseAddress = new Uri("https://api.github.com/");
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("PortfolioApi");        // GitHub refuses requests without one.
-    client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-    client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
-    client.Timeout = TimeSpan.FromSeconds(15);                              // Don't wait long for a slow GitHub.
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("PortfolioApi"); // GitHub refuses requests without one.
+    client.Timeout = TimeSpan.FromSeconds(10);
 });
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<CommitSyncState>();
-builder.Services.AddScoped<ICommitSyncService, CommitSyncService>();
-builder.Services.AddHostedService<CommitSyncBackgroundService>();
+builder.Services.AddScoped<IGitHubActivityService, GitHubActivityService>();
 
-// HTTP layer + Swagger (Swashbuckle.AspNetCore). Enums as text in JSON ("Synced" instead of 0).
-builder.Services.AddControllers()
-    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+// Contact form: mails me through Resend. The key and my address come from user-secrets or the host's settings.
+builder.Services.AddOptions<ContactOptions>().Configure<IConfiguration>((options, configuration) =>
+{
+    options.ApiKey = configuration["Resend:ApiKey"];
+    options.ToEmail = configuration["Contact:ToEmail"];
+});
+builder.Services.AddHttpClient<ResendClient>(client =>
+{
+    client.BaseAddress = new Uri("https://api.resend.com/");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("PortfolioApi"); // Resend refuses requests without one.
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddSingleton<RateLimiter>(_ => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+{
+    PermitLimit = 10, // messages per hour, for all visitors together
+    Window = TimeSpan.FromHours(1)
+}));
+builder.Services.AddScoped<IContactService, ContactService>();
+
+// HTTP layer + Swagger (Swashbuckle.AspNetCore).
+builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

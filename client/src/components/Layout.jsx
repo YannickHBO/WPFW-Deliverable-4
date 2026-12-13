@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import AccessibilityBar from './AccessibilityBar.jsx';
 import NavMenu from './NavMenu.jsx';
+import Notice from './Notice.jsx';
 
 // Page order for the scroll cue: each page links to the next one, looping back to home.
 const pages = [
@@ -13,7 +15,8 @@ const pages = [
 
 export default function Layout() {
   const { pathname } = useLocation();
-  const index = pages.findIndex((page) => page.path === pathname);
+  // A detail page such as /projects/3 belongs to /projects: same background, same next page.
+  const index = pages.findIndex((page) => page.path === `/${pathname.split('/')[1]}`);
   const current = pages[index] ?? pages[0];
   const next = pages[(Math.max(index, 0) + 1) % pages.length];
 
@@ -21,11 +24,21 @@ export default function Layout() {
   useEffect(() => {
     pages.forEach((page) => document.body.classList.remove(page.bodyClass));
     document.body.classList.add(current.bodyClass);
-    window.scrollTo(0, 0);
   }, [current.bodyClass]);
+
+  // Braces, so nothing is returned: newer browsers return a Promise from scrollTo, which React can't handle here.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
 
   return (
     <>
+      {/* First on the page, so keyboard users can skip the bar and the menu (WCAG 2.4.1). */}
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
+      <AccessibilityBar />
+
       <Link to="/" className="brand-logo" aria-label="WPFWDesigns, go to the home page">
         {/* Logo mark: a terminal console, black with a white border and a ">_" prompt. */}
         <svg className="brand-logo__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
@@ -47,8 +60,9 @@ export default function Layout() {
       </Link>
 
       <NavMenu />
+      <Notice />
 
-      <div className="route-fade" key={pathname}>
+      <div className="route-fade" id="content" tabIndex={-1} key={pathname}>
         <Outlet />
       </div>
 

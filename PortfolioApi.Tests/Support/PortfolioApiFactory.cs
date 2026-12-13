@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Net;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -10,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using PortfolioApi.Auth;
+using PortfolioApi.Contact;
 using PortfolioApi.Data;
-using PortfolioApi.GitHub;
 using PortfolioApi.Models;
 using System.Net.Http.Json;
 
@@ -23,7 +25,7 @@ namespace PortfolioApi.Tests.Support;
 /// <list type="bullet">
 /// <item>SQL Server → a SQLite database in memory, created from the model with the seed data. Every
 /// factory has its own, so test data never touches PortfolioDb and test classes can't see each other's data.</item>
-/// <item>GitHub → <see cref="FakeGitHubCommitClient"/>; the background sync is switched off.</item>
+/// <item>Resend → a fake that only keeps the mails in <see cref="SentMails"/>.</item>
 /// <item>The cookie encryption keys → temporary keys that only exist during the test run.</item>
 /// </list>
 /// </summary>
@@ -35,7 +37,8 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
     // An in-memory SQLite database lives as long as its connection is open, so the factory keeps one open.
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
-    public FakeGitHubCommitClient GitHub { get; } = new();
+    /// <summary>The JSON of every mail the API sent to the fake Resend.</summary>
+    public ConcurrentQueue<string> SentMails { get; } = [];
 
     public PortfolioApiFactory() => _connection.Open();
 
@@ -44,7 +47,8 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
         // Not "Development": no user-secrets and no Swagger, only what the API itself needs.
         builder.UseEnvironment("Testing");
         builder.UseSetting("Database:MigrateOnStartup", "false");
-        builder.UseSetting("GitHub:SyncEnabled", "false");
+        builder.UseSetting("Resend:ApiKey", "test-key");
+        builder.UseSetting("Contact:ToEmail", "owner@example.test");
 
         builder.ConfigureTestServices(services =>
         {
@@ -53,8 +57,8 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<PortfolioDbContext>>();
             services.AddDbContext<PortfolioDbContext>(options => options.UseSqlite(_connection));
 
-            services.RemoveAll<IGitHubCommitClient>();
-            services.AddSingleton<IGitHubCommitClient>(GitHub);
+            services.AddHttpClient<ResendClient>()
+                .ConfigurePrimaryHttpMessageHandler(() => new FakeResend(SentMails));
 
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
         });
@@ -139,6 +143,16 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
     {
         using var scope = Services.CreateScope();
         return await action(scope.ServiceProvider.GetRequiredService<UserManager<User>>());
+    }
+}
+
+/// <summary>Takes the place of the internet for the ResendClient: keeps the mail and answers 200.</summary>
+public class FakeResend(ConcurrentQueue<string> sentMails) : HttpMessageHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        sentMails.Enqueue(await request.Content!.ReadAsStringAsync(cancellationToken));
+        return new HttpResponseMessage(HttpStatusCode.OK);
     }
 }
 

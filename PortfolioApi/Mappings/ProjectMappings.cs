@@ -16,7 +16,7 @@ public static class ProjectMappings
         Description = dto.Description,
         Category = dto.Category,
         GitHubUrl = dto.GitHubUrl,
-        Date = dto.Date,
+        Date = dto.Date!.Value, // [Required], so never null here
         InProgress = dto.InProgress,
         Tags = CleanTags(dto.Tags)
     };
@@ -27,7 +27,7 @@ public static class ProjectMappings
         project.Description = dto.Description;
         project.Category = dto.Category;
         project.GitHubUrl = dto.GitHubUrl;
-        project.Date = dto.Date;
+        project.Date = dto.Date!.Value;
         project.InProgress = dto.InProgress;
         project.Tags = CleanTags(dto.Tags);
     }

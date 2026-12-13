@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import GitHubActivity from '../components/GitHubActivity.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 
 export default function HomePage() {
@@ -9,8 +10,8 @@ export default function HomePage() {
       <h1>Welcome to WPFWDesigns</h1>
       <p>
         This is my portfolio as a programmer. Under <Link to="/projects" className="text-link">Projects</Link> you can
-        search through the things I've built, the <Link to="/blog" className="text-link">Blog</Link> follows the
-        development of this site commit by commit (plus the odd milestone like a marathon or a mountain), and{' '}
+        search through the things I've built, the <Link to="/blog" className="text-link">Blog</Link> has life updates like
+        a marathon or a mountain, and{' '}
         <Link to="/whoami" className="text-link">Whoami</Link> tells you a bit more about me. Want to get in touch? Use
         the <Link to="/contact" className="text-link">Contact</Link> page.
       </p>
@@ -19,13 +20,17 @@ export default function HomePage() {
         ASP.NET Core Web API, which stores them in SQL Server.
       </p>
 
+      <GitHubActivity />
+
       <section>
         <h2>WCAG Compliance</h2>
         <p>
           The Web Content Accessibility Guidelines (WCAG) make sure a website works for everyone, including people who
           use a screen reader, navigate with a keyboard or have low vision. That's why I build with semantic HTML, clear
           labels and ARIA attributes, visible focus outlines and enough colour contrast in both light and dark mode.
-          I also respect your system's reduced-motion setting, and form errors are announced instead of only shown in red.
+          Form errors are announced instead of only shown in red. With the bar at the top of every page you can make
+          the text up to twice as large, magnify the text you point at, switch to a more readable font, add text
+          spacing, use high contrast or light mode, and stop all motion. Your choices are remembered on your device.
         </p>
       </section>
 

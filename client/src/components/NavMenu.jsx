@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import WeatherTheme from './WeatherTheme.jsx';
+import AccountMenu from './AccountMenu.jsx';
 
 const links = [
   { to: '/whoami', label: 'Whoami' },
@@ -55,17 +55,13 @@ export default function NavMenu() {
         <span aria-hidden="true"></span>
       </button>
 
-      {/* The list stays mounted while closed (hidden via CSS), so the weather theme keeps its state. */}
       <ul className={`nav-menu${isOpen ? ' open' : ''}`} id="site-nav-menu">
         {links.map((link) => (
           <li key={link.to}>
             <NavLink to={link.to}>{link.label}</NavLink>
           </li>
         ))}
-        <li className="nav-options">
-          <span className="nav-options__label">Options</span>
-          <WeatherTheme />
-        </li>
+        <AccountMenu />
       </ul>
     </nav>
   );

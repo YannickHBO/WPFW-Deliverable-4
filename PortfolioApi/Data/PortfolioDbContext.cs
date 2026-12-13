@@ -15,7 +15,6 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
     public DbSet<BlogPostImage> BlogPostImages => Set<BlogPostImage>();
-    public DbSet<SyncedCommit> SyncedCommits => Set<SyncedCommit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -50,7 +49,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                     Description = "Currently working on setting up my own Kubernetes cluster: learning how to deploy containerised applications, scale them, and keep them running reliably and securely.",
                     Tags = ["Kubernetes", "Docker", "DevOps"] },
                 new Project { Id = 6, Title = "WPFWDesigns Portfolio", Category = "Web development", Date = new DateOnly(2026, 9, 7), InProgress = true,
-                    Description = "This website: a React frontend with a typewriter look, weather-based dark mode and photo galleries, backed by my own ASP.NET Core Web API that stores projects and blog posts in SQL Server via EF Core.",
+                    Description = "This website: a React frontend with a typewriter look, an accessibility bar and photo galleries, backed by my own ASP.NET Core Web API that stores projects and blog posts in SQL Server via EF Core.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     Tags = ["React", "ASP.NET Core", "SQL Server"] },
                 // Private repository, so no GitHubUrl: shown as closed source.
@@ -75,12 +74,10 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 .HasForeignKey(i => i.BlogPostId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Seed blog posts: personal milestones plus the git commit history of this project
-            // (commit message + commit date/time). Numbered in chronological order. Commit posts have
-            // their CommitSha, so the commit sync recognises them and doesn't add them a second time.
+            // Seed blog posts: life updates, plus the first ten commits of this site as a souvenir of how
+            // it started. Later commits are not posts: the home page shows my GitHub activity instead.
             post.HasData(
-                // Not a commit: a personal milestone.
-                new BlogPost { Id = 1, Title = "Blog Post 1", PublishedDate = new DateTime(2026, 5, 24, 21, 0, 0),
+                new BlogPost { Id = 1, Title = "Climbing Mount Fuji", PublishedDate = new DateTime(2026, 5, 24, 21, 0, 0),
                     Content = "Climbed Mount Fuji via the Sengen trail, before the official climbing season had started. The upper mountain was still covered in snow, which made the going slow: the whole journey took 15 hours, with 42 kilometres and roughly 3,000 metres of ascent and descent." },
                 new BlogPost { Id = 2, Title = "Blog Post 2", CommitSha = "0528197412911dc969f23a635a02faa0688c9543",
                     PublishedDate = new DateTime(2026, 9, 14, 11, 28, 13),
@@ -112,39 +109,10 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 new BlogPost { Id = 11, Title = "Blog Post 11", CommitSha = "fe3a821302921ab374c16b3dacff556cbcd232ca",
                     PublishedDate = new DateTime(2026, 9, 28, 15, 17, 49),
                     Content = "Added extra elements to dark mode: logo with inverted colors, higher contrast labels. Also reduced the width of the hamburgermenu when expanded by replacing light and dark text with sun and moon icons, also removed redundant auto:mode text since it will be very visually apparent already what mode is currently running." },
-                // Not a commit: a personal milestone.
-                new BlogPost { Id = 12, Title = "Blog Post 12", PublishedDate = new DateTime(2026, 11, 1, 18, 0, 0),
+                new BlogPost { Id = 12, Title = "The Hague Marathon", PublishedDate = new DateTime(2026, 11, 1, 18, 0, 0),
                     Content = "No commit this time, but definitely a milestone worth logging: today I ran the very first edition of The Hague Marathon. 42.195 kilometres, finished in 3:35:59." },
-                new BlogPost { Id = 13, Title = "Blog Post 13", CommitSha = "f7353fb131697e83aec75eb39167cd3490fb436d",
-                    PublishedDate = new DateTime(2026, 11, 7, 14, 11, 50),
-                    Content = "Portfolio API (.NET 10, EF Core, SQL Server) en React-frontend die projecten en blogposts uit de API laadt" },
-                new BlogPost { Id = 14, Title = "Blog Post 14", CommitSha = "d0d06a2445390303822de4f8c36fdf836c056028",
-                    PublishedDate = new DateTime(2026, 11, 7, 14, 20, 19),
-                    Content = "Clean up README by removing outdated sections" },
-                new BlogPost { Id = 15, Title = "Blog Post 15", CommitSha = "dec11af5460c3955d02e5a8d0e7a0bc6fb33f412",
-                    PublishedDate = new DateTime(2026, 11, 7, 15, 53, 29),
-                    Content = "Add blog galleries, project tags and site content" },
-                new BlogPost { Id = 16, Title = "Blog Post 16", CommitSha = "865d8e8c1684256cd15c52df41b37479fd016bfe",
-                    PublishedDate = new DateTime(2026, 11, 7, 15, 55, 35),
-                    Content = "Revert \"Add blog galleries, project tags and site content\"" },
-                new BlogPost { Id = 17, Title = "Blog Post 17", CommitSha = "b3531cc585024485bb365fe9d87e61737b2d5de0",
-                    PublishedDate = new DateTime(2026, 11, 7, 16, 8, 50),
-                    Content = "Add blog galleries, project tags and site content" },
-                new BlogPost { Id = 18, Title = "Blog Post 18", CommitSha = "e38e03e115d7db9aec65219bae7e5a9bdf77efbc",
-                    PublishedDate = new DateTime(2026, 11, 7, 16, 27, 9),
-                    Content = "Enhance README with setup and architecture details" },
-                new BlogPost { Id = 19, Title = "Blog Post 19", CommitSha = "b5dbd8c4f11bf31f86f4c82b25b86760c09713e2",
-                    PublishedDate = new DateTime(2026, 11, 8, 14, 21, 59),
-                    Content = "Updated readme to add frontend run commands" },
-                new BlogPost { Id = 20, Title = "Blog Post 20", CommitSha = "8a4f4a0dfd4a736c73a126f10242f2f0fbbeb117",
-                    PublishedDate = new DateTime(2026, 11, 8, 19, 53, 43),
-                    Content = "Readme opgeschoond, technische documentatie naar architectuur document verplaatst." });
-        });
-
-        modelBuilder.Entity<SyncedCommit>(commit =>
-        {
-            commit.HasKey(c => c.Sha);
-            commit.Property(c => c.Sha).HasMaxLength(40).IsFixedLength();
+                new BlogPost { Id = 13, Title = "Why my commits left the blog", PublishedDate = new DateTime(2026, 12, 13, 12, 45, 0),
+                    Content = "Until now, every commit on this site became a blog post by itself. That was fun for the first ten, but after a few weeks the real updates were buried under commit messages. So I moved them: the home page now shows my GitHub activity of the last four weeks, counted per day and including the work in private repositories. The first commits, up to the marathon, stay here as a reminder of how this site started. From now on, this blog is for life updates." });
         });
 
         modelBuilder.Entity<BlogPostImage>(image =>
@@ -154,7 +122,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
 
             // Image files live in client/public/images/blog/. SortOrder = position in the post's gallery.
             image.HasData(
-                // Blog Post 1: Mount Fuji climb.
+                // Post 1: Climbing Mount Fuji.
                 new BlogPostImage { Id = 1, BlogPostId = 1, SortOrder = 0,
                     Url = "/images/blog/fuji-2026-01-sengen-torii.jpg",
                     Alt = "Moss-covered stone torii gate in a green forest at the start of the Sengen trail, with stone guardian statues on both sides and stone steps leading up the path." },
@@ -183,7 +151,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                     Url = "/images/blog/fuji-2026-09-watch-stats.jpg",
                     Alt = "Garmin watch at the end of the hike showing 42.48 km, 3,043 m of ascent and a time of 15:00 hours." },
 
-                // Blog Post 12: The Hague Marathon.
+                // Post 12: The Hague Marathon.
                 new BlogPostImage { Id = 10, BlogPostId = 12, SortOrder = 0,
                     Url = "/images/blog/the-hague-marathon-2026.jpg",
                     Alt = "Black-and-white photo of me running The Hague Marathon with bib number 9396, smiling and waving at the camera." },

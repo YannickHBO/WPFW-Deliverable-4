@@ -217,7 +217,7 @@ namespace PortfolioApi.Migrations
                             Id = 1,
                             Content = "Climbed Mount Fuji via the Sengen trail, before the official climbing season had started. The upper mountain was still covered in snow, which made the going slow: the whole journey took 15 hours, with 42 kilometres and roughly 3,000 metres of ascent and descent.",
                             PublishedDate = new DateTime(2026, 5, 24, 21, 0, 0, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 1"
+                            Title = "Climbing Mount Fuji"
                         },
                         new
                         {
@@ -304,71 +304,14 @@ namespace PortfolioApi.Migrations
                             Id = 12,
                             Content = "No commit this time, but definitely a milestone worth logging: today I ran the very first edition of The Hague Marathon. 42.195 kilometres, finished in 3:35:59.",
                             PublishedDate = new DateTime(2026, 11, 1, 18, 0, 0, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 12"
+                            Title = "The Hague Marathon"
                         },
                         new
                         {
                             Id = 13,
-                            CommitSha = "f7353fb131697e83aec75eb39167cd3490fb436d",
-                            Content = "Portfolio API (.NET 10, EF Core, SQL Server) en React-frontend die projecten en blogposts uit de API laadt",
-                            PublishedDate = new DateTime(2026, 11, 7, 14, 11, 50, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 13"
-                        },
-                        new
-                        {
-                            Id = 14,
-                            CommitSha = "d0d06a2445390303822de4f8c36fdf836c056028",
-                            Content = "Clean up README by removing outdated sections",
-                            PublishedDate = new DateTime(2026, 11, 7, 14, 20, 19, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 14"
-                        },
-                        new
-                        {
-                            Id = 15,
-                            CommitSha = "dec11af5460c3955d02e5a8d0e7a0bc6fb33f412",
-                            Content = "Add blog galleries, project tags and site content",
-                            PublishedDate = new DateTime(2026, 11, 7, 15, 53, 29, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 15"
-                        },
-                        new
-                        {
-                            Id = 16,
-                            CommitSha = "865d8e8c1684256cd15c52df41b37479fd016bfe",
-                            Content = "Revert \"Add blog galleries, project tags and site content\"",
-                            PublishedDate = new DateTime(2026, 11, 7, 15, 55, 35, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 16"
-                        },
-                        new
-                        {
-                            Id = 17,
-                            CommitSha = "b3531cc585024485bb365fe9d87e61737b2d5de0",
-                            Content = "Add blog galleries, project tags and site content",
-                            PublishedDate = new DateTime(2026, 11, 7, 16, 8, 50, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 17"
-                        },
-                        new
-                        {
-                            Id = 18,
-                            CommitSha = "e38e03e115d7db9aec65219bae7e5a9bdf77efbc",
-                            Content = "Enhance README with setup and architecture details",
-                            PublishedDate = new DateTime(2026, 11, 7, 16, 27, 9, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 18"
-                        },
-                        new
-                        {
-                            Id = 19,
-                            CommitSha = "b5dbd8c4f11bf31f86f4c82b25b86760c09713e2",
-                            Content = "Updated readme to add frontend run commands",
-                            PublishedDate = new DateTime(2026, 11, 8, 14, 21, 59, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 19"
-                        },
-                        new
-                        {
-                            Id = 20,
-                            CommitSha = "8a4f4a0dfd4a736c73a126f10242f2f0fbbeb117",
-                            Content = "Readme opgeschoond, technische documentatie naar architectuur document verplaatst.",
-                            PublishedDate = new DateTime(2026, 11, 8, 19, 53, 43, 0, DateTimeKind.Unspecified),
-                            Title = "Blog Post 20"
+                            Content = "Until now, every commit on this site became a blog post by itself. That was fun for the first ten, but after a few weeks the real updates were buried under commit messages. So I moved them: the home page now shows my GitHub activity of the last four weeks, counted per day and including the work in private repositories. The first commits, up to the marathon, stay here as a reminder of how this site started. From now on, this blog is for life updates.",
+                            PublishedDate = new DateTime(2026, 12, 13, 12, 45, 0, 0, DateTimeKind.Unspecified),
+                            Title = "Why my commits left the blog"
                         });
                 });
 
@@ -590,7 +533,7 @@ namespace PortfolioApi.Migrations
                             Id = 6,
                             Category = "Web development",
                             Date = new DateOnly(2026, 9, 7),
-                            Description = "This website: a React frontend with a typewriter look, weather-based dark mode and photo galleries, backed by my own ASP.NET Core Web API that stores projects and blog posts in SQL Server via EF Core.",
+                            Description = "This website: a React frontend with a typewriter look, an accessibility bar and photo galleries, backed by my own ASP.NET Core Web API that stores projects and blog posts in SQL Server via EF Core.",
                             GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                             InProgress = true,
                             Tags = "[\"React\",\"ASP.NET Core\",\"SQL Server\"]",
@@ -606,21 +549,6 @@ namespace PortfolioApi.Migrations
                             Tags = "[\"C\\u002B\\u002B\",\"DirectX 11\",\"ImGui\"]",
                             Title = "UI Rearrange (GW2 addon)"
                         });
-                });
-
-            modelBuilder.Entity("PortfolioApi.Models.SyncedCommit", b =>
-                {
-                    b.Property<string>("Sha")
-                        .HasMaxLength(40)
-                        .HasColumnType("nchar(40)")
-                        .IsFixedLength();
-
-                    b.Property<DateTime>("SyncedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Sha");
-
-                    b.ToTable("SyncedCommits");
                 });
 
             modelBuilder.Entity("PortfolioApi.Models.User", b =>

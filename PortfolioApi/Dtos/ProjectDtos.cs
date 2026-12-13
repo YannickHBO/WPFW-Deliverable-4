@@ -16,13 +16,16 @@ public record ProjectDto(
     bool InProgress,
     IReadOnlyList<string> Tags);
 
-/// <summary>Request body for POST /api/projects. No Id: the database generates it.</summary>
+/// <summary>
+/// Request body for POST /api/projects. No Id: the database generates it. Date is nullable so that
+/// [Required] can see a missing date; a plain DateOnly would silently become 0001-01-01.
+/// </summary>
 public record CreateProjectDto(
     [Required, StringLength(100, MinimumLength = 1)] string Title,
     [Required, StringLength(2000, MinimumLength = 1)] string Description,
     [Required, StringLength(50, MinimumLength = 1)] string Category,
     [Url, StringLength(300)] string? GitHubUrl,
-    DateOnly Date,
+    [Required] DateOnly? Date,
     List<string>? Tags = null,
     bool InProgress = false) : IValidatableObject
 {
@@ -36,7 +39,7 @@ public record UpdateProjectDto(
     [Required, StringLength(2000, MinimumLength = 1)] string Description,
     [Required, StringLength(50, MinimumLength = 1)] string Category,
     [Url, StringLength(300)] string? GitHubUrl,
-    DateOnly Date,
+    [Required] DateOnly? Date,
     List<string>? Tags = null,
     bool InProgress = false) : IValidatableObject
 {

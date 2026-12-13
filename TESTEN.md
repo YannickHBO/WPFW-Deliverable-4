@@ -6,16 +6,15 @@ Testproject: [`PortfolioApi.Tests`](PortfolioApi.Tests), in de solution `Portfol
 dotnet test
 ```
 
-Uitkomst: 47 tests, alle geslaagd.
+Uitkomst: 49 tests, alle geslaagd.
 
 ## Aanpak
 
 De tests roepen de API aan via HTTP. `WebApplicationFactory` start de echte API in het geheugen, met dezelfde
-controllers, Identity-configuratie, cookie en policies. Alleen de omgeving is vervangen:
-
-- **Database:** SQLite in het geheugen, per testklasse een eigen database met de seed data. De tests komen
-  nooit aan `PortfolioDb`.
-- **GitHub:** een nep-versie (`FakeGitHubCommitClient`). De commit-sync staat uit.
+controllers, Identity-configuratie, cookie en policies. Alleen de
+database en de mailservice zijn vervangen: SQLite in het geheugen, per testklasse een eigen database met de
+seed data, en een nep-Resend die mails alleen bewaart. De tests komen nooit aan `PortfolioDb` en versturen
+nooit een echte mail.
 
 Elke test heeft de blokken `// Arrange`, `// Act` en `// Assert`. Na een POST, PUT of DELETE kijkt de test in
 de database wat er met de gegevens is gebeurd. Bij een geweigerd verzoek controleert de test dat er niets is
@@ -57,8 +56,17 @@ uitdelen en gebruikersgegevens tonen.
 
 | Route | Verwacht | Test |
 |---|---|---|
-| `GET /api/admin/users`, `POST /api/admin/users/{id}/editor`, `POST /api/admin/sync-commits` | zonder aanmelding 401, als Editor 403, rollen ongewijzigd | `AdminRoute_NotAdmin_IsRefusedAndChangesNothing` |
+| `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | zonder aanmelding 401, als Editor 403, rollen ongewijzigd | `AdminRoute_NotAdmin_IsRefusedAndChangesNothing` |
 | `POST /api/admin/users/{id}/editor` | als Admin 200, de Gast is Editor en moet opnieuw inloggen | `GrantEditor_AsAdminForAGuest_Returns200AndTheGuestMustSignInAgain` |
+
+Contactformulier (uitbreiding): `ContactRoutesTests`.
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `POST /api/contact` | 204, mail met het adres van de bezoeker als antwoordadres | `Send_ValidMessage_Returns204AndMailsTheOwnerWithTheVisitorAsReplyAddress` |
+| | 400, niets verstuurd | `Send_InvalidEmail_Returns400AndSendsNothing` |
+| | spambot: 204, niets verstuurd | `Send_InvisibleFieldFilledIn_Returns204ButSendsNothing` |
+| | 429 na 10 berichten in een uur | `Send_MoreThanTenInAnHour_Returns429AndSendsNoMore` |
 
 ## Coverage
 
@@ -71,15 +79,16 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 
 | | Hele API | CRUD (controllers en services van projecten en blogposts) |
 |---|---|---|
-| Lines | 75,9 % | 100 % |
-| Branches | 48,1 % | 80 % |
+| Lines | 82,7 % | 100 % |
+| Branches | 54,5 % | 80 % |
 
 De tests dekken wat de opdracht vraagt (de tien CRUD-routes, registratie en login) en de beveiliging van de
 beheerroutes. Elke regel van de CRUD-code wordt uitgevoerd. Twee takken niet: `DELETE` met een onbekend id
 (een onbekend id is getest bij `GET` en `PUT`) en een request zonder tags of afbeeldingen. Verder is niet
 getest:
 
-- **De werking van de uitbreidingen:** de commit-sync en de gevallen 404/409 van de beheerroute. Die zijn met
-  de hand getest tegen een SQL Server-database en de echte GitHub API.
+- **De GitHub-activiteit op de homepagina:** met de hand getest, ook met GitHub onbereikbaar.
+- **Het contactformulier:** een storing bij Resend. Met de hand getest met een ongeldige sleutel.
+- **De beheerroute:** de gevallen 404 en 409. Die zijn met de hand getest tegen een SQL Server-database.
 - **`Program.cs`:** de migraties bij het starten en Swagger. In de tests staan die uit.
 - **`AuthController`:** `logout`, `me` en het terugdraaien van een registratie als de rol Gast ontbreekt.

@@ -46,7 +46,9 @@ export default function BlogGallery({ images, title }) {
   const scrollToImage = (index) => {
     const track = trackRef.current;
     const item = track.children[index];
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion =
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.classList.contains('a11y-no-motion');
     track.scrollTo({ left: item.offsetLeft - track.offsetLeft, behavior: reduceMotion ? 'auto' : 'smooth' });
   };
 
