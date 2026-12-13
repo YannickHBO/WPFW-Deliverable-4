@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import AccessibilityBar from './AccessibilityBar.jsx';
 import NavMenu from './NavMenu.jsx';
+import Notice from './Notice.jsx';
 
 // Page order for the scroll cue: each page links to the next one, looping back to home.
 const pages = [
@@ -59,6 +60,7 @@ export default function Layout() {
       </Link>
 
       <NavMenu />
+      <Notice />
 
       <div className="route-fade" id="content" tabIndex={-1} key={pathname}>
         <Outlet />

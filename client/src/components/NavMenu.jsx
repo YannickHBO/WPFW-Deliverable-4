@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import AccountMenu from './AccountMenu.jsx';
 
 const links = [
   { to: '/whoami', label: 'Whoami' },
@@ -60,6 +61,7 @@ export default function NavMenu() {
             <NavLink to={link.to}>{link.label}</NavLink>
           </li>
         ))}
+        <AccountMenu />
       </ul>
     </nav>
   );

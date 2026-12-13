@@ -92,7 +92,7 @@ export default function ContactPage() {
     };
 
     return (
-      <div className="contact-field" key={name}>
+      <div className="form-field" key={name}>
         <label htmlFor={id}>{label}</label>
         {name === 'message' ? (
           <textarea {...common} rows={6} placeholder="Write your feedback here" maxLength={1000} />
@@ -105,7 +105,7 @@ export default function ContactPage() {
             maxLength={name === 'email' ? 254 : 80}
           />
         )}
-        <p className="contact-error" id={`${id}-error`} hidden={!error}>
+        <p className="form-error" id={`${id}-error`} hidden={!error}>
           {error}
         </p>
       </div>
@@ -113,17 +113,17 @@ export default function ContactPage() {
   };
 
   return (
-    <main className="page-content contact-page">
+    <main className="page-content form-page">
       <h1>Contact Us</h1>
       <p className="contact-intro">Have a question or want to get in touch? Send me a message.</p>
 
-      <form className="contact-form" noValidate onSubmit={handleSubmit}>
+      <form className="form" noValidate onSubmit={handleSubmit}>
         {fields.map(renderField)}
         <p className="contact-note">This form is currently a demo and does not send or store your information.</p>
         <button className="button" type="submit">
           Send message
         </button>
-        <p className={`contact-status${status.isError ? ' is-error' : ''}`} role="status" aria-live="polite">
+        <p className={`form-message${status.isError ? ' is-error' : ''}`} role="status" aria-live="polite">
           {status.text}
         </p>
       </form>

@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
+import { AuthProvider } from './auth/AuthContext.jsx';
+import { NoticeProvider } from './components/Notice.jsx';
 import { applySettings, readSettings } from './accessibility.js';
 // Courier Prime: typewriter font, bundled with the site (no Google Fonts request at runtime).
 import '@fontsource/courier-prime/400.css';
@@ -15,7 +17,11 @@ applySettings(readSettings());
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <AuthProvider>
+        <NoticeProvider>
+          <App />
+        </NoticeProvider>
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>
 );

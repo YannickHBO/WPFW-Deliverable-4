@@ -1,4 +1,4 @@
-import { getJson } from './http.js';
+import { apiRequest } from './client.js';
 
 /**
  * @typedef {{id:number, title:string, description:string, category:string, gitHubUrl:string|null, date:string,
@@ -6,7 +6,7 @@ import { getJson } from './http.js';
  */
 
 /** @returns {Promise<Project[]>} */
-export const getProjects = (signal) => getJson('/api/projects', signal);
+export const getProjects = (signal) => apiRequest('/projects', { signal });
 
 /** @returns {Promise<Project>} */
-export const getProject = (signal, id) => getJson(`/api/projects/${encodeURIComponent(id)}`, signal);
+export const getProject = (signal, id) => apiRequest(`/projects/${encodeURIComponent(id)}`, { signal });

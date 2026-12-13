@@ -1,4 +1,4 @@
-import { getJson } from './http.js';
+import { apiRequest } from './client.js';
 
 /**
  * @typedef {{id:number, title:string, content:string, publishedDate:string, images:{url:string, alt:string}[],
@@ -6,7 +6,7 @@ import { getJson } from './http.js';
  */
 
 /** @returns {Promise<BlogPost[]>} */
-export const getBlogPosts = (signal) => getJson('/api/blogposts', signal);
+export const getBlogPosts = (signal) => apiRequest('/blogposts', { signal });
 
 /** @returns {Promise<BlogPost>} */
-export const getBlogPost = (signal, id) => getJson(`/api/blogposts/${encodeURIComponent(id)}`, signal);
+export const getBlogPost = (signal, id) => apiRequest(`/blogposts/${encodeURIComponent(id)}`, { signal });
