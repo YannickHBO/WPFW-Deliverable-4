@@ -55,7 +55,7 @@ export default function ProjectForm({ project, onSave, cancelTo }) {
         defaultValue={project?.category} error={errors.category} />
       <FormField label="Description" name="description" multiline rows={8} maxLength={2000}
         defaultValue={project?.description} error={errors.description} />
-      <FormField label="Date" name="date" type="date" hint="The site shows the month and year."
+      <FormField label="Date" name="date" type="date" max="9999-12-31" hint="The site shows the month and year."
         defaultValue={project?.date} error={errors.date} />
       <div className="form-check">
         <input id="field-inProgress" name="inProgress" type="checkbox" defaultChecked={project?.inProgress} />

@@ -1,24 +1,18 @@
 import { Link } from 'react-router-dom';
-import { excerpt } from '../format.js';
 import BlogDate from './BlogDate.jsx';
+import BlogGallery from './BlogGallery.jsx';
 
-/** One post in the list: the beginning of the text and the first photo, with a link to the detail page. */
+/** One post in the list. Posts are short, so the whole text is here; the title links to the post's own page. */
 export default function BlogEntry({ post }) {
-  const [firstImage] = post.images;
-
   return (
     <article className="blog-entry">
       <BlogDate post={post} />
       <div className="blog-entry__body">
-        <h2>{post.title}</h2>
-        <p>{excerpt(post.content)}</p>
-        {firstImage && <img className="blog-entry__photo" src={firstImage.url} alt={firstImage.alt} loading="lazy" />}
-        <p className="card-link">
-          <Link to={`/blog/${post.id}`}>
-            Read post<span className="is-visually-hidden">: {post.title}</span>
-            {post.images.length > 1 && ` (${post.images.length} photos)`}
-          </Link>
-        </p>
+        <h2>
+          <Link to={`/blog/${post.id}`}>{post.title}</Link>
+        </h2>
+        <p className="blog-entry__text">{post.content}</p>
+        <BlogGallery images={post.images} title={post.title} />
       </div>
     </article>
   );

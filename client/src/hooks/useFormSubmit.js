@@ -1,11 +1,14 @@
 import { useState } from 'react';
 
-/** The API's messages per field: { GitHubUrl: ['...'], '$.date': ['...'] } becomes { gitHubUrl: '...', date: '...' }. */
+/**
+ * The API's messages per field, under the names of the inputs: 'GitHubUrl' becomes 'gitHubUrl', '$.date' becomes
+ * 'date', 'Tags[1]' becomes 'tags' and 'Images[0].Url' becomes 'images[0].url'.
+ */
 function toFieldErrors(apiErrors) {
   return Object.fromEntries(
     Object.entries(apiErrors).map(([name, messages]) => {
       const field = name.replace('$.', '').replace(/\[\d+\]$/, '');
-      return [field.charAt(0).toLowerCase() + field.slice(1), messages[0]];
+      return [field.replace(/(^|\.)[A-Z]/g, (start) => start.toLowerCase()), messages[0]];
     })
   );
 }
@@ -48,5 +51,5 @@ export default function useFormSubmit() {
     }
   }
 
-  return { errors, message, busy, submit };
+  return { errors, message, busy, submit, clearErrors: () => setErrors({}) };
 }

@@ -7,8 +7,10 @@ import BlogPostPage from './pages/BlogPostPage.jsx';
 import ProjectPage from './pages/ProjectPage.jsx';
 import ProjectsPage from './pages/ProjectsPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
+import EditBlogPostPage from './pages/EditBlogPostPage.jsx';
 import EditProjectPage from './pages/EditProjectPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import NewBlogPostPage from './pages/NewBlogPostPage.jsx';
 import NewProjectPage from './pages/NewProjectPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -20,7 +22,9 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="whoami" element={<WhoamiPage />} />
         <Route path="blog" element={<BlogPage />} />
+        <Route path="blog/new" element={<NewBlogPostPage />} />
         <Route path="blog/:postId" element={<BlogPostPage />} />
+        <Route path="blog/:postId/edit" element={<EditBlogPostPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/new" element={<NewProjectPage />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />

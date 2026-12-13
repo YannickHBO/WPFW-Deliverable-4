@@ -15,7 +15,7 @@ export function formatMonthYear(isoDate) {
 /** "2026-09-14T11:28:13" as "11:28" (24-hour clock), exactly as stored. */
 export const formatTime = (isoDateTime) => isoDateTime.slice(11, 16);
 
-/** The beginning of a text, cut off after a whole word. Used in the lists; the detail page shows everything. */
+/** The beginning of a text, cut off after a whole word. Used in the project list; the detail page shows everything. */
 export function excerpt(text, maxLength = 200) {
   if (text.length <= maxLength) return text;
   const cut = text.slice(0, maxLength);

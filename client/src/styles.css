@@ -162,6 +162,10 @@ body {
     max-width: 900px;
 }
 
+.page-content .blog-page__add {
+    margin-top: 22px;
+}
+
 .blog-feed {
     margin-top: 30px;
     border-top: 1px solid rgba(51, 96, 160, 0.28);
@@ -196,12 +200,6 @@ body {
 .blog-entry__body p {
     margin: 0;
     color: #334155;
-}
-
-.blog-entry__photo {
-    max-height: 220px;
-    margin-top: 14px;
-    border-radius: 10px;
 }
 
 body.theme-dark {
@@ -720,17 +718,6 @@ p {
 }
 
 .top-nav a[aria-current="page"] {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.card-link,
-.blog-entry__body .card-link {
-    margin-top: 12px;
-}
-
-.card-link a {
-    font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -1661,6 +1648,7 @@ body.theme-dark .load-message.is-error p {
 }
 
 /* Keeps the line breaks of the text as it was written. */
+.blog-entry__text,
 .detail-page__text,
 .detail-page .project-card__description {
     white-space: pre-line;
@@ -1691,18 +1679,21 @@ body:not(.theme-dark) .blog-commit {
     background: #ffffff;
 }
 
-/* The title of a project card is the link to its page. Always underlined, so it is recognisable as a link. */
-.project-card h2 a {
+/* The title of a project or post is the link to its page. Always underlined, so it is recognisable as a link. */
+.project-card h2 a,
+.blog-entry h2 a {
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 5px;
 }
 
-.project-card h2 a:hover {
+.project-card h2 a:hover,
+.blog-entry h2 a:hover {
     text-decoration-thickness: 3px;
 }
 
-.project-card h2 a:focus-visible {
+.project-card h2 a:focus-visible,
+.blog-entry h2 a:focus-visible {
     border-radius: 4px;
     outline: 3px solid currentColor;
     outline-offset: 4px;
@@ -1835,4 +1826,39 @@ body.theme-dark .form-check label {
 body.theme-dark .confirm-dialog {
     background: #1f2933;
     color: #e5e7eb;
+}
+
+.photo-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.photo-fields legend {
+    padding: 0;
+    color: #334155;
+    font-weight: 700;
+}
+
+body.theme-dark .photo-fields legend {
+    color: #e5e7eb;
+}
+
+.photo-fields__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 12px;
+    width: 100%;
+    padding-left: 16px;
+    border-left: 3px solid #64748b;
+}
+
+.photo-fields__row .form-field {
+    width: 100%;
 }
