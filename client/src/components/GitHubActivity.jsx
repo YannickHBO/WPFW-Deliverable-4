@@ -1,4 +1,4 @@
-import { getGitHubActivity } from '../api/portfolioApi.js';
+import { getGitHubActivity } from '../api/github.js';
 import useApiData from '../hooks/useApiData.js';
 
 const profileUrl = 'https://github.com/YannickHBO';

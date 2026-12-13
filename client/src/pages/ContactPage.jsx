@@ -120,7 +120,7 @@ export default function ContactPage() {
       <form className="contact-form" noValidate onSubmit={handleSubmit}>
         {fields.map(renderField)}
         <p className="contact-note">This form is currently a demo and does not send or store your information.</p>
-        <button className="contact-submit" type="submit">
+        <button className="button" type="submit">
           Send message
         </button>
         <p className={`contact-status${status.isError ? ' is-error' : ''}`} role="status" aria-live="polite">

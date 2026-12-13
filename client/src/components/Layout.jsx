@@ -14,7 +14,8 @@ const pages = [
 
 export default function Layout() {
   const { pathname } = useLocation();
-  const index = pages.findIndex((page) => page.path === pathname);
+  // A detail page such as /projects/3 belongs to /projects: same background, same next page.
+  const index = pages.findIndex((page) => page.path === `/${pathname.split('/')[1]}`);
   const current = pages[index] ?? pages[0];
   const next = pages[(Math.max(index, 0) + 1) % pages.length];
 
@@ -22,8 +23,12 @@ export default function Layout() {
   useEffect(() => {
     pages.forEach((page) => document.body.classList.remove(page.bodyClass));
     document.body.classList.add(current.bodyClass);
-    window.scrollTo(0, 0);
   }, [current.bodyClass]);
+
+  // Braces, so nothing is returned: newer browsers return a Promise from scrollTo, which React can't handle here.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
 
   return (
     <>

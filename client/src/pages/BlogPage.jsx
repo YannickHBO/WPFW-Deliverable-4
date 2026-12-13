@@ -1,11 +1,12 @@
-import { formatDate, formatTime, getBlogPosts } from '../api/portfolioApi.js';
-import BlogGallery from '../components/BlogGallery.jsx';
+import { getBlogPosts } from '../api/blogPosts.js';
+import BlogEntry from '../components/BlogEntry.jsx';
+import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 
 export default function BlogPage() {
   useDocumentTitle('Blog');
-  const { data: posts, status } = useApiData(getBlogPosts);
+  const { data: posts, status, reload } = useApiData(getBlogPosts);
 
   return (
     <main className="page-content blog-page">
@@ -14,39 +15,11 @@ export default function BlogPage() {
         Life updates from away from the keyboard. The oldest posts are the very first commits of this site; what I
         commit these days is in the GitHub activity on the home page.
       </p>
-
-      {status === 'loading' && <p className="search-status" role="status">Loading blog posts...</p>}
-      {status === 'error' && (
-        <p className="search-status is-error" role="alert">
-          Blog posts are unavailable because the Portfolio API could not be reached.
-        </p>
-      )}
-      {status === 'success' && posts.length === 0 && <p className="search-status">No blog posts yet.</p>}
-
-      {status === 'success' && posts.length > 0 && (
+      <LoadMessage status={status} what="blog posts" onRetry={reload} />
+      {status === 'success' && (
         <div className="blog-feed">
           {posts.map((post) => (
-            <article className="blog-entry" key={post.id}>
-              <p className="blog-date">
-                <time dateTime={post.publishedDate}>
-                  {formatDate(post.publishedDate)}
-                  <br />
-                  {formatTime(post.publishedDate)}
-                </time>
-                {/* The first posts are commits and link to the commit on GitHub; the short SHA (7 characters, like git log
-                    --oneline) keeps the link narrow enough for the date column and phones. */}
-                {post.commitUrl && (
-                  <a className="badge badge--link blog-commit" href={post.commitUrl} target="_blank" rel="noreferrer"
-                    title={post.commitSha}>
-                    commit {post.commitSha.slice(0, 7)} <span aria-hidden="true">↗</span>
-                    <span className="is-visually-hidden">: view on GitHub (opens in a new tab)</span>
-                  </a>
-                )}
-              </p>
-              <h2>{post.title}</h2>
-              <p>{post.content}</p>
-              <BlogGallery images={post.images} title={post.title} />
-            </article>
+            <BlogEntry key={post.id} post={post} />
           ))}
         </div>
       )}

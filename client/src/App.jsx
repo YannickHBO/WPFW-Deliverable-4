@@ -3,6 +3,8 @@ import Layout from './components/Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import WhoamiPage from './pages/WhoamiPage.jsx';
 import BlogPage from './pages/BlogPage.jsx';
+import BlogPostPage from './pages/BlogPostPage.jsx';
+import ProjectPage from './pages/ProjectPage.jsx';
 import ProjectsPage from './pages/ProjectsPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -14,7 +16,9 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="whoami" element={<WhoamiPage />} />
         <Route path="blog" element={<BlogPage />} />
+        <Route path="blog/:postId" element={<BlogPostPage />} />
         <Route path="projects" element={<ProjectsPage />} />
+        <Route path="projects/:projectId" element={<ProjectPage />} />
         <Route path="contact" element={<ContactPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

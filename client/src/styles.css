@@ -26,7 +26,7 @@ body {
     flex-direction: column;
     font-family: 'Courier Prime', 'Courier New', Courier, monospace;
     line-height: 1.6;
-    color: #3360a0;
+    color: #1f3f70;
     background: #f9fafb;
     text-align: center;
     overflow-x: hidden;
@@ -176,27 +176,31 @@ body {
 }
 
 .blog-date {
-    grid-column: 1;
-    grid-row: 1 / span 2;
     margin: 4px 0 0;
-    color: #475569;
+    color: #334155;
     font-size: 0.85rem;
     font-weight: 700;
 }
 
 .blog-entry h2 {
-    grid-column: 2;
-    grid-row: 1;
     margin: 0 0 8px;
     color: #244b7a;
     font-size: 1.3rem;
 }
 
-.blog-entry > p:not(.blog-date) {
-    grid-column: 2;
-    grid-row: 2;
+.blog-entry__body {
+    min-width: 0;
+}
+
+.blog-entry__body p {
     margin: 0;
     color: #334155;
+}
+
+.blog-entry__photo {
+    max-height: 220px;
+    margin-top: 14px;
+    border-radius: 10px;
 }
 
 body.theme-dark {
@@ -237,7 +241,7 @@ body.theme-dark .blog-entry h2 {
     color: #f3f4f6;
 }
 
-body.theme-dark .blog-entry > p:not(.blog-date) {
+body.theme-dark .blog-entry__body p {
     color: #cbd5e1;
 }
 
@@ -302,12 +306,12 @@ body.theme-dark .top-nav a {
 }
 
 body.theme-dark .menu-toggle,
-body.theme-dark .contact-submit {
+body.theme-dark .button {
     background: #e5e7eb;
 }
 
 body.theme-dark .menu-toggle span,
-body.theme-dark .contact-submit {
+body.theme-dark .button {
     color: #111820;
 }
 
@@ -403,7 +407,7 @@ body.theme-dark .scroll-cue {
     margin: 0;
 }
 
-.contact-submit {
+.button {
     min-height: 44px;
     justify-self: start;
     padding: 10px 16px;
@@ -416,7 +420,7 @@ body.theme-dark .scroll-cue {
     cursor: pointer;
 }
 
-.contact-submit:focus-visible {
+.button:focus-visible {
     outline: 3px solid #3360a0;
     outline-offset: 3px;
 }
@@ -458,18 +462,6 @@ body.theme-dark .scroll-cue {
 .project-search input:focus-visible {
     outline: 3px solid #3360a0;
     outline-offset: 2px;
-}
-
-.project-search input.is-load-error:disabled {
-    background: #ffffff;
-    color: #b91c1c;
-    cursor: not-allowed;
-    opacity: 1;
-}
-
-.project-search input.is-load-error::placeholder {
-    color: #b91c1c;
-    opacity: 1;
 }
 
 .search-status {
@@ -515,18 +507,18 @@ body.theme-dark .scroll-cue {
 
 .content-card h2 {
     margin: 10px 0 12px;
-    color: #3360a0;
+    color: #1f3f70;
     font-size: 1.25rem;
 }
 
 .content-card p {
     margin: 0;
-    color: #3360a0;
+    color: #1f3f70;
 }
 
 .card-date {
     margin: 0;
-    color: #475569;
+    color: #334155;
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -541,7 +533,7 @@ body.theme-dark .scroll-cue {
 
 .site-footer p {
     margin: 0;
-    color: #475569;
+    color: #334155;
     font-size: 0.8rem;
     line-height: 1.2;
 }
@@ -564,7 +556,7 @@ h5,
 h6,
 p {
     margin-top: 0;
-    color: #3360a0;
+    color: #1f3f70;
 }
 
 .container {
@@ -681,13 +673,6 @@ p {
         padding: 18px 0;
     }
 
-    .blog-date,
-    .blog-entry h2,
-    .blog-entry > p:not(.blog-date) {
-        grid-column: 1;
-        grid-row: auto;
-    }
-
     .blog-date {
         margin: 0;
     }
@@ -735,11 +720,12 @@ p {
     text-underline-offset: 3px;
 }
 
-.content-card .card-link {
+.card-link,
+.blog-entry__body .card-link {
     margin-top: 12px;
 }
 
-.content-card .card-link a {
+.card-link a {
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -818,10 +804,9 @@ p {
 /* ---- Blog photo gallery ---- */
 /* PC: first two photos in one row with a shared height ("justified row"), "+N more" on the second.
    Phone: swipeable gallery with all photos and dots. */
-.blog-entry .blog-gallery {
-    grid-column: 2;
-    grid-row: 3;
+.blog-gallery {
     margin-top: 14px;
+    min-width: 0;
 }
 
 .blog-gallery__track {
@@ -923,12 +908,6 @@ p {
 }
 
 @media (max-width: 700px) {
-    .blog-entry .blog-gallery {
-        grid-column: 1;
-        grid-row: auto;
-        min-width: 0;
-    }
-
     .blog-gallery__track {
         max-width: none;
         gap: 14px;
@@ -1103,7 +1082,7 @@ p {
 .page-intro {
     max-width: 620px;
     margin: -4px auto 0;
-    color: #475569;
+    color: #334155;
     font-size: 0.95rem;
 }
 
@@ -1123,14 +1102,6 @@ body.theme-dark .page-intro {
     padding: 22px 22px 20px;
 }
 
-.project-card__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px 12px;
-}
-
 .content-card.project-card h2 {
     margin: 0;
     font-size: 1.3rem;
@@ -1138,6 +1109,7 @@ body.theme-dark .page-intro {
 }
 
 .project-card__badges {
+    margin-top: 8px;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -1192,7 +1164,7 @@ body.theme-dark .page-intro {
 
 .project-card .project-card__subtitle {
     margin: 8px 0 14px;
-    color: #475569;
+    color: #334155;
     font-size: 0.9rem;
 }
 
@@ -1256,11 +1228,11 @@ body.theme-dark .badge--progress { color: #86efac; }
 body.theme-dark .badge--closed { color: #fcd34d; }
 body.theme-dark .badge--link { color: #93c5fd; }
 
-body.theme-dark .content-card .project-card__subtitle {
+body.theme-dark .project-card .project-card__subtitle {
     color: #aab8c7;
 }
 
-body.theme-dark .content-card .project-card__description {
+body.theme-dark .project-card .project-card__description {
     color: #e5e7eb;
 }
 
@@ -1401,7 +1373,7 @@ body.theme-dark .brand-logo__sub {
     text-align: center;
 }
 
-.activity-day--0 { background: #ffffff; color: #475569; }
+.activity-day--0 { background: #ffffff; color: #334155; }
 .activity-day--1 { background: #cce3fd; color: #17365c; }
 .activity-day--2 { background: #84b9f3; color: #0b2545; }
 .activity-day--3 { background: #2370cd; color: #ffffff; }
@@ -1650,4 +1622,67 @@ html {
 /* Keep the photo behind "+N more" visible. */
 .a11y-high-contrast #root .blog-gallery__more {
     background: rgba(0, 0, 0, 0.7) !important;
+}
+
+/* ---- Loading, empty, error and "does not exist" messages ---- */
+.load-message {
+    margin: 24px 0;
+    color: #334155;
+}
+
+.load-message.is-error p {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+body.theme-dark .load-message {
+    color: #e5e7eb;
+}
+
+body.theme-dark .load-message.is-error p {
+    color: #fca5a5;
+}
+
+/* ---- Detail pages ---- */
+.detail-page article {
+    text-align: left;
+}
+
+.detail-page .blog-date {
+    margin: 0 0 18px;
+}
+
+.detail-page .blog-commit {
+    margin: 0 0 0 10px;
+}
+
+/* Keeps the line breaks of the text as it was written. */
+.detail-page__text,
+.detail-page .project-card__description {
+    white-space: pre-line;
+}
+
+.detail-page__text {
+    color: #1f2937;
+}
+
+body.theme-dark .detail-page__text {
+    color: #e5e7eb;
+}
+
+.detail-page__back {
+    margin-top: 36px;
+    text-align: left;
+}
+
+/* In the list the time is under the date, in its own narrow column. */
+.blog-entry .blog-date__time {
+    display: block;
+}
+
+/* In light mode these labels are on a coloured gradient here instead of on a white card. */
+body:not(.theme-dark) .detail-page .badge,
+body:not(.theme-dark) .detail-page .tag,
+body:not(.theme-dark) .blog-commit {
+    background: #ffffff;
 }
