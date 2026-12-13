@@ -274,9 +274,42 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 
 ## Online
 
-| | Adres |
-|---|---|
-| Frontend (Netlify) | https://wpfwdesigns.netlify.app (voorlopig privé) |
-| API (Azure App Service) | https://wpfwdesigns-api.azurewebsites.net |
+https://portfolio-web.icyrock-745664e8.belgiumcentral.azurecontainerapps.io
 
-Een push naar `main` draait de tests en deployt daarna de API (GitHub Actions) en de frontend (Netlify).
+Na een tijd zonder bezoekers stoppen de containers. Het eerste bezoek daarna duurt daardoor langer.
+
+```mermaid
+flowchart LR
+    B["Browser"] -->|"HTTPS"| W["portfolio-web<br>Nginx, openbaar"]
+    W -->|"/api/..."| A["portfolio-api<br>alleen intern bereikbaar"]
+    A -->|"TLS"| D[("Azure SQL Database<br>PortfolioDb")]
+    R["Azure Container Registry"] -.->|"images"| W
+    R -.->|"images"| A
+```
+
+### Publiceren
+
+Een push naar `main` start `.github/workflows/ci-cd.yml`. Handmatig kan ook: Actions → CI en CD → Run workflow.
+
+| Job | Doet | Wanneer |
+|---|---|---|
+| `verify` | Backendtests en de productiebuild van React | Elke pull request en elke push naar `main` |
+| `publish` | Bouwt de twee images en zet ze in de registry, met de commit als versienummer | Alleen vanaf `main`, als `verify` slaagt |
+| `deploy` | Laat Azure de nieuwe images draaien en controleert of de site projecten teruggeeft | Als `publish` slaagt |
+
+Mislukt een test of de build, dan wordt er niets gepubliceerd. Het testproject zit niet in de images.
+
+### Database en migraties
+
+De API voert nieuwe EF Core-migraties zelf uit als ze start. De gegevens staan in Azure SQL en niet in een
+container, dus ze blijven bestaan bij een nieuwe versie.
+
+### Geheimen
+
+| Wat | Waar |
+|---|---|
+| GitHub → Azure | Geen wachtwoord: GitHub logt in met OpenID Connect |
+| API → database | Geen wachtwoord: de API logt in met haar managed identity |
+| Containers → registry | Geen wachtwoord: ook met een managed identity |
+| GitHub-token, Resend-sleutel en mailadres | Secrets van de Container App `portfolio-api` |
+| Lokaal databasewachtwoord | `.env`, staat niet in Git |

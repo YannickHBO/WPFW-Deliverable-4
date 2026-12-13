@@ -1,5 +1,5 @@
 // The one place that calls fetch. The other files in this folder say which route to call; the components don't
-// know any URLs. Paths are relative: Vite (locally) and Netlify (online) forward /api to the ASP.NET Core API.
+// know any URLs. Paths are relative: Vite (npm run dev) and Nginx (in the container) forward /api to the ASP.NET Core API.
 
 // What a status means for the visitor. The API decides; React only explains its answer.
 const messages = {
