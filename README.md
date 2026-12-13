@@ -18,6 +18,7 @@ client/                React-frontend (Vite)
   src/hooks/           Laden van gegevens, versturen van formulieren
   src/pages/           Een component per pagina
 scripts/               assign-role.sql: rol toekennen
+compose.yaml           Start frontend, API en database samen in containers
 PortfolioApi.slnx      Solution met API en testproject
 ```
 
@@ -42,7 +43,50 @@ flowchart LR
 React verbergt de beheerknoppen voor wie ze niet mag gebruiken. Dat is voor de duidelijkheid: de API
 controleert zelf en geeft 401 of 403.
 
-## Lokaal starten
+## Starten met Docker
+
+Nodig: alleen [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+1. Kopieer `.env.example` naar `.env` en vul bij `MSSQL_SA_PASSWORD` zelf een wachtwoord in: minimaal 8 tekens,
+   met hoofdletters, kleine letters en een cijfer. `.env` komt niet in Git.
+2. Start alles vanuit de hoofdmap:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. Open http://localhost:8080. De eerste keer downloadt Docker een paar GB.
+
+```mermaid
+flowchart LR
+    B["Browser"] -->|"localhost:8080"| W["web<br>Nginx met de gebouwde React-app"]
+    W -->|"/api/..."| A["api<br>ASP.NET Core"]
+    A -->|"EF Core"| D[("db<br>SQL Server")]
+    D --- V[/"volume portfolio-data"/]
+```
+
+| Onderdeel | Image | Bijzonderheden |
+|---|---|---|
+| `web` | `client/Dockerfile` | Bouwt React met Node; de uiteindelijke image bevat alleen Nginx en de gebouwde bestanden. Als enige bereikbaar vanaf de computer |
+| `api` | `PortfolioApi/Dockerfile` | Bouwt met de .NET SDK, draait op alleen de runtime. Voert bij het starten de migraties uit |
+| `db` | SQL Server 2025 van Microsoft | Bewaart de gegevens in het volume `portfolio-data` |
+
+Een geregistreerd account een rol geven (daarna opnieuw inloggen):
+
+```bash
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -W -d PortfolioDb -i /scripts/assign-role.sql -v Email="editor@example.test" Role="Editor"
+```
+
+De containers vervangen en controleren dat een zelf toegevoegd project er nog is:
+
+```bash
+docker compose up -d --force-recreate
+```
+
+`docker compose down` verwijdert de containers en bewaart de gegevens. Met `-v` erbij gaat ook het volume weg. Het
+wachtwoord wordt vastgelegd als het volume wordt gemaakt; later wijzigen in `.env` werkt dan niet meer.
+
+## Lokaal starten zonder Docker
 
 Nodig: .NET 10 SDK (10.0.16 of nieuwer), Node.js en SQL Server Express of LocalDB.
 

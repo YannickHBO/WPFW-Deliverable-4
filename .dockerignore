@@ -1,0 +1,13 @@
+# Not needed to build the images, or secret.
+.git
+.github
+.env
+**/*.local
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/TestResults
+coveragereport
+PortfolioApi.Tests
+*.md

@@ -15,3 +15,6 @@ DEPLOYMENT.md
 
 # Eigen instellingen van Vite
 *.local
+
+# Wachtwoorden en sleutels voor Docker Compose
+.env
