@@ -1,7 +1,8 @@
 # WPFWDesigns Portfolio
 
 React-frontend met een ASP.NET Core Web API (.NET 10) die projecten en blogposts in SQL Server opslaat.
-Accounts en rollen via ASP.NET Core Identity, tests met xUnit.
+Bezoekers lezen zonder account; een Editor of Admin beheert de inhoud via formulieren op de site. Accounts en
+rollen via ASP.NET Core Identity, tests met xUnit.
 
 Tests en coverage: [TESTEN.md](TESTEN.md)
 
@@ -11,32 +12,69 @@ Tests en coverage: [TESTEN.md](TESTEN.md)
 PortfolioApi/          Web API (controllers → services → EF Core)
 PortfolioApi.Tests/    xUnit: Integration/ (via HTTP) en Support/
 client/                React-frontend (Vite)
+  src/api/             Alle aanroepen naar de API
+  src/auth/            Wie is aangemeld, en met welke rol
+  src/components/      Herbruikbare onderdelen
+  src/hooks/           Laden van gegevens, versturen van formulieren
+  src/pages/           Een component per pagina
 scripts/               assign-role.sql: rol toekennen
 PortfolioApi.slnx      Solution met API en testproject
 ```
 
+## Hoe alles samenwerkt
+
+```mermaid
+flowchart LR
+    B["Browser<br>React-app"] -->|"/api/..."| V["Vite, poort 5173<br>proxy"]
+    V --> A["ASP.NET Core API<br>poort 5080"]
+    A -->|"EF Core"| D[("SQL Server<br>PortfolioDb")]
+```
+
+- **React** (`client/src`) haalt alle gegevens uit de API. Alleen de bestanden in `client/src/api` roepen `fetch`
+  aan, met relatieve adressen zoals `/api/projects`.
+- **Vite** stuurt elk verzoek dat met `/api` begint door naar de API (`client/vite.config.js`). Voor de browser
+  komt alles van `http://localhost:5173`. Daarom is er geen CORS nodig en gaat de cookie vanzelf mee.
+- **De API** leest bij elk verzoek de cookie om te weten wie het is, controleert bij schrijfacties de rol en
+  valideert de invoer. Daarna leest of schrijft een service via EF Core in SQL Server.
+- **Na een verversing** vraagt React met `GET /api/auth/me` wie er is aangemeld en welke rol die heeft. In de
+  browseropslag staan alleen de instellingen van de toegankelijkheidsbalk.
+
+React verbergt de beheerknoppen voor wie ze niet mag gebruiken. Dat is voor de duidelijkheid: de API
+controleert zelf en geeft 401 of 403.
+
 ## Lokaal starten
 
-Nodig: .NET 10 SDK, SQL Server Express (`.\SQLEXPRESS`) en Node.js.
+Nodig: .NET 10 SDK (10.0.16 of nieuwer), Node.js en SQL Server Express of LocalDB.
 
-De connectionstring staat in `PortfolioApi/appsettings.json` en gebruikt Windows-authenticatie. Gebruik je
-LocalDB, vervang dan de server door `(localdb)\\MSSQLLocalDB`. Een SQL-login met wachtwoord zet je in de
-user-secrets, niet in `appsettings.json`:
+### 1. SQL Server
+
+Controleer of de server draait en of je kunt inloggen met je Windows-account:
+
+```bash
+sqlcmd -S .\SQLEXPRESS -E -C -Q "SELECT @@VERSION"
+```
+
+De connectionstring staat in `PortfolioApi/appsettings.json` en gebruikt `.\SQLEXPRESS` met
+Windows-authenticatie. Andere server? Zet je eigen connectionstring in de user-secrets, zodat er geen wachtwoord
+in de repository komt:
 
 ```bash
 cd PortfolioApi
-dotnet user-secrets set "ConnectionStrings:PortfolioDb" "Server=...;Database=PortfolioDb;User Id=...;Password=..."
+dotnet user-secrets set "ConnectionStrings:PortfolioDb" "Server=(localdb)\MSSQLLocalDB;Database=PortfolioDb;Trusted_Connection=True"
 ```
 
-API starten:
+De database hoef je niet zelf te maken, dat doet de API bij het starten.
+
+### 2. API
 
 ```bash
 cd PortfolioApi
-dotnet run --launch-profile http
+dotnet run
 ```
 
-Bij het starten voert de API de EF Core-migraties uit. Daarmee worden de database `PortfolioDb`, de
-Identity-tabellen, de rollen Gast, Editor en Admin en de seed data aangemaakt. Handmatig kan ook:
+De API draait op http://localhost:5080, met Swagger op http://localhost:5080/swagger. Bij het starten voert ze de
+EF Core-migraties uit. Die maken de database `PortfolioDb` met de tabellen voor projecten, blogposts en Identity,
+de rollen Gast, Editor en Admin, en de eerste projecten en blogposts. Handmatig kan ook:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 10.0.16
@@ -44,9 +82,9 @@ cd PortfolioApi
 dotnet ef database update
 ```
 
-Swagger UI: http://localhost:5080/swagger
+### 3. React
 
-Frontend starten (met de API aan; Vite stuurt `/api` door naar poort 5080):
+In een tweede terminal, terwijl de API draait:
 
 ```bash
 cd client
@@ -54,54 +92,77 @@ npm install
 npm run dev
 ```
 
-### GitHub-activiteit (optioneel)
+Open http://localhost:5173. Draait de API op een andere poort, zet dan in `client/.env.local`:
 
-De homepagina toont mijn GitHub-activiteit van de laatste vier weken. De API haalt die op met een token zonder
-rechten (GitHub → Settings → Developer settings → Tokens (classic), geen scopes aanvinken). Zonder token
-werkt de rest van de site gewoon.
-
-```bash
-cd PortfolioApi
-dotnet user-secrets set "GitHub:Token" "<token>"
+```
+VITE_API_TARGET=http://localhost:5099
 ```
 
-### Contactformulier (optioneel)
+### 4. Testrollen
 
-De API mailt berichten door via [Resend](https://resend.com). Nodig: een API-sleutel met alleen "Sending access"
-en het adres van het Resend-account. Zonder deze instellingen meldt het formulier dat versturen niet lukt.
+1. Registreer op http://localhost:5173/register drie accounts, bijvoorbeeld `gast@example.test`,
+   `editor@example.test` en `admin@example.test`. Een wachtwoord heeft minimaal 6 tekens, met een hoofdletter,
+   kleine letter, cijfer en speciaal teken. Elk nieuw account is Gast.
+2. Geef vanuit de hoofdmap twee accounts hun rol:
 
-```bash
-cd PortfolioApi
-dotnet user-secrets set "Resend:ApiKey" "<sleutel>"
-dotnet user-secrets set "Contact:ToEmail" "<e-mailadres>"
-```
+   ```bash
+   sqlcmd -S .\SQLEXPRESS -E -C -b -W -d PortfolioDb -i scripts/assign-role.sql -v Email="editor@example.test" Role="Editor"
+   sqlcmd -S .\SQLEXPRESS -E -C -b -W -d PortfolioDb -i scripts/assign-role.sql -v Email="admin@example.test" Role="Admin"
+   ```
 
-## Gebruikers en rollen
+3. Log opnieuw in. Een rolwijziging vernieuwt de SecurityStamp en de API controleert die bij elk verzoek, dus de
+   oude cookie geeft 401.
 
 | Rol | Hoe | Mag |
 |---|---|---|
 | Gast | Elke nieuwe registratie | Lezen |
-| Editor | Script of Admin | Projecten en blogposts aanmaken, wijzigen, verwijderen |
+| Editor | Script, of een Admin via `POST /api/admin/users/{id}/editor` | Projecten en blogposts toevoegen, wijzigen, verwijderen |
 | Admin | Script | Hetzelfde als Editor, plus gebruikersbeheer |
-
-**Gewone gebruiker:** in Swagger `POST /api/auth/register` met een e-mailadres en wachtwoord (minimaal 6 tekens,
-hoofdletter, kleine letter, cijfer en speciaal teken). Daarna `POST /api/auth/login`; de API zet een
-authenticatiecookie.
-
-**Editor of Admin:** registreer eerst, voer daarna vanuit de root uit:
-
-```bash
-sqlcmd -S .\SQLEXPRESS -E -C -b -W -d PortfolioDb -i scripts/assign-role.sql -v Email="editor@example.test" Role="Editor"
-sqlcmd -S .\SQLEXPRESS -E -C -b -W -d PortfolioDb -i scripts/assign-role.sql -v Email="admin@example.test" Role="Admin"
-```
-
-Een Admin kan een Gast ook Editor maken met `POST /api/admin/users/{id}/editor`.
-
-**Na een rolwijziging moet de gebruiker opnieuw inloggen.** Het script en de admin-route vernieuwen de
-SecurityStamp, en de API controleert die bij elk verzoek. De oude cookie geeft dan 401.
 
 Na 3 foute wachtwoorden is een account 5 minuten geblokkeerd. Er staan geen wachtwoorden of sleutels in de
 repository.
+
+### Werkt het niet?
+
+| Wat je ziet | Oorzaak |
+|---|---|
+| De site laadt, maar toont een foutmelding in plaats van projecten | De API draait niet, of op een andere poort |
+| De API stopt bij het starten met een SQL-fout | SQL Server draait niet, of de connectionstring klopt niet |
+| 401 nadat je een rol hebt toegekend | Log opnieuw in |
+
+### Optionele instellingen
+
+Zonder deze instellingen werkt de rest van de site gewoon.
+
+**GitHub-activiteit op de homepagina:** een token zonder rechten (GitHub → Settings → Developer settings → Tokens
+(classic), geen scopes aanvinken).
+
+**Contactformulier:** de API mailt berichten door via [Resend](https://resend.com). Nodig: een API-sleutel met
+alleen "Sending access" en het adres van het Resend-account.
+
+```bash
+cd PortfolioApi
+dotnet user-secrets set "GitHub:Token" "<token>"
+dotnet user-secrets set "Resend:ApiKey" "<sleutel>"
+dotnet user-secrets set "Contact:ToEmail" "<e-mailadres>"
+```
+
+## Cookie en CSRF vóór een deployment
+
+De API herkent een gebruiker aan de cookie `PortfolioAuth` (ingesteld in `Program.cs`). De browser stuurt die
+cookie vanzelf mee. Een andere site mag daar geen misbruik van kunnen maken (CSRF).
+
+| Instelling | Nu | Let op bij een deployment |
+|---|---|---|
+| `HttpOnly` | Aan | Zo laten: JavaScript kan de cookie niet lezen |
+| `Secure` | Altijd | Online is HTTPS verplicht, anders komt de cookie niet mee. Op `http://localhost` werkt hij wel |
+| `SameSite` | `Lax` | Een andere site kan de cookie niet meesturen met POST, PUT of DELETE. Dit werkt alleen als frontend en API voor de browser op hetzelfde adres staan |
+| Zelfde adres | Vite-proxy | Online doet Netlify hetzelfde (`netlify.toml`) |
+| CORS | Uit | Uit laten. De API accepteert alleen JSON, en een andere site heeft daar toestemming via CORS voor nodig |
+
+Komen frontend en API ooit op verschillende adressen zonder proxy, dan is `SameSite=None` nodig. De bescherming
+van `Lax` vervalt dan. Voeg in dat geval antiforgery-tokens toe en sta met CORS alleen het adres van de frontend
+toe.
 
 ## Routes
 
@@ -122,11 +183,37 @@ De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md
 
 ## Testen
 
+Stop eerst de API, anders kan `dotnet test` de bestanden niet overschrijven. Vanuit de hoofdmap:
+
 ```bash
 dotnet test
 ```
 
-De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig. Coverage meten (eenmalig `dotnet tool install -g dotnet-reportgenerator-globaltool`):
+```
+Passed!  - Failed:     0, Passed:    49, Skipped:     0, Total:    49, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
+```
+
+De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig.
+
+De productieversie van de frontend bouwen:
+
+```bash
+cd client
+npm run build
+```
+
+```
+vite v8.3.6 building client environment for production...
+✓ 72 modules transformed.
+dist/index.html                    0.59 kB │ gzip:  0.37 kB
+dist/assets/index-BQlI4FCA.css    27.67 kB │ gzip:  6.45 kB
+dist/assets/index-BgXvT-rU.js    221.75 kB │ gzip: 71.60 kB
+✓ built in 146ms
+```
+
+(Lettertypen en afbeeldingen zijn weggelaten.)
+
+Coverage meten (eenmalig `dotnet tool install -g dotnet-reportgenerator-globaltool`):
 
 ```bash
 dotnet test --settings PortfolioApi.Tests/coverage.runsettings --results-directory TestResults
