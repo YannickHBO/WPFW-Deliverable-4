@@ -147,22 +147,28 @@ dotnet user-secrets set "Resend:ApiKey" "<sleutel>"
 dotnet user-secrets set "Contact:ToEmail" "<e-mailadres>"
 ```
 
-## Cookie en CSRF vóór een deployment
+## Cookie en CSRF
 
-De API herkent een gebruiker aan de cookie `PortfolioAuth` (ingesteld in `Program.cs`). De browser stuurt die
-cookie vanzelf mee. Een andere site mag daar geen misbruik van kunnen maken (CSRF).
+De API herkent een gebruiker aan de cookie `PortfolioAuth`. De browser stuurt die vanzelf mee, ook als een andere
+site een verzoek naar de API laat doen (CSRF). Daarom vraagt elke schrijfactie ook om een token:
 
-| Instelling | Nu | Let op bij een deployment |
+1. React haalt vóór elke POST, PUT en DELETE een token op met `GET /api/security/csrf`. De API zet daarbij de
+   cookie `PortfolioCsrf` (`client/src/api/client.js`).
+2. React stuurt het token mee in de header `X-CSRF-TOKEN`.
+3. Een filter in de API vergelijkt de header met de cookie en met de aangemelde gebruiker. Klopt er iets niet, dan
+   volgt 400 (`Program.cs`).
+
+Een andere site kan het token niet lezen. De controle op aanmelding en rol blijft daarnaast gewoon gelden.
+
+| Instelling | Waarde | Waarom |
 |---|---|---|
-| `HttpOnly` | Aan | Zo laten: JavaScript kan de cookie niet lezen |
-| `Secure` | Altijd | Online is HTTPS verplicht, anders komt de cookie niet mee. Op `http://localhost` werkt hij wel |
-| `SameSite` | `Lax` | Een andere site kan de cookie niet meesturen met POST, PUT of DELETE. Dit werkt alleen als frontend en API voor de browser op hetzelfde adres staan |
-| Zelfde adres | Vite-proxy | Online doet Netlify hetzelfde (`netlify.toml`) |
-| CORS | Uit | Uit laten. De API accepteert alleen JSON, en een andere site heeft daar toestemming via CORS voor nodig |
+| `HttpOnly` | Aan | JavaScript kan de cookies niet lezen |
+| `Secure` | Altijd (`PortfolioCsrf` lokaal alleen bij HTTPS) | De cookies gaan online alleen over HTTPS |
+| `SameSite` | `Lax`, bij `PortfolioCsrf` `Strict` | Extra bescherming tegen verzoeken vanaf een andere site |
+| CORS | Uit | React en de API staan voor de browser op hetzelfde adres |
 
-Komen frontend en API ooit op verschillende adressen zonder proxy, dan is `SameSite=None` nodig. De bescherming
-van `Lax` vervalt dan. Voeg in dat geval antiforgery-tokens toe en sta met CORS alleen het adres van de frontend
-toe.
+De sleutels waarmee de API de cookies versleutelt, staan in de database. Na het vervangen van de API blijven
+gebruikers daardoor aangemeld.
 
 ## Routes
 
@@ -174,11 +180,13 @@ toe.
 | `POST`, `PUT`, `DELETE /api/blogposts` | Editor, Admin |
 | `POST /api/auth/register`, `/login`, `/logout` | Iedereen |
 | `GET /api/auth/me` | Aangemeld |
+| `GET /api/security/csrf` | Iedereen |
 | `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | Admin |
 | `GET /api/github/activity` | Iedereen |
 | `POST /api/contact` | Iedereen, samen maximaal 10 berichten per uur |
 
-Een schrijfverzoek zonder aanmelding geeft 401, een aangemelde gebruiker zonder Editor- of Admin-rol 403.
+Een schrijfverzoek zonder aanmelding geeft 401, een aangemelde gebruiker zonder Editor- of Admin-rol 403 en een
+verzoek zonder geldig CSRF-token 400.
 De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md).
 
 ## Testen
@@ -190,7 +198,7 @@ dotnet test
 ```
 
 ```
-Passed!  - Failed:     0, Passed:    49, Skipped:     0, Total:    49, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    52, Skipped:     0, Total:    52, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
 ```
 
 De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig.

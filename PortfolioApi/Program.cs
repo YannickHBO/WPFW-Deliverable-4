@@ -1,5 +1,7 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PortfolioApi.Auth;
 using PortfolioApi.Contact;
@@ -61,6 +63,26 @@ builder.Services.ConfigureApplicationCookie(options =>
 // the stamp, so old cookies stop working immediately and the user has to sign in again.
 builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 
+// The keys that encrypt the cookies are stored in the database. A new container would otherwise start with
+// new keys, and everyone would be signed out.
+builder.Services.AddDataProtection()
+    .SetApplicationName("PortfolioApi")
+    .PersistKeysToDbContext<PortfolioDbContext>();
+
+// CSRF: a write also needs a token from GET /api/security/csrf. The browser sends cookies along by itself, so a
+// cookie alone doesn't prove that the request came from our own React app.
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = Csrf.HeaderName;
+    options.Cookie.Name = Csrf.CookieName;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    // Online: HTTPS only. With "Always", antiforgery refuses to work at all on http://localhost.
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+});
+
 // Authorization: who may write. Admin is named explicitly; it doesn't inherit Editor's rights.
 // User management is for Admins only.
 builder.Services.AddAuthorizationBuilder()
@@ -102,8 +124,9 @@ builder.Services.AddSingleton<RateLimiter>(_ => new FixedWindowRateLimiter(new F
 }));
 builder.Services.AddScoped<IContactService, ContactService>();
 
-// HTTP layer + Swagger (Swashbuckle.AspNetCore).
-builder.Services.AddControllers();
+// HTTP layer + Swagger (Swashbuckle.AspNetCore). The filter checks the CSRF token on every POST, PUT and DELETE,
+// also on routes added later. It is part of "WithViews"; this API has no views.
+builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -122,7 +145,15 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", defaultValue: true))
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    // Swagger UI gets a CSRF token before every write, like the React app does.
+    app.UseSwaggerUI(ui => ui.UseRequestInterceptor($$"""
+        function (request) {
+            if (!['POST', 'PUT', 'DELETE'].includes(request.method)) return request;
+            return fetch('/api/security/csrf')
+                .then(function (response) { return response.json(); })
+                .then(function (csrf) { request.headers['{{Csrf.HeaderName}}'] = csrf.token; return request; });
+        }
+        """));
 }
 
 app.UseHttpsRedirection();
