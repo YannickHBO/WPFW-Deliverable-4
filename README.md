@@ -256,10 +256,10 @@ npm run build
 
 ```
 vite v8.3.6 building client environment for production...
-✓ 72 modules transformed.
-dist/index.html                    0.59 kB │ gzip:  0.37 kB
-dist/assets/index-BQlI4FCA.css    27.67 kB │ gzip:  6.45 kB
-dist/assets/index-BgXvT-rU.js    221.75 kB │ gzip: 71.60 kB
+✓ 78 modules transformed.
+dist/index.html                    0.65 kB │ gzip:  0.39 kB
+dist/assets/index-BS-jMLhY.css    32.70 kB │ gzip:  7.68 kB
+dist/assets/index-BEey3W1d.js    231.10 kB │ gzip: 74.69 kB
 ✓ built in 146ms
 ```
 
@@ -275,8 +275,6 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 ## Online
 
 https://yannickvanvulpen.com
-
-Na een tijd zonder bezoekers stoppen de containers. Het eerste bezoek daarna duurt daardoor langer.
 
 ```mermaid
 flowchart LR
