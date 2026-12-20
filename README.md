@@ -274,7 +274,7 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 
 ## Online
 
-https://portfolio-web.icyrock-745664e8.belgiumcentral.azurecontainerapps.io
+https://yannickvanvulpen.com
 
 Na een tijd zonder bezoekers stoppen de containers. Het eerste bezoek daarna duurt daardoor langer.
 
