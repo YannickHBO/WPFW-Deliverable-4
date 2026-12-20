@@ -7,6 +7,13 @@ map $http_x_forwarded_proto $visitor_scheme {
     ""      $scheme;
 }
 
+# Search engines may only show the site on its own domain. The Azure address shows the same pages and stays hidden,
+# so they don't find the site twice. An empty value means: no header.
+map $host $robots {
+    default              "noindex, nofollow";
+    yannickvanvulpen.com "";
+}
+
 server {
     listen 8080;
     root /usr/share/nginx/html;
@@ -15,8 +22,7 @@ server {
     gzip on;
     gzip_types text/css text/javascript application/javascript application/json image/svg+xml;
 
-    # Please don't show this site in search engines.
-    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header X-Robots-Tag $robots always;
     # The site may not be shown in a frame on another site (clickjacking).
     add_header X-Frame-Options "DENY" always;
     # The browser must not guess a file's type (e.g. run an "image" as a script).
