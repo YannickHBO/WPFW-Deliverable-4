@@ -1939,6 +1939,13 @@ html {
     text-decoration: underline;
 }
 
+/* The pen overlaps the words: a black background on a word would cover part of it. */
+.a11y-high-contrast #root .brand-logo,
+.a11y-high-contrast #root .brand-logo * {
+    background: transparent !important;
+    text-decoration: none;
+}
+
 .a11y-high-contrast #root button,
 .a11y-high-contrast #root input,
 .a11y-high-contrast #root textarea,
