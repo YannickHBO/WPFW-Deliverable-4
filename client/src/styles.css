@@ -130,13 +130,19 @@ body {
 .profile-image {
     width: 170px;
     height: 170px;
-    object-fit: contain;
+    object-fit: cover;
+    border-radius: 50%;
     margin-top: 24px;
-    margin-left: -30px;
     flex-shrink: 0;
     background: transparent;
     border: none;
     box-shadow: none;
+}
+
+/* With images hidden, the description takes the place of the photo. */
+.profile-layout .image-text {
+    max-width: 13rem;
+    margin-top: 24px;
 }
 
 .profile-copy {
@@ -146,12 +152,6 @@ body {
 
 .profile-copy h1 {
     margin-bottom: 14px;
-}
-
-@media (max-width: 900px) {
-    .profile-image {
-        margin-left: 0;
-    }
 }
 
 .card-page {
@@ -1390,6 +1390,65 @@ body.theme-dark .brand-logo__sub {
     }
 }
 
+/* ---- Whoami page ---- */
+.profile-page section {
+    margin-top: 48px;
+    text-align: left;
+}
+
+.profile-page .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 16px;
+}
+
+.skill-card h3 {
+    margin: 0 0 10px;
+    font-size: 1.2rem;
+    line-height: 1.3;
+}
+
+body.theme-dark .skill-card h3,
+body.theme-dark .skill-card li:not(.tag) {
+    color: #e5e7eb;
+}
+
+/* Work and education: a line on the left, like a timeline. */
+.background-entry {
+    margin: 0 0 28px;
+    padding-left: 18px;
+    border-left: 3px solid currentColor;
+}
+
+.background-entry h3 {
+    margin-bottom: 4px;
+    font-size: 1.1rem;
+}
+
+.background-entry p {
+    margin-bottom: 0;
+}
+
+.background-entry .background-entry__place {
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+}
+
+.project-links {
+    margin: 12px 0 0;
+    padding-left: 1.2rem;
+    line-height: 1.8;
+}
+
+@media (max-width: 700px) {
+    .profile-page .card-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-page section {
+        margin-top: 36px;
+    }
+}
+
 /* ---- GitHub activity on the home page ---- */
 /* The greens of a GitHub profile, stronger with the count. Every number has a contrast of at least 4.5:1 on its square.
    Sizes in rem, so the squares grow with the text size. */
@@ -1754,7 +1813,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
 
 .skip-link {
     position: fixed;
-    top: -100px;
+    top: 0;
     left: 8px;
     z-index: 10001;
     padding: 10px 14px;
@@ -1762,10 +1821,11 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     background: #f3f4f6;
     color: #0b0f14;
     font-weight: 700;
+    transform: translateY(-110%); /* Its own height, so it stays hidden with large text too. */
 }
 
 .skip-link:focus {
-    top: 4px;
+    transform: translateY(4px);
 }
 
 /* #content only gets focus from the skip link, and is the whole page: no outline needed. */
