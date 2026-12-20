@@ -10,12 +10,14 @@ export default function HomePage() {
     <main className="page-content home-page">
       <h1>Welcome to Vulpen Design</h1>
       <p>
-        This is my portfolio as a programmer. See what I've built under{' '}
-        <Link to="/projects" className="text-link">Projects</Link>, read life updates on the{' '}
-        <Link to="/blog" className="text-link">Blog</Link>, get to know me at{' '}
-        <Link to="/whoami" className="text-link">Whoami</Link> or get in touch through{' '}
-        <Link to="/contact" className="text-link">Contact</Link>. The site is a project too: a React frontend on my own
-        ASP.NET Core Web API and SQL Server database.
+        Hi, I'm Yannick, a full stack developer interested in cybersecurity and data. Have a look at my{' '}
+        <Link to="/projects" className="text-link">Projects</Link>, catch up on the{' '}
+        <Link to="/blog" className="text-link">Blog</Link>, find out more about me at{' '}
+        <Link to="/whoami" className="text-link">Whoami</Link> or say hello through{' '}
+        <Link to="/contact" className="text-link">Contact</Link>.
+      </p>
+      <p>
+        You're looking at one of my projects right now: React and ASP.NET Core in containers on Azure, with a SQL database.
       </p>
 
       <GitHubActivity />
@@ -32,8 +34,8 @@ export default function HomePage() {
           </p>
           <p>
             With the bar at the top of every page you can make the text up to twice as large, magnify the text you point
-            at, switch to a more readable font, add text spacing, use high contrast or light mode, and stop all motion.
-            Your choices are remembered on your device.
+            at, have the page read aloud, switch to a more readable font, add text spacing, use high contrast or light
+            mode, enlarge the cursor, hide images and stop all motion. Your choices are remembered on your device.
           </p>
         </MoreAbout>
       </section>
