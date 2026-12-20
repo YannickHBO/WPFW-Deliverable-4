@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { excerpt } from '../format.js';
+import { excerpt, introduction } from '../format.js';
 import ProjectSummary from './ProjectSummary.jsx';
 import TagList from './TagList.jsx';
 
@@ -11,7 +11,7 @@ export default function ProjectCard({ project }) {
         <Link to={`/projects/${project.id}`}>{project.title}</Link>
       </h2>
       <ProjectSummary project={project} />
-      <p className="project-card__description">{excerpt(project.description)}</p>
+      <p className="project-card__description">{excerpt(introduction(project.description))}</p>
       <TagList tags={project.tags} />
     </article>
   );

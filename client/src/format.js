@@ -15,6 +15,12 @@ export function formatMonthYear(isoDate) {
 /** "2026-09-14T11:28:13" as "11:28" (24-hour clock), exactly as stored. */
 export const formatTime = (isoDateTime) => isoDateTime.slice(11, 16);
 
+/**
+ * A long text has a blank line after its introduction. Lists show only the introduction, the page of the post or
+ * project shows everything. A text of one paragraph is all introduction.
+ */
+export const introduction = (text) => text.split(/\r?\n\s*\n/)[0];
+
 /** The beginning of a text, cut off after a whole word. Used in the project list; the detail page shows everything. */
 export function excerpt(text, maxLength = 200) {
   if (text.length <= maxLength) return text;

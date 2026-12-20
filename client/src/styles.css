@@ -1118,10 +1118,6 @@ body.theme-dark .page-intro {
     white-space: nowrap;
 }
 
-.badge--closed {
-    color: #92400e;
-}
-
 .badge--progress {
     color: #166534;
 }
@@ -1216,7 +1212,6 @@ body.theme-dark .tag--lime { color: #bef264; }
 body.theme-dark .tag--slate { color: #cbd5e1; }
 
 body.theme-dark .badge--progress { color: #86efac; }
-body.theme-dark .badge--closed { color: #fcd34d; }
 body.theme-dark .badge--link { color: #93c5fd; }
 
 body.theme-dark .project-card .project-card__subtitle {
@@ -1378,6 +1373,38 @@ body.theme-dark .brand-logo__sub {
 
 .more-about p {
     margin-top: 12px;
+}
+
+/* The first commits of this site, together at the bottom of the blog. */
+.commit-posts {
+    padding-top: 22px;
+    text-align: left;
+}
+
+.commit-posts ul {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.commit-posts li {
+    padding: 14px 0;
+}
+
+.commit-posts li p {
+    margin: 0;
+}
+
+.commit-posts .commit-posts__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    align-items: baseline;
+    margin-bottom: 4px;
+}
+
+.commit-posts .blog-commit {
+    margin-top: 0;
 }
 
 @media (max-width: 700px) {
