@@ -39,7 +39,7 @@ export default function Layout() {
       </a>
       <AccessibilityBar />
 
-      <Link to="/" className="brand-logo" aria-label="WPFWDesigns, go to the home page">
+      <Link to="/" className="brand-logo" aria-label="Vulpen Design, go to the home page">
         {/* Logo mark: a terminal console, black with a white border and a ">_" prompt. */}
         <svg className="brand-logo__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
           <rect x="1.25" y="1.25" width="37.5" height="37.5" rx="9" fill="#0b0f14" stroke="#ffffff" strokeWidth="2.5" />
@@ -54,8 +54,18 @@ export default function Layout() {
           <rect className="brand-logo__cursor" x="21" y="25" width="9" height="3.2" rx="1.6" fill="#ffffff" />
         </svg>
         <span className="brand-logo__text" aria-hidden="true">
-          <span className="brand-logo__name">WPFW</span>
-          <span className="brand-logo__sub">designs</span>
+          <span className="brand-logo__name">VULPEN</span>
+          {/* A fountain pen nib that draws the line under the name. The slit and the round hole are cut out. */}
+          <svg className="brand-logo__pen" viewBox="0 0 100 12" focusable="false">
+            <path d="M1 6 H73" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path
+              fill="currentColor"
+              fillRule="evenodd"
+              d="M78 6 C82 5 84 0.6 89 0.6 L94 2.6 V9.4 L89 11.4 C84 11.4 82 7 78 6 Z M83 5.5 V6.5 H87.2 A1.7 1.7 0 1 0 87.2 5.5 Z"
+            />
+            <rect x="95.4" y="2.6" width="3.2" height="6.8" rx="1" fill="currentColor" />
+          </svg>
+          <span className="brand-logo__sub">design</span>
         </span>
       </Link>
 
@@ -69,7 +79,7 @@ export default function Layout() {
       <Link className="scroll-cue" to={next.path} aria-label={`Continue to ${next.label}`} />
 
       <footer className="site-footer">
-        <p>© 2026 WPFWDesigns. All rights reserved. Running in Docker containers on Azure.</p>
+        <p>© 2026 Vulpen Design. All rights reserved. Running in Docker containers on Azure.</p>
       </footer>
     </>
   );

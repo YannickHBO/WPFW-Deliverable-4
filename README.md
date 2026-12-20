@@ -1,4 +1,4 @@
-# WPFWDesigns Portfolio
+# Vulpen Design Portfolio
 
 React-frontend met een ASP.NET Core Web API (.NET 10) die projecten en blogposts in SQL Server opslaat.
 Bezoekers lezen zonder account; een Editor of Admin beheert de inhoud via formulieren op de site. Accounts en

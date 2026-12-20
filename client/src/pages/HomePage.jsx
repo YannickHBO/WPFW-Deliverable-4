@@ -8,7 +8,7 @@ export default function HomePage() {
 
   return (
     <main className="page-content home-page">
-      <h1>Welcome to WPFWDesigns</h1>
+      <h1>Welcome to Vulpen Design</h1>
       <p>
         This is my portfolio as a programmer. See what I've built under{' '}
         <Link to="/projects" className="text-link">Projects</Link>, read life updates on the{' '}

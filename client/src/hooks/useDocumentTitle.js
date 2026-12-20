@@ -2,6 +2,6 @@ import { useEffect } from 'react';
 
 export default function useDocumentTitle(title) {
   useEffect(() => {
-    document.title = `${title} | WPFWDesigns`;
+    document.title = `${title} | Vulpen Design`;
   }, [title]);
 }

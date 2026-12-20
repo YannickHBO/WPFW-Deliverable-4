@@ -13,7 +13,7 @@ namespace PortfolioApi.Contact;
 public class ResendClient(HttpClient http, IOptions<ContactOptions> options)
 {
     /// <summary>Resend's own address, for accounts without a domain. Replying goes to the visitor (reply_to).</summary>
-    private const string From = "WPFWDesigns contact form <onboarding@resend.dev>";
+    private const string From = "Vulpen Design contact form <onboarding@resend.dev>";
 
     /// <exception cref="HttpRequestException">Resend is unreachable or doesn't accept the mail.</exception>
     public async Task SendAsync(ContactMessageDto message)

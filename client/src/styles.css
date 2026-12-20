@@ -1283,12 +1283,19 @@ body.theme-dark .project-card .project-card__description {
     letter-spacing: 0.14em;
 }
 
-.brand-logo__sub {
-    margin-top: 3px;
+.brand-logo__pen {
+    display: block;
+    width: 6.2rem;
+    margin: -0.34rem 0 -0.16rem; /* Between the words, without pushing them apart. */
     color: #3730a3;
-    font-size: 0.68rem;
+}
+
+.brand-logo__sub {
+    color: #3730a3;
+    margin-bottom: -0.09rem; /* Grows downwards, so the name stays in place. */
+    font-size: 0.77rem; /* As wide as the line above it. */
     font-weight: 700;
-    letter-spacing: 0.42em;
+    letter-spacing: 0.46em;
     text-transform: uppercase;
 }
 
@@ -1296,6 +1303,7 @@ body.theme-dark .brand-logo {
     color: #f3f4f6;
 }
 
+body.theme-dark .brand-logo__pen,
 body.theme-dark .brand-logo__sub {
     color: #67e8f9;
 }
@@ -1328,9 +1336,14 @@ body.theme-dark .brand-logo__sub {
         font-size: 1rem;
     }
 
+    .brand-logo__pen {
+        width: 5.4rem;
+        margin: -0.35rem 0 -0.12rem;
+    }
+
     .brand-logo__sub {
-        font-size: 0.6rem;
-        letter-spacing: 0.36em;
+        margin-bottom: -0.07rem;
+        font-size: 0.67rem;
     }
 }
 
