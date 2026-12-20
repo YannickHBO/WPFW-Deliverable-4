@@ -1,49 +1,16 @@
 import { Link } from 'react-router-dom';
-import { getProjects } from '../api/projects.js';
 import Picture from '../components/Picture.jsx';
-import SkillCard from '../components/SkillCard.jsx';
-import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import profilePicture from '../profile.jpg';
 
-/** What I do. A project is linked under a field when it has one of the field's projectTags. */
-const fields = [
-  {
-    title: 'Full stack development',
-    text: 'I build web applications from the database up to the interface, including the API, accounts and roles in between.',
-    skills: ['React', 'JavaScript', 'HTML & CSS', 'ASP.NET Core', 'C#', 'SQL Server'],
-    projectTags: ['react', 'sql']
-  },
-  {
-    title: 'Cybersecurity',
-    text: 'I research how attacks on software packages work and how to defend against them, and I run AI locally so sensitive data stays private.',
-    skills: ['Supply chain', 'npm', 'Local LLM', 'Self-hosting'],
-    projectTags: ['cybersecurity']
-  },
-  {
-    title: 'DevOps',
-    text: "Every change to this site is tested, built into containers and put online on Azure automatically. I'm now setting up my own Kubernetes cluster.",
-    skills: ['Docker', 'GitHub Actions', 'Azure', 'Kubernetes'],
-    projectTags: ['devops']
-  },
-  {
-    title: 'Accessibility',
-    text: 'I design and test against WCAG, so people who use a screen reader or keyboard, or have low vision, can use what I build.',
-    skills: ['WCAG', 'Semantic HTML', 'ARIA'],
-    projectTags: ['wcag']
-  },
-  {
-    title: 'Data analysis',
-    text: 'I analyze data with statistical models and machine learning, and turn the results into clear visualizations.',
-    skills: ['Python', 'SQL', 'Machine learning', 'Statistics'],
-    projectTags: ['data analysis', 'machine learning']
-  },
-  {
-    title: 'Game development',
-    text: 'I worked on plugins and quests for a Minecraft server, and now build an addon that rearranges the interface of Guild Wars 2.',
-    skills: ['C++', 'DirectX 11', 'ImGui', 'Game design'],
-    projectTags: ['directx 11']
-  }
+const skills = [
+  { field: 'Programming', items: 'Java, C#, JavaScript, Python, SQL, C++' },
+  { field: 'Full stack', items: 'React, ASP.NET Core, SQL Server, HTML & CSS' },
+  { field: 'Cybersecurity', items: 'Supply chain security, local LLMs, self-hosting' },
+  { field: 'Data', items: 'Data analysis, machine learning, statistical modeling' },
+  { field: 'DevOps', items: 'Docker, GitHub Actions, Azure, Kubernetes' },
+  { field: 'Accessibility', items: 'WCAG, semantic HTML, ARIA' },
+  { field: 'Games', items: 'Game and quest design, plugins, DirectX 11' }
 ];
 
 /** Work and education, newest first. */
@@ -52,7 +19,7 @@ const background = [
     title: 'BSc Software Engineering',
     place: 'The Hague University of Applied Sciences',
     period: 'September 2022 - present',
-    text: 'I work with Java, C#, JavaScript, Python and SQL in projects and coursework. My minors are psychology and digital ethics.'
+    text: 'I study the theory and practice of software development, with minors in psychology and digital ethics.'
   },
   {
     title: 'Game developer',
@@ -70,10 +37,6 @@ const background = [
 
 export default function WhoamiPage() {
   useDocumentTitle('Who Am I');
-  // The page also works without the projects: then only the links to them are missing.
-  const { data } = useApiData(getProjects);
-  const projects = data ?? [];
-  const inProgress = projects.filter((project) => project.inProgress);
 
   return (
     <main className="page-content profile-page">
@@ -94,30 +57,19 @@ export default function WhoamiPage() {
       </div>
 
       <section>
-        <h2>What I do</h2>
-        <div className="card-grid">
-          {fields.map(({ projectTags, ...field }) => (
-            <SkillCard
-              key={field.title}
-              {...field}
-              projects={projects.filter((project) => project.tags.some((tag) => projectTags.includes(tag.toLowerCase())))}
-            />
+        <h2>Skills</h2>
+        <dl className="skills">
+          {skills.map(({ field, items }) => (
+            <div className="skills__row" key={field}>
+              <dt>{field}</dt>
+              <dd>{items}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
+        <p>
+          You can see what I've built on the <Link to="/projects" className="text-link">Projects</Link> page.
+        </p>
       </section>
-
-      {inProgress.length > 0 && (
-        <section>
-          <h2>What I'm working on</h2>
-          <ul className="project-links">
-            {inProgress.map((project) => (
-              <li key={project.id}>
-                <Link to={`/projects/${project.id}`} className="text-link">{project.title}</Link> ({project.category})
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section>
         <h2>Background</h2>

@@ -1396,19 +1396,34 @@ body.theme-dark .brand-logo__sub {
     text-align: left;
 }
 
-.profile-page .card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 16px;
+/* The field on the left, its skills on the right; on a phone below each other. */
+.skills {
+    margin: 0 0 20px;
 }
 
-.skill-card h3 {
-    margin: 0 0 10px;
-    font-size: 1.2rem;
-    line-height: 1.3;
+.skills__row {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 2px 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
 
-body.theme-dark .skill-card h3,
-body.theme-dark .skill-card li:not(.tag) {
+.skills dt {
+    font-weight: 700;
+}
+
+.skills dd {
+    margin: 0;
+}
+
+.skills dt,
+.skills dd {
+    color: #1f3f70;
+}
+
+body.theme-dark .skills dt,
+body.theme-dark .skills dd {
     color: #e5e7eb;
 }
 
@@ -1433,14 +1448,8 @@ body.theme-dark .skill-card li:not(.tag) {
     font-size: 0.9rem;
 }
 
-.project-links {
-    margin: 12px 0 0;
-    padding-left: 1.2rem;
-    line-height: 1.8;
-}
-
 @media (max-width: 700px) {
-    .profile-page .card-grid {
+    .skills__row {
         grid-template-columns: 1fr;
     }
 
