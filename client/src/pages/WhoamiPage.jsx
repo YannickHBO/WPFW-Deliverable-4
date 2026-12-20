@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import Picture from '../components/Picture.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import profilePicture from '../profile-placeholder.png';
 
@@ -8,7 +9,7 @@ export default function WhoamiPage() {
   return (
     <main className="page-content profile-page">
       <div className="profile-layout">
-        <img className="profile-image" src={profilePicture} alt="Profile picture" />
+        <Picture className="profile-image" src={profilePicture} alt="Profile picture" />
         <div className="profile-copy">
           <h1>Who am I?</h1>
           <p>

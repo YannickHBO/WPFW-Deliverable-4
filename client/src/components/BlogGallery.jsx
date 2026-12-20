@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Picture from './Picture.jsx';
 
 // On PC only this many photos are shown in the post; the rest are in the viewer.
 const PC_PREVIEW_COUNT = 2;
@@ -84,7 +85,7 @@ export default function BlogGallery({ images, title }) {
               style={{ '--aspect': aspectOf(index) }}
             >
               <button type="button" className="blog-gallery__open" onClick={() => showInViewer(index)}>
-                <img
+                <Picture
                   className="blog-gallery__image"
                   src={image.url}
                   alt={image.alt}
