@@ -4,17 +4,17 @@ import { formatMonthYear } from '../format.js';
 export default function ProjectSummary({ project }) {
   return (
     <>
-      <div className="project-card__badges">
-        {project.inProgress && <span className="badge badge--progress">in progress</span>}
-        {/* Closed source unless the project has a public GitHub link. */}
-        {!project.gitHubUrl && <span className="badge badge--closed">closed source</span>}
-        {project.gitHubUrl && (
-          <a className="badge badge--link" href={project.gitHubUrl} target="_blank" rel="noreferrer">
-            open source <span aria-hidden="true">↗</span>
-            <span className="is-visually-hidden">: view on GitHub (opens in a new tab)</span>
-          </a>
-        )}
-      </div>
+      {(project.inProgress || project.gitHubUrl) && (
+        <div className="project-card__badges">
+          {project.inProgress && <span className="badge badge--progress">in progress</span>}
+          {project.gitHubUrl && (
+            <a className="badge badge--link" href={project.gitHubUrl} target="_blank" rel="noreferrer">
+              open source <span aria-hidden="true">↗</span>
+              <span className="is-visually-hidden">: view on GitHub (opens in a new tab)</span>
+            </a>
+          )}
+        </div>
+      )}
       <p className="project-card__subtitle">
         {project.category} · {project.inProgress ? 'started ' : ''}
         <time dateTime={project.date.slice(0, 7)}>{formatMonthYear(project.date)}</time>

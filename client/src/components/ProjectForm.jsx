@@ -62,7 +62,7 @@ export default function ProjectForm({ project, onSave, cancelTo }) {
         <label htmlFor="field-inProgress">I am still working on this project</label>
       </div>
       <FormField label="GitHub link (optional)" name="gitHubUrl" type="url" maxLength={300}
-        hint="Without a link the project is shown as closed source."
+        hint="With a link, the project gets the label 'open source'. Leave it empty if the code is not public."
         defaultValue={project?.gitHubUrl ?? ''} error={errors.gitHubUrl} />
       <FormField label="Tags (optional)" name="tags" hint="At most 3, separated by commas. For example: React, C#"
         defaultValue={project?.tags.join(', ')} error={errors.tags} />

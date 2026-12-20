@@ -1,6 +1,39 @@
 import { Link } from 'react-router-dom';
+import Picture from '../components/Picture.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import profilePicture from '../profile-placeholder.png';
+import profilePicture from '../profile.jpg';
+
+const skills = [
+  { field: 'Programming', items: 'Java, C#, JavaScript, Python, SQL, C++' },
+  { field: 'Full stack', items: 'React, ASP.NET Core, SQL Server, HTML & CSS' },
+  { field: 'Cybersecurity', items: 'Supply chain security, local LLMs, self-hosting' },
+  { field: 'Data', items: 'Data analysis, machine learning, statistical modeling' },
+  { field: 'DevOps', items: 'Docker, GitHub Actions, Azure, Kubernetes' },
+  { field: 'Accessibility', items: 'WCAG, semantic HTML, ARIA' },
+  { field: 'Games', items: 'Game and quest design, plugins, DirectX 11' }
+];
+
+/** Work and education, newest first. */
+const background = [
+  {
+    title: 'BSc Software Engineering',
+    place: 'The Hague University of Applied Sciences',
+    period: 'September 2022 - present',
+    text: 'I study the theory and practice of software development, with minors in psychology and digital ethics.'
+  },
+  {
+    title: 'Game developer',
+    place: 'Minecraft server with around 1,000 monthly players',
+    period: 'June 2020 - March 2022',
+    text: 'I added new plugins, fixed bugs on the test and live servers, and helped with quest design and the roadmap. My focus was on reducing technical debt, and many of the systems I built are still in use.'
+  },
+  {
+    title: 'History',
+    place: 'Leiden University',
+    period: '2018 - 2022',
+    text: 'I specialized in the history of nomadic peoples. It taught me to research thoroughly, question my sources and explain complex subjects clearly.'
+  }
+];
 
 export default function WhoamiPage() {
   useDocumentTitle('Who Am I');
@@ -8,22 +41,58 @@ export default function WhoamiPage() {
   return (
     <main className="page-content profile-page">
       <div className="profile-layout">
-        <img className="profile-image" src={profilePicture} alt="Profile picture" />
+        <Picture className="profile-image" src={profilePicture} alt="Yannick, smiling outdoors on a sunny day" />
         <div className="profile-copy">
           <h1>Who am I?</h1>
           <p>
-            I'm Yannick, a programmer with a strong interest in cybersecurity solutions, data analysis and
-            visualization: building software that keeps systems safe and turns raw data into insights people can
+            I'm Yannick, a full stack developer with a strong interest in cybersecurity, data analysis and
+            visualization. I like building software that keeps systems safe and turns raw data into insights people can
             actually read.
           </p>
           <p>
-            Away from the keyboard you'll usually find me outside, because I'm an avid hiker and runner. This year I
-            climbed Mount Fuji via the Sengen trail before the season had opened, a 15-hour, 42-kilometre day through
-            the snow, and I ran the very first edition of The Hague Marathon in 3:35:59. You can read about both, with
-            photos, on my <Link to="/blog" className="text-link">blog</Link>.
+            Away from the keyboard you'll usually find me outside, hiking or running. I write about that, and whatever
+            else keeps me busy, on my <Link to="/blog" className="text-link">blog</Link>.
           </p>
         </div>
       </div>
+
+      <section>
+        <h2>Skills</h2>
+        <dl className="skills">
+          {skills.map(({ field, items }) => (
+            <div className="skills__row" key={field}>
+              <dt>{field}</dt>
+              <dd>{items}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          You can see what I've built on the <Link to="/projects" className="text-link">Projects</Link> page.
+        </p>
+      </section>
+
+      <section>
+        <h2>Background</h2>
+        {background.map(({ title, place, period, text }) => (
+          <article className="background-entry" key={title}>
+            <h3>{title}</h3>
+            <p className="background-entry__place">{place} · {period}</p>
+            <p>{text}</p>
+          </article>
+        ))}
+        <p>I speak Dutch and English, both at C2 level.</p>
+      </section>
+
+      <section>
+        <h2>Get in touch</h2>
+        <p>
+          Have a question or an idea? Send me a message through{' '}
+          <Link to="/contact" className="text-link">Contact</Link>, or look at my code on{' '}
+          <a href="https://github.com/YannickHBO" className="text-link" target="_blank" rel="noreferrer">
+            GitHub<span className="is-visually-hidden"> (opens in a new tab)</span>
+          </a>.
+        </p>
+      </section>
     </main>
   );
 }

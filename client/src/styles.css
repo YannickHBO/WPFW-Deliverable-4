@@ -3,7 +3,7 @@
 }
 
 :root {
-    --bar-height: 46px;
+    --bar-height: 46px; /* AccessibilityBar.jsx fills in the real height. */
 }
 
 html {
@@ -34,7 +34,7 @@ body {
     max-width: 100vw;
     touch-action: pan-y;
     position: relative;
-    /* Room for the fixed accessibility bar. */
+    /* Room for the accessibility bar. */
     padding-top: var(--bar-height);
     animation: pageFadeIn 0.45s ease-out;
 }
@@ -50,11 +50,11 @@ body {
     }
 }
 
+/* Sits in the empty space at the bottom of .page-content, just above the footer. */
 .scroll-cue {
-    position: absolute;
-    left: 50%;
-    bottom: 72px;
-    transform: translateX(-50%);
+    position: relative;
+    flex-shrink: 0;
+    margin: -69px auto 25px;
     width: 44px;
     height: 44px;
     border-radius: 50%;
@@ -130,13 +130,19 @@ body {
 .profile-image {
     width: 170px;
     height: 170px;
-    object-fit: contain;
+    object-fit: cover;
+    border-radius: 50%;
     margin-top: 24px;
-    margin-left: -30px;
     flex-shrink: 0;
     background: transparent;
     border: none;
     box-shadow: none;
+}
+
+/* With images hidden, the description takes the place of the photo. */
+.profile-layout .image-text {
+    max-width: 13rem;
+    margin-top: 24px;
 }
 
 .profile-copy {
@@ -146,12 +152,6 @@ body {
 
 .profile-copy h1 {
     margin-bottom: 14px;
-}
-
-@media (max-width: 900px) {
-    .profile-image {
-        margin-left: 0;
-    }
 }
 
 .card-page {
@@ -647,7 +647,7 @@ p {
     .page-content {
         width: 100%;
         max-width: 100%;
-        padding: 0 16px;
+        padding: 0 16px 80px; /* The bottom is room for the round arrow. */
     }
 
     .profile-layout {
@@ -1118,10 +1118,6 @@ body.theme-dark .page-intro {
     white-space: nowrap;
 }
 
-.badge--closed {
-    color: #92400e;
-}
-
 .badge--progress {
     color: #166534;
 }
@@ -1216,7 +1212,6 @@ body.theme-dark .tag--lime { color: #bef264; }
 body.theme-dark .tag--slate { color: #cbd5e1; }
 
 body.theme-dark .badge--progress { color: #86efac; }
-body.theme-dark .badge--closed { color: #fcd34d; }
 body.theme-dark .badge--link { color: #93c5fd; }
 
 body.theme-dark .project-card .project-card__subtitle {
@@ -1283,12 +1278,19 @@ body.theme-dark .project-card .project-card__description {
     letter-spacing: 0.14em;
 }
 
-.brand-logo__sub {
-    margin-top: 3px;
+.brand-logo__pen {
+    display: block;
+    width: 6.2rem;
+    margin: -0.34rem 0 -0.16rem; /* Between the words, without pushing them apart. */
     color: #3730a3;
-    font-size: 0.68rem;
+}
+
+.brand-logo__sub {
+    color: #3730a3;
+    margin-bottom: -0.09rem; /* Grows downwards, so the name stays in place. */
+    font-size: 0.77rem; /* As wide as the line above it. */
     font-weight: 700;
-    letter-spacing: 0.42em;
+    letter-spacing: 0.46em;
     text-transform: uppercase;
 }
 
@@ -1296,6 +1298,7 @@ body.theme-dark .brand-logo {
     color: #f3f4f6;
 }
 
+body.theme-dark .brand-logo__pen,
 body.theme-dark .brand-logo__sub {
     color: #67e8f9;
 }
@@ -1328,68 +1331,210 @@ body.theme-dark .brand-logo__sub {
         font-size: 1rem;
     }
 
+    .brand-logo__pen {
+        width: 5.4rem;
+        margin: -0.35rem 0 -0.12rem;
+    }
+
     .brand-logo__sub {
-        font-size: 0.6rem;
-        letter-spacing: 0.36em;
+        margin-bottom: -0.07rem;
+        font-size: 0.67rem;
+    }
+}
+
+/* ---- Home page ---- */
+.home-page section {
+    margin-top: 48px;
+}
+
+.more-about summary {
+    display: inline-block;
+    padding: 6px 0;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+/* "+" when closed, "-" when open; a screen reader already says which of the two it is. */
+.more-about summary::before {
+    content: "+ " / "";
+}
+
+.more-about[open] summary::before {
+    content: "- " / "";
+}
+
+.more-about summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.more-about p {
+    margin-top: 12px;
+}
+
+/* The first commits of this site, together at the bottom of the blog. */
+.commit-posts {
+    padding-top: 22px;
+    text-align: left;
+}
+
+.commit-posts ul {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.commit-posts li {
+    padding: 14px 0;
+}
+
+.commit-posts li p {
+    margin: 0;
+}
+
+.commit-posts .commit-posts__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    align-items: baseline;
+    margin-bottom: 4px;
+}
+
+.commit-posts .blog-commit {
+    margin-top: 0;
+}
+
+@media (max-width: 700px) {
+    .home-page {
+        text-align: left;
+    }
+
+    .home-page section {
+        margin-top: 36px;
+    }
+}
+
+/* ---- Whoami page ---- */
+.profile-page section {
+    margin-top: 48px;
+    text-align: left;
+}
+
+/* The field on the left, its skills on the right; on a phone below each other. */
+.skills {
+    margin: 0 0 20px;
+}
+
+.skills__row {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 2px 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.skills dt {
+    font-weight: 700;
+}
+
+.skills dd {
+    margin: 0;
+}
+
+.skills dt,
+.skills dd {
+    color: #1f3f70;
+}
+
+body.theme-dark .skills dt,
+body.theme-dark .skills dd {
+    color: #e5e7eb;
+}
+
+/* Work and education: a line on the left, like a timeline. */
+.background-entry {
+    margin: 0 0 28px;
+    padding-left: 18px;
+    border-left: 3px solid currentColor;
+}
+
+.background-entry h3 {
+    margin-bottom: 4px;
+    font-size: 1.1rem;
+}
+
+.background-entry p {
+    margin-bottom: 0;
+}
+
+.background-entry .background-entry__place {
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 700px) {
+    .skills__row {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-page section {
+        margin-top: 36px;
     }
 }
 
 /* ---- GitHub activity on the home page ---- */
-/* One blue that gets stronger with the count. Every number has a contrast of at least 4.5:1 on its cell. */
+/* The greens of a GitHub profile, stronger with the count. Every number has a contrast of at least 4.5:1 on its square.
+   Sizes in rem, so the squares grow with the text size. */
 .activity-calendar {
-    margin: 16px auto;
+    margin: 8px auto 16px;
     border-collapse: separate;
-    border-spacing: 4px;
-    font-size: 0.85rem;
+    border-spacing: 3px;
+    font-size: 0.75rem;
+    line-height: 1.2;
 }
 
 .activity-calendar th {
-    padding: 0 4px;
+    padding: 0;
+    text-align: center;
     color: #334155;
     font-weight: 400;
     white-space: nowrap;
 }
 
-.activity-calendar th[scope="row"],
-.activity-calendar th:first-child {
-    padding-right: 8px;
+.activity-calendar th[scope="row"] {
+    padding-right: 6px;
     text-align: right;
 }
 
 .activity-day {
-    width: 44px;
-    height: 36px;
+    width: 1.75rem;
+    min-width: 1.75rem;
+    height: 1.75rem;
     padding: 0;
-    border-radius: 6px;
+    border-radius: 4px;
     text-align: center;
 }
 
-.activity-day--0 { background: #ffffff; color: #334155; }
-.activity-day--1 { background: #cce3fd; color: #17365c; }
-.activity-day--2 { background: #84b9f3; color: #0b2545; }
-.activity-day--3 { background: #2370cd; color: #ffffff; }
-.activity-day--4 { background: #0f4a96; color: #ffffff; }
+.activity-day--0 { background: #ebedf0; color: #334155; }
+.activity-day--1 { background: #9be9a8; color: #0b0f14; }
+.activity-day--2 { background: #40c463; color: #0b0f14; }
+.activity-day--3 { background: #30a14e; color: #0b0f14; }
+.activity-day--4 { background: #216e39; color: #ffffff; }
 
 body.theme-dark .activity-calendar th { color: #cbd5e1; }
 body.theme-dark .activity-day--0 { background: #1f2933; color: #aab8c7; }
-body.theme-dark .activity-day--1 { background: #0e3d7e; color: #ffffff; }
-body.theme-dark .activity-day--2 { background: #1b64be; color: #ffffff; }
-body.theme-dark .activity-day--3 { background: #6aabf1; color: #0b1a2e; }
-body.theme-dark .activity-day--4 { background: #cce3fd; color: #0b1a2e; }
+body.theme-dark .activity-day--1 { background: #0e4429; color: #ffffff; }
+body.theme-dark .activity-day--2 { background: #006d32; color: #ffffff; }
+body.theme-dark .activity-day--3 { background: #26a641; color: #0b0f14; }
+body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
 
-@media (max-width: 480px) {
+@media (max-width: 700px) {
     .activity-calendar {
-        width: 100%;
-        border-spacing: 2px;
-        font-size: 0.75rem;
+        margin-left: 0;
     }
-
-    .activity-calendar th { padding: 0; }
-
-    .activity-calendar th[scope="row"],
-    .activity-calendar th:first-child { padding-right: 4px; }
-
-    .activity-day { width: auto; }
 }
 
 /* ---- Large text ---- */
@@ -1415,24 +1560,36 @@ body.theme-dark .activity-day--4 { background: #cce3fd; color: #0b1a2e; }
 
 /* ---- Accessibility bar ---- */
 /* Always dark, so the buttons have enough contrast in every mode. Sizes are in px on purpose: the bar itself
-   doesn't grow with the text, or it would cover most of a phone screen at 200%. */
+   doesn't grow with the text size, so the way back stays within reach.
+   It scrolls away with the page, unless it is open on a wide screen: there it is a single row that stays in view. */
 .a11y-bar {
-    position: fixed;
+    position: absolute;
     inset: 0 0 auto;
     z-index: 10000;
     display: flex;
     flex-wrap: wrap;
-    align-content: center;
-    justify-content: center;
-    gap: 4px 6px;
-    height: var(--bar-height);
-    padding: 4px 8px;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 4px 10px;
     border-bottom: 1px solid #64748b;
     background: #0b0f14;
 }
 
+.a11y-bar__options {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 14px;
+}
+
+.a11y-bar__options[hidden] {
+    display: none;
+}
+
 .a11y-bar__group {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
 }
 
@@ -1440,7 +1597,6 @@ body.theme-dark .activity-day--4 { background: #cce3fd; color: #0b1a2e; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
     min-width: 36px;
     height: 36px;
     padding: 0 10px;
@@ -1466,37 +1622,234 @@ body.theme-dark .activity-day--4 { background: #cce3fd; color: #0b1a2e; }
     outline-offset: 1px;
 }
 
-.a11y-bar__icon { font-size: 15px; }
+/* The buttons that don't change a setting have no border. */
+.a11y-bar__button--toggle,
+.a11y-bar__button--reset {
+    border-color: transparent;
+}
+
+/* Always in the top right corner, above the menu button. */
+.a11y-bar__button--toggle {
+    gap: 6px;
+    margin-left: auto;
+}
+
+.a11y-bar__icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+}
+
+.a11y-bar__button--toggle .a11y-bar__icon {
+    width: 24px;
+    height: 24px;
+}
+
+/* A small triangle: down when there is more to open, up when the bar can be folded away. */
+.a11y-bar__arrow::before {
+    content: "▼";
+    font-size: 10px;
+}
+
+[aria-expanded="true"] > .a11y-bar__arrow::before {
+    content: "▲";
+}
+
 .a11y-bar__size--1 { font-size: 13px; }
 .a11y-bar__size--2 { font-size: 18px; }
 .a11y-bar__size--3 { font-size: 23px; }
 
-/* Not enough room for the words: icons only, the label stays available for screen readers. */
-@media (max-width: 1120px) {
-    .a11y-bar__button {
-        padding: 0;
-    }
+/* The label is a tooltip below the button. Until then it is clipped, so a screen reader still finds it. */
+.a11y-bar__button {
+    position: relative;
+}
 
-    .a11y-bar__label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
+.a11y-bar__label {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    z-index: 1;
+    padding: 7px 9px;
+    border: 1px solid #f3f4f6;
+    border-radius: 6px;
+    background: #f3f4f6;
+    color: #0b0f14;
+    font-size: 13px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+
+/* Keep the tooltips at both ends of the bar on the screen. */
+.a11y-bar__button--textSize .a11y-bar__label {
+    left: 0;
+    transform: none;
+}
+
+.a11y-bar__button--toggle .a11y-bar__label {
+    right: 0;
+    left: auto;
+    transform: none;
+}
+
+/* Fills the gap, so the pointer can move from the button to its tooltip. */
+.a11y-bar__label::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0 100%;
+}
+
+.a11y-bar__button:focus-visible .a11y-bar__label {
+    clip-path: none;
+}
+
+/* Not after a tap: there the tooltip would stay. */
+@media (hover: hover) {
+    .a11y-bar__button:hover .a11y-bar__label {
+        clip-path: none;
+        pointer-events: auto;
     }
 }
 
-/* Two rows on small phones. */
-@media (max-width: 385px) {
-    :root {
-        --bar-height: 86px;
+.a11y-bar.has-no-tooltips .a11y-bar__label {
+    clip-path: inset(50%);
+}
+
+/* A touchscreen has no cursor. */
+@media (hover: none) {
+    .a11y-bar__button--largeCursor {
+        display: none;
     }
+}
+
+/* Folded away it is only a thin strip. */
+.a11y-bar:not(.is-open) {
+    padding-block: 2px;
+}
+
+.a11y-bar:not(.is-open) .a11y-bar__button--toggle {
+    height: 28px;
+}
+
+@media (min-width: 1201px) {
+    .a11y-bar.is-open {
+        position: fixed;
+    }
+}
+
+/* Large screens have room for words instead of icons. Only the text sizes keep their tooltip. */
+@media (min-width: 1600px) {
+    .a11y-bar__button:not(.a11y-bar__button--toggle) .a11y-bar__icon {
+        display: none;
+    }
+
+    .a11y-bar__button--toggle .a11y-bar__label,
+    .a11y-bar__button--reset .a11y-bar__label {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .a11y-bar__button:not(.a11y-bar__button--textSize) .a11y-bar__label {
+        position: static;
+        order: 1;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        transform: none;
+        clip-path: none;
+    }
+
+    .a11y-bar__button:not(.a11y-bar__button--textSize) .a11y-bar__label::before {
+        content: none;
+    }
+
+    .a11y-bar__arrow {
+        order: 2;
+    }
+}
+
+@media (max-width: 700px) {
+    .a11y-bar {
+        align-items: flex-start;
+        column-gap: 6px;
+    }
+
+    .a11y-bar__options {
+        justify-content: flex-start;
+        gap: 4px 3px;
+    }
+
+    /* All buttons in one flow, so a row fills up before the next one starts. */
+    .a11y-bar__group {
+        display: contents;
+    }
+
+    .a11y-bar__button {
+        padding: 0 5px;
+    }
+}
+
+/* Hide images: the alt text takes the place of the image. A photo that the visitor opens is still shown. */
+.image-text {
+    display: none;
+}
+
+.a11y-hide-images img:not(.photo-viewer__image) {
+    display: none;
+}
+
+.a11y-hide-images .image-text {
+    display: block;
+    padding: 12px 14px;
+    border: 1px dashed currentColor;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    text-align: left;
+}
+
+.a11y-hide-images .image-text::before {
+    content: "Image: ";
+    font-weight: 700;
+}
+
+.a11y-hide-images .blog-gallery__open {
+    color: inherit;
+    font: inherit;
+}
+
+.a11y-hide-images .blog-gallery__more {
+    position: static;
+    margin-top: 6px;
+    font-size: 1rem;
+}
+
+/* Larger cursor: 48 pixels, black with a white edge, so it stands out on every background. */
+.a11y-large-cursor,
+.a11y-large-cursor * {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M2 2 L17 14.5 H10.2 L14 22 L10.8 23 L7.2 15.8 L2 20.5 Z' fill='%23000' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 4 4, auto !important;
+}
+
+.a11y-large-cursor :is(a, button, summary, label, [type="checkbox"]),
+.a11y-large-cursor :is(a, button, summary, label) * {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M8.5 13.5 V3.2 A1.7 1.7 0 0 1 11.9 3.2 V9.6 L18.6 11 A2.2 2.2 0 0 1 20.4 13.3 L19.4 20.2 A2.6 2.6 0 0 1 16.8 22.5 H11 A3 3 0 0 1 8.7 21.4 L3.6 15 A1.6 1.6 0 0 1 6 12.9 Z' fill='%23000' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 20 4, pointer !important;
+}
+
+.a11y-large-cursor :is(input:not([type="checkbox"]), textarea) {
+    cursor: text !important;
+}
+
+/* Read aloud: the piece of text that is being read. */
+[data-reading] {
+    border-radius: 4px;
+    outline: 3px solid var(--focus);
+    outline-offset: 6px;
 }
 
 .skip-link {
     position: fixed;
-    top: -100px;
+    top: 0;
     left: 8px;
     z-index: 10001;
     padding: 10px 14px;
@@ -1504,10 +1857,11 @@ body.theme-dark .activity-day--4 { background: #cce3fd; color: #0b1a2e; }
     background: #f3f4f6;
     color: #0b0f14;
     font-weight: 700;
+    transform: translateY(-110%); /* Its own height, so it stays hidden with large text too. */
 }
 
 .skip-link:focus {
-    top: 4px;
+    transform: translateY(4px);
 }
 
 /* #content only gets focus from the skip link, and is the whole page: no outline needed. */
@@ -1583,6 +1937,13 @@ html {
 .a11y-high-contrast #root a * {
     color: #ffd800 !important;
     text-decoration: underline;
+}
+
+/* The pen overlaps the words: a black background on a word would cover part of it. */
+.a11y-high-contrast #root .brand-logo,
+.a11y-high-contrast #root .brand-logo * {
+    background: transparent !important;
+    text-decoration: none;
 }
 
 .a11y-high-contrast #root button,

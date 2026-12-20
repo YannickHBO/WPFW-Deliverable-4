@@ -23,7 +23,9 @@ function ActivityCalendar({ days }) {
       <caption className="is-visually-hidden">Contributions per day in the last four weeks</caption>
       <thead>
         <tr>
-          <th scope="col">Week of</th>
+          <th scope="col">
+            <span className="is-visually-hidden">Week of</span>
+          </th>
           {weeks[0].map((day) => (
             <th scope="col" key={day.date}>
               {formatDay(day.date, { weekday: 'short' })}
