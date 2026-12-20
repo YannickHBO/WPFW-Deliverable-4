@@ -24,15 +24,16 @@ function BarButton({ name, label, className = '', children, ...props }) {
 /**
  * Bar at the top of every page to adjust how the site looks. Some controls come from the WCAG techniques: text size
  * up to 200% (G178), a high contrast version (G174), text spacing (1.4.12) and stopping motion (2.3.3).
- * The last button, above the menu, folds the bar away.
+ * The last button, above the menu, folds the bar away. Until the visitor chooses, it is open, except on a phone.
  */
 export default function AccessibilityBar() {
   const { pathname } = useLocation();
   const [settings, setSettings] = useState(readSettings);
+  const [openByDefault] = useState(() => window.matchMedia('(min-width: 701px)').matches);
   const [tooltipsOff, setTooltipsOff] = useState(false);
   const { supported, reading, start, stop } = useReadAloud(pathname);
   const bar = useRef(null);
-  const open = settings.barOpen;
+  const open = settings.barOpen ?? openByDefault;
 
   useEffect(() => applySettings(settings), [settings]);
 

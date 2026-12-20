@@ -1,6 +1,6 @@
 // The choices a visitor makes in the accessibility bar. They are kept in localStorage: display preferences
 // only, never anything about an account.
-const storageKey = 'wpfw-accessibility';
+const storageKey = 'vulpen-accessibility';
 
 export const textSizes = [100, 150, 200];
 export const colours = ['dark', 'light', 'contrast'];
@@ -14,7 +14,7 @@ export const defaults = {
   largeCursor: false,
   noMotion: false,
   colours: 'dark',
-  barOpen: true
+  barOpen: null // null: the visitor hasn't opened or closed the bar, so the screen size decides.
 };
 
 export function readSettings() {
@@ -22,7 +22,6 @@ export function readSettings() {
     const settings = { ...defaults, ...JSON.parse(localStorage.getItem(storageKey)) };
     if (!textSizes.includes(settings.textSize)) settings.textSize = defaults.textSize;
     if (!colours.includes(settings.colours)) settings.colours = defaults.colours;
-    settings.barOpen = settings.barOpen !== false;
     return settings;
   } catch {
     return defaults; // Storage blocked or unreadable: the site works, only without remembering choices.
