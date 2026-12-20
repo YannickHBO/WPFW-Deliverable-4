@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 // Pieces of text that are shown as a whole. closest() finds the smallest one around the pointer.
-const textElements = 'h1, h2, h3, p, li, a, button, label, th, td, time, figcaption, img';
+const textElements = 'h1, h2, h3, p, li, a, button, summary, label, th, td, time, figcaption, img';
 
 /**
  * Reading strip at the bottom of the screen: shows the text under the mouse, the tapped text or the text of the

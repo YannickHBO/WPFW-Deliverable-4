@@ -50,11 +50,11 @@ body {
     }
 }
 
+/* Sits in the empty space at the bottom of .page-content, just above the footer. */
 .scroll-cue {
-    position: absolute;
-    left: 50%;
-    bottom: 72px;
-    transform: translateX(-50%);
+    position: relative;
+    flex-shrink: 0;
+    margin: -69px auto 25px;
     width: 44px;
     height: 44px;
     border-radius: 50%;
@@ -647,7 +647,7 @@ p {
     .page-content {
         width: 100%;
         max-width: 100%;
-        padding: 0 16px;
+        padding: 0 16px 80px; /* The bottom is room for the round arrow. */
     }
 
     .profile-layout {
@@ -1334,62 +1334,99 @@ body.theme-dark .brand-logo__sub {
     }
 }
 
+/* ---- Home page ---- */
+.home-page section {
+    margin-top: 48px;
+}
+
+.more-about summary {
+    display: inline-block;
+    padding: 6px 0;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+/* "+" when closed, "-" when open; a screen reader already says which of the two it is. */
+.more-about summary::before {
+    content: "+ " / "";
+}
+
+.more-about[open] summary::before {
+    content: "- " / "";
+}
+
+.more-about summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.more-about p {
+    margin-top: 12px;
+}
+
+@media (max-width: 700px) {
+    .home-page {
+        text-align: left;
+    }
+
+    .home-page section {
+        margin-top: 36px;
+    }
+}
+
 /* ---- GitHub activity on the home page ---- */
-/* One blue that gets stronger with the count. Every number has a contrast of at least 4.5:1 on its cell. */
+/* The greens of a GitHub profile, stronger with the count. Every number has a contrast of at least 4.5:1 on its square.
+   Sizes in rem, so the squares grow with the text size. */
 .activity-calendar {
-    margin: 16px auto;
+    margin: 8px auto 16px;
     border-collapse: separate;
-    border-spacing: 4px;
-    font-size: 0.85rem;
+    border-spacing: 3px;
+    font-size: 0.75rem;
+    line-height: 1.2;
 }
 
 .activity-calendar th {
-    padding: 0 4px;
+    padding: 0;
+    text-align: center;
     color: #334155;
     font-weight: 400;
     white-space: nowrap;
 }
 
-.activity-calendar th[scope="row"],
-.activity-calendar th:first-child {
-    padding-right: 8px;
+.activity-calendar th[scope="row"] {
+    padding-right: 6px;
     text-align: right;
 }
 
 .activity-day {
-    width: 44px;
-    height: 36px;
+    width: 1.75rem;
+    min-width: 1.75rem;
+    height: 1.75rem;
     padding: 0;
-    border-radius: 6px;
+    border-radius: 4px;
     text-align: center;
 }
 
-.activity-day--0 { background: #ffffff; color: #334155; }
-.activity-day--1 { background: #cce3fd; color: #17365c; }
-.activity-day--2 { background: #84b9f3; color: #0b2545; }
-.activity-day--3 { background: #2370cd; color: #ffffff; }
-.activity-day--4 { background: #0f4a96; color: #ffffff; }
+.activity-day--0 { background: #ebedf0; color: #334155; }
+.activity-day--1 { background: #9be9a8; color: #0b0f14; }
+.activity-day--2 { background: #40c463; color: #0b0f14; }
+.activity-day--3 { background: #30a14e; color: #0b0f14; }
+.activity-day--4 { background: #216e39; color: #ffffff; }
 
 body.theme-dark .activity-calendar th { color: #cbd5e1; }
 body.theme-dark .activity-day--0 { background: #1f2933; color: #aab8c7; }
-body.theme-dark .activity-day--1 { background: #0e3d7e; color: #ffffff; }
-body.theme-dark .activity-day--2 { background: #1b64be; color: #ffffff; }
-body.theme-dark .activity-day--3 { background: #6aabf1; color: #0b1a2e; }
-body.theme-dark .activity-day--4 { background: #cce3fd; color: #0b1a2e; }
+body.theme-dark .activity-day--1 { background: #0e4429; color: #ffffff; }
+body.theme-dark .activity-day--2 { background: #006d32; color: #ffffff; }
+body.theme-dark .activity-day--3 { background: #26a641; color: #0b0f14; }
+body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
 
-@media (max-width: 480px) {
+@media (max-width: 700px) {
     .activity-calendar {
-        width: 100%;
-        border-spacing: 2px;
-        font-size: 0.75rem;
+        margin-left: 0;
     }
-
-    .activity-calendar th { padding: 0; }
-
-    .activity-calendar th[scope="row"],
-    .activity-calendar th:first-child { padding-right: 4px; }
-
-    .activity-day { width: auto; }
 }
 
 /* ---- Large text ---- */

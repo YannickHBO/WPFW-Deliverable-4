@@ -66,11 +66,11 @@ export default function Layout() {
         <Outlet />
       </div>
 
+      <Link className="scroll-cue" to={next.path} aria-label={`Continue to ${next.label}`} />
+
       <footer className="site-footer">
         <p>© 2026 WPFWDesigns. All rights reserved. Running in Docker containers on Azure.</p>
       </footer>
-
-      <Link className="scroll-cue" to={next.path} aria-label={`Continue to ${next.label}`} />
     </>
   );
 }
