@@ -175,6 +175,57 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         Assert.Equal(countBefore, await CountPostsAsync());
     }
 
+    [Theory]
+    [InlineData("//example.com/other-site.jpg")] // The browser reads this as another site.
+    [InlineData("http://example.com/plain-http.jpg")]
+    [InlineData("javascript:alert(1)")]
+    public async Task Create_AsEditorWithInvalidPhotoAddress_Returns400AndStoresNothing(string url)
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var countBefore = await CountPostsAsync();
+        var body = new
+        {
+            title = "Test post", content = "Written by a test.", publishedDate = "2026-11-27T12:00:00",
+            images = new[] { new { url, alt = "Photo" } }
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/blogposts", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Images[0].Url", await response.Content.ReadAsStringAsync());
+        Assert.Equal(countBefore, await CountPostsAsync());
+    }
+
+    [Fact]
+    public async Task Update_AsEditorWithTheSamePhotoTwice_Returns400AndChangesNothing()
+    {
+        // Arrange
+        var id = await ArrangePostAsync();
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var body = new
+        {
+            title = "Changed", content = "Written by a test.", publishedDate = "2026-11-27T12:00:00",
+            images = new[]
+            {
+                new { url = "/images/blog/same.jpg", alt = "Same" },
+                new { url = "/images/blog/same.jpg", alt = "Same again" }
+            }
+        };
+
+        // Act
+        var response = await client.PutAsJsonAsync($"/api/blogposts/{id}", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Images[1].Url", await response.Content.ReadAsStringAsync());
+        var stored = await FindPostAsync(id);
+        Assert.Equal("Existing post", stored!.Title);
+        Assert.Equal("/images/blog/old.jpg", Assert.Single(stored.Images).Url);
+    }
+
     // ---------- PUT ----------
 
     [Theory]

@@ -1,0 +1,39 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
+
+namespace PortfolioApi.Dtos;
+
+/// <summary>
+/// Business rules for the images of a project (screenshots) or a blog post (photos): at most 10, each address on this
+/// site ("/images/...") or a full https address, and no image twice. "//" or "/\" at the start is refused: the browser
+/// would read it as another site. The form in the frontend checks the same (client/src/imageFields.js).
+/// </summary>
+public static partial class ImageRules
+{
+    public const int MaxImages = 10;
+
+    [GeneratedRegex(@"^(/|https://)[^\s/\\]\S*$")]
+    private static partial Regex AllowedUrl();
+
+    /// <param name="urls">The addresses in the order of the request; null when the request has no images.</param>
+    /// <param name="noun">What an image is called in the messages, such as "photo".</param>
+    /// <param name="container">What the images belong to, such as "post".</param>
+    /// <returns>Messages under the name "Images[i].Url", which the frontend shows at that input.</returns>
+    public static IEnumerable<ValidationResult> Validate(IEnumerable<string?>? urls, string noun, string container)
+    {
+        if (urls is null) yield break;
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var index = 0;
+        foreach (var url in urls)
+        {
+            string[] member = [$"Images[{index++}].Url"];
+            if (string.IsNullOrEmpty(url)) continue; // [Required] on the image DTO reports this one.
+
+            if (!AllowedUrl().IsMatch(url))
+                yield return new ValidationResult("The address must start with / or https:// and contain no spaces.", member);
+            else if (!seen.Add(url))
+                yield return new ValidationResult($"This {noun} is already in the {container}.", member);
+        }
+    }
+}

@@ -4,7 +4,7 @@
  */
 export default function LoadMessage({ status, what, onRetry }) {
   if (status === 'loading') {
-    return <p className="load-message" role="status">Loading {what}...</p>;
+    return <p className="load-message is-loading" role="status">Loading {what}...</p>;
   }
   if (status === 'empty') {
     return <p className="load-message" role="status">There are no {what} yet.</p>;

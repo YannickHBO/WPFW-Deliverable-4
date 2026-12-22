@@ -6,7 +6,7 @@ Testproject: [`PortfolioApi.Tests`](PortfolioApi.Tests), in de solution `Portfol
 dotnet test
 ```
 
-Uitkomst: 62 tests, alle geslaagd.
+Uitkomst: 66 tests, alle geslaagd.
 
 ## Aanpak
 
@@ -53,6 +53,13 @@ Bij `DELETE` verdwijnen de screenshots van het project ook.
 | | 400 zonder beschrijving, niets opgeslagen | `Create_AsEditorWithoutScreenshotDescription_Returns400AndStoresNothing` |
 | | 400 bij hetzelfde screenshot twee keer, niets opgeslagen | `Create_AsEditorWithTheSameScreenshotTwice_Returns400AndStoresNothing` |
 | | 400 bij meer dan 10, niets opgeslagen | `Create_AsEditorWithMoreThanTenScreenshots_Returns400AndStoresNothing` |
+
+Foto's bij blogposts volgen dezelfde regels (`ImageRules`), getest in `BlogPostsRoutesTests`.
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `POST /api/blogposts` | 400 bij `//`, `http://` of `javascript:`, niets opgeslagen | `Create_AsEditorWithInvalidPhotoAddress_Returns400AndStoresNothing` |
+| `PUT /api/blogposts/{id}` | 400 bij dezelfde foto twee keer, niets veranderd | `Update_AsEditorWithTheSamePhotoTwice_Returns400AndChangesNothing` |
 
 Registratie en login: `AuthRoutesTests`.
 

@@ -242,7 +242,7 @@ dotnet test
 ```
 
 ```
-Passed!  - Failed:     0, Passed:    62, Skipped:     0, Total:    62, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    66, Skipped:     0, Total:    66, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
 ```
 
 De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig.
@@ -255,7 +255,7 @@ npm run build
 ```
 
 ```
-vite v8.3.6 building client environment for production...
+vite v8.3.8 building client environment for production...
 ✓ 79 modules transformed.
 dist/index.html                    1.50 kB │ gzip:  0.63 kB
 dist/assets/index-BS-jMLhY.css    32.70 kB │ gzip:  7.68 kB
@@ -311,3 +311,11 @@ container, dus ze blijven bestaan bij een nieuwe versie.
 | Containers → registry | Geen wachtwoord: ook met een managed identity |
 | GitHub-token, Resend-sleutel en mailadres | Secrets van de Container App `portfolio-api` |
 | Lokaal databasewachtwoord | `.env`, staat niet in Git |
+
+### Afhankelijkheden
+
+- npm voert geen installatiescripts van pakketten uit (`client/.npmrc`). Een besmet pakket kan zo bij `npm ci` geen
+  code draaien. `npm run dev` en `npm run build` werken gewoon.
+- Dependabot (`.github/dependabot.yml`) stelt elke maandag updates voor npm, NuGet en GitHub Actions voor, maar pas als
+  een versie een week oud is. Een besmette versie is dan meestal al ontdekt en verwijderd. Elke update komt als pull
+  request binnen en gaat pas online na de tests en een merge.

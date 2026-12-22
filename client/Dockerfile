@@ -2,8 +2,9 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 
-# First only the package files: as long as they stay the same, Docker reuses this step.
-COPY client/package.json client/package-lock.json ./
+# First only the package files: as long as they stay the same, Docker reuses this step. .npmrc turns off the
+# install scripts of packages.
+COPY client/package.json client/package-lock.json client/.npmrc ./
 RUN npm ci
 
 COPY client/ ./
