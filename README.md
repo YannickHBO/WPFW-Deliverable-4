@@ -257,7 +257,7 @@ npm run build
 ```
 vite v8.3.6 building client environment for production...
 ✓ 79 modules transformed.
-dist/index.html                    0.65 kB │ gzip:  0.40 kB
+dist/index.html                    1.50 kB │ gzip:  0.63 kB
 dist/assets/index-BS-jMLhY.css    32.70 kB │ gzip:  7.68 kB
 dist/assets/index-CnPUzFhG.js    231.78 kB │ gzip: 74.93 kB
 ✓ built in 146ms
