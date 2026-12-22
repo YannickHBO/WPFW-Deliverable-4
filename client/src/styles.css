@@ -1987,6 +1987,12 @@ html {
     font-weight: 600;
 }
 
+/* While loading, the message is a screen high: the footer and the links under it start below the screen, so they
+   don't jump down when the content arrives (layout shift). */
+.load-message.is-loading {
+    min-height: 100vh;
+}
+
 body.theme-dark .load-message {
     color: #e5e7eb;
 }
