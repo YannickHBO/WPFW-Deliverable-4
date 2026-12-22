@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
 
 namespace PortfolioApi.Dtos;
 
@@ -31,10 +30,10 @@ public record CreateProjectDto(
     [Required] DateOnly? Date,
     List<string>? Tags = null,
     bool InProgress = false,
-    [MaxLength(ProjectImageRules.MaxImages)] List<ProjectImageDto>? Images = null) : IValidatableObject
+    [MaxLength(ImageRules.MaxImages)] List<ProjectImageDto>? Images = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ProjectTagRules.Validate(Tags).Concat(ProjectImageRules.Validate(Images));
+        ProjectTagRules.Validate(Tags).Concat(ImageRules.Validate(Images?.Select(i => i?.Url), "screenshot", "project"));
 }
 
 /// <summary>
@@ -48,10 +47,10 @@ public record UpdateProjectDto(
     [Required] DateOnly? Date,
     List<string>? Tags = null,
     bool InProgress = false,
-    [MaxLength(ProjectImageRules.MaxImages)] List<ProjectImageDto>? Images = null) : IValidatableObject
+    [MaxLength(ImageRules.MaxImages)] List<ProjectImageDto>? Images = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ProjectTagRules.Validate(Tags).Concat(ProjectImageRules.Validate(Images));
+        ProjectTagRules.Validate(Tags).Concat(ImageRules.Validate(Images?.Select(i => i?.Url), "screenshot", "project"));
 }
 
 /// <summary>A screenshot of a project, used for both input and output. Alt text is required (WCAG 1.1.1).</summary>
@@ -79,36 +78,5 @@ public static class ProjectTagRules
 
         if (tags.Select(tag => tag?.Trim().ToLowerInvariant()).Distinct().Count() != tags.Count)
             yield return new ValidationResult("Tags must be unique.", member);
-    }
-}
-
-/// <summary>
-/// Business rules for project screenshots: at most 10, each address on this site ("/images/...") or a full https
-/// address, and no screenshot twice. "//" or "/\" at the start is refused: the browser would read it as another site.
-/// </summary>
-public static partial class ProjectImageRules
-{
-    public const int MaxImages = 10;
-
-    [GeneratedRegex(@"^(/|https://)[^\s/\\]\S*$")]
-    private static partial Regex AllowedUrl();
-
-    public static IEnumerable<ValidationResult> Validate(List<ProjectImageDto>? images)
-    {
-        if (images is null) yield break;
-
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (var index = 0; index < images.Count; index++)
-        {
-            var url = images[index]?.Url;
-            if (string.IsNullOrEmpty(url)) continue; // [Required] on ProjectImageDto reports this one.
-
-            string[] member = [$"{nameof(CreateProjectDto.Images)}[{index}].{nameof(ProjectImageDto.Url)}"];
-
-            if (!AllowedUrl().IsMatch(url))
-                yield return new ValidationResult("The address must start with / or https:// and contain no spaces.", member);
-            else if (!seen.Add(url))
-                yield return new ValidationResult("This screenshot is already in the project.", member);
-        }
     }
 }

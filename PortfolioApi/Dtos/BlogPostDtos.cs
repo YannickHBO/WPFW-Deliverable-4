@@ -16,21 +16,29 @@ public record BlogPostDto(
     string? CommitUrl);
 
 /// <summary>
-/// Request body for POST /api/blogposts. Images are optional; their order is the gallery order.
-/// PublishedDate is nullable so that [Required] can see a missing date (see ProjectDtos.cs).
+/// Request body for POST /api/blogposts. Images are optional; their order is the gallery order, and ImageRules
+/// checks their addresses. PublishedDate is nullable so that [Required] can see a missing date (see ProjectDtos.cs).
 /// </summary>
 public record CreateBlogPostDto(
     [Required, StringLength(150, MinimumLength = 1)] string Title,
     [Required, MinLength(1)] string Content,
     [Required] DateTime? PublishedDate,
-    [MaxLength(10)] List<BlogPostImageDto>? Images = null);
+    [MaxLength(ImageRules.MaxImages)] List<BlogPostImageDto>? Images = null) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        ImageRules.Validate(Images?.Select(i => i?.Url), "photo", "post");
+}
 
 /// <summary>Request body for PUT /api/blogposts/{id}. The images sent here replace the existing ones.</summary>
 public record UpdateBlogPostDto(
     [Required, StringLength(150, MinimumLength = 1)] string Title,
     [Required, MinLength(1)] string Content,
     [Required] DateTime? PublishedDate,
-    [MaxLength(10)] List<BlogPostImageDto>? Images = null);
+    [MaxLength(ImageRules.MaxImages)] List<BlogPostImageDto>? Images = null) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        ImageRules.Validate(Images?.Select(i => i?.Url), "photo", "post");
+}
 
 /// <summary>An image in a blog post, used for both input and output. Alt text is required (WCAG 1.1.1).</summary>
 public record BlogPostImageDto(
