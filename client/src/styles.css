@@ -918,8 +918,20 @@ p {
     .blog-gallery__item--extra {
         flex: 0 0 88%;
         display: flex;
-        align-items: center;
         scroll-snap-align: start;
+    }
+
+    /* The gallery is as high as its highest photo from the start (the sizes are known, see imageSizes.js), so it
+       doesn't grow when you swipe. Each photo sits in the middle of a frame of that height. */
+    .blog-gallery__open {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 42, 0.06);
+    }
+
+    body.theme-dark .blog-gallery__open {
+        background: rgba(0, 0, 0, 0.3);
     }
 
     .blog-gallery--single .blog-gallery__item {

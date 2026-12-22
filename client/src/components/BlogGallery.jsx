@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import imageSizes from 'virtual:image-sizes';
 import Picture from './Picture.jsx';
 
 // On PC only this many photos are shown in the post; the rest are in the viewer.
@@ -15,7 +16,8 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
   const dialogRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [viewerIndex, setViewerIndex] = useState(null);
-  // Width/height ratio per photo, measured on load. Used to give the PC preview row one shared height.
+  // Width/height ratio per photo, measured on load. Used to give the PC preview row one shared height. Photos on this
+  // site are known before they load (imageSizes.js), so the page doesn't move when they arrive.
   const [aspects, setAspects] = useState({});
 
   // Open the native dialog when a photo is selected. showModal() gives focus trapping and Esc-to-close.
@@ -29,7 +31,8 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
   const count = images.length;
   const Noun = noun[0].toUpperCase() + noun.slice(1);
   const hiddenOnPc = Math.max(count - PC_PREVIEW_COUNT, 0);
-  const aspectOf = (index) => aspects[index] ?? 1;
+  const sizeOf = (index) => imageSizes[images[index].url];
+  const aspectOf = (index) => aspects[index] ?? (sizeOf(index) ? sizeOf(index)[0] / sizeOf(index)[1] : 1);
   const previewRowAspect = images
     .slice(0, PC_PREVIEW_COUNT)
     .reduce((sum, _image, index) => sum + aspectOf(index), 0);
@@ -91,6 +94,8 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
                   src={image.url}
                   alt={image.alt}
                   loading="lazy"
+                  width={sizeOf(index)?.[0]}
+                  height={sizeOf(index)?.[1]}
                   onLoad={(event) => handleImageLoad(index, event)}
                 />
                 {showMoreBadge && (
