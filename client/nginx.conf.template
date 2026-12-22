@@ -31,6 +31,13 @@ server {
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     # The site doesn't use the camera, microphone or location; nobody may ask for them.
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    # Where the browser may load things from. Scripts, styles, fonts and API calls only from this site, so a script
+    # that gets injected somehow can't run or send data elsewhere. Images may also come from other https addresses
+    # (photos and screenshots allow those) and from data: (the large cursor in the accessibility bar).
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    # Browsers that have visited the site once only use HTTPS for it from then on. Browsers ignore it over plain HTTP,
+    # so http://localhost keeps working. One day for now; once that runs without problems, raise it to a year.
+    add_header Strict-Transport-Security "max-age=86400" always;
 
     # The address is in a variable, so Nginx looks it up again when the API container is replaced.
     resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;

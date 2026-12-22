@@ -5,12 +5,12 @@ import Picture from './Picture.jsx';
 const PC_PREVIEW_COUNT = 2;
 
 /**
- * Photos for a blog post.
+ * Photos for a blog post, or screenshots of a project (noun="screenshot").
  * - PC: the first two photos side by side; the second one says "+N more" when there are more.
  * - Phone: a swipeable gallery (CSS scroll-snap) with all photos and dots to jump between them.
  * - Everywhere: clicking a photo opens it full size in a viewer (native <dialog>) to browse all photos.
  */
-export default function BlogGallery({ images, title }) {
+export default function BlogGallery({ images, title, noun = 'photo' }) {
   const trackRef = useRef(null);
   const dialogRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -27,6 +27,7 @@ export default function BlogGallery({ images, title }) {
   if (!images?.length) return null;
 
   const count = images.length;
+  const Noun = noun[0].toUpperCase() + noun.slice(1);
   const hiddenOnPc = Math.max(count - PC_PREVIEW_COUNT, 0);
   const aspectOf = (index) => aspects[index] ?? 1;
   const previewRowAspect = images
@@ -71,7 +72,7 @@ export default function BlogGallery({ images, title }) {
         ref={trackRef}
         onScroll={handleScroll}
         tabIndex={count > 1 ? 0 : undefined}
-        aria-label={`Photos for ${title}`}
+        aria-label={`${Noun}s for ${title}`}
         style={{ '--row-aspect': previewRowAspect }}
       >
         {images.map((image, index) => {
@@ -98,8 +99,8 @@ export default function BlogGallery({ images, title }) {
                   </span>
                 )}
                 <span className="is-visually-hidden">
-                  {' '}(photo {index + 1} of {count}, open full size
-                  {showMoreBadge ? ` to browse all ${count} photos` : ''})
+                  {' '}({noun} {index + 1} of {count}, open full size
+                  {showMoreBadge ? ` to browse all ${count} ${noun}s` : ''})
                 </span>
               </button>
             </li>
@@ -115,7 +116,7 @@ export default function BlogGallery({ images, title }) {
               key={image.url}
               type="button"
               className="blog-gallery__dot"
-              aria-label={`Show photo ${index + 1} of ${count}`}
+              aria-label={`Show ${noun} ${index + 1} of ${count}`}
               aria-current={index === activeIndex ? 'true' : undefined}
               onClick={() => scrollToImage(index)}
             />
@@ -126,7 +127,7 @@ export default function BlogGallery({ images, title }) {
       <dialog
         ref={dialogRef}
         className="photo-viewer"
-        aria-label={`Photo viewer: ${title}`}
+        aria-label={`${Noun} viewer: ${title}`}
         onClose={() => setViewerIndex(null)}
         onKeyDown={handleViewerKeyDown}
         // Clicking the dark backdrop (the dialog element itself) closes the viewer.

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { deleteProject, getProject } from '../api/projects.js';
 import { useAuth } from '../auth/AuthContext.jsx';
+import BlogGallery from '../components/BlogGallery.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
@@ -29,6 +30,7 @@ export default function ProjectPage() {
           <h1>{project.title}</h1>
           <ProjectSummary project={project} />
           <p className="project-card__description">{project.description}</p>
+          <BlogGallery images={project.images} title={project.title} noun="screenshot" />
           <TagList tags={project.tags} />
           {canEdit && (
             <div className="actions">

@@ -16,6 +16,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
     public DbSet<BlogPostImage> BlogPostImages => Set<BlogPostImage>();
+    public DbSet<ProjectImage> ProjectImages => Set<ProjectImage>();
 
     /// <summary>The keys that encrypt the cookies (see Program.cs).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -32,6 +33,12 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             project.Property(p => p.Description).HasMaxLength(2000).IsRequired();
             project.Property(p => p.Category).HasMaxLength(50).IsRequired();
             project.Property(p => p.GitHubUrl).HasMaxLength(300);
+
+            // One project has many screenshots; deleting a project deletes its screenshots.
+            project.HasMany(p => p.Images)
+                .WithOne(i => i.Project)
+                .HasForeignKey(i => i.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Numbered in chronological order. Dates are month precision (day 1) unless known exactly;
             // the frontend shows projects as "month year".
@@ -162,6 +169,13 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 new BlogPostImage { Id = 11, BlogPostId = 12, SortOrder = 1,
                     Url = "/images/blog/the-hague-marathon-2026-strava.jpg",
                     Alt = "Strava screenshot of The Hague Marathon on November 1, 2026: a route map through The Hague and along the coast with personal-record badges, and the stats 42.44 km, average pace 5:05 per km, moving time 3:36:05, 59 m elevation gain, 3,012 calories and average heart rate 159 bpm." });
+        });
+
+        // Image files live in client/public/images/projects/. SortOrder = position in the project's gallery.
+        modelBuilder.Entity<ProjectImage>(image =>
+        {
+            image.Property(i => i.Url).HasMaxLength(300).IsRequired();
+            image.Property(i => i.Alt).HasMaxLength(300).IsRequired();
         });
 
         // The three roles exist as soon as the migrations have run. Fixed Ids and ConcurrencyStamps,

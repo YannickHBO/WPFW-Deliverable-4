@@ -570,6 +570,37 @@ namespace PortfolioApi.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PortfolioApi.Models.ProjectImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Alt")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectImages");
+                });
+
             modelBuilder.Entity("PortfolioApi.Models.User", b =>
                 {
                     b.Property<string>("Id")
@@ -697,7 +728,23 @@ namespace PortfolioApi.Migrations
                     b.Navigation("BlogPost");
                 });
 
+            modelBuilder.Entity("PortfolioApi.Models.ProjectImage", b =>
+                {
+                    b.HasOne("PortfolioApi.Models.Project", "Project")
+                        .WithMany("Images")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("PortfolioApi.Models.BlogPost", b =>
+                {
+                    b.Navigation("Images");
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.Project", b =>
                 {
                     b.Navigation("Images");
                 });

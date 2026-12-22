@@ -10,7 +10,7 @@ namespace PortfolioApi.Tests.Integration;
 
 /// <summary>
 /// The five project routes via HTTP. Reading is public; writing needs Editor or Admin
-/// (401 without sign-in, 403 as Gast). Writes check the effect in the database.
+/// (401 without sign-in, 403 as Gast). Writes check the effect in the database, screenshots included.
 /// </summary>
 public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<PortfolioApiFactory>
 {
@@ -20,7 +20,21 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         description = "Made by a test.",
         category = "Testing",
         date = "2026-11-27",
-        tags = new[] { "xUnit", "C#" }
+        tags = new[] { "xUnit", "C#" },
+        images = new[]
+        {
+            new { url = "/images/projects/first.png", alt = "First screenshot" },
+            new { url = "https://example.com/second.png", alt = "Second screenshot" }
+        }
+    };
+
+    private static object BodyWithImages(params object[] images) => new
+    {
+        title = "Test project",
+        description = "Made by a test.",
+        category = "Testing",
+        date = "2026-11-27",
+        images
     };
 
     private Task<int> ArrangeProjectAsync() => factory.WithDbAsync(async db =>
@@ -28,7 +42,8 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         var project = new Project
         {
             Title = "Existing project", Description = "Arranged by a test.", Category = "Testing",
-            Date = new DateOnly(2020, 1, 1), Tags = ["Old"]
+            Date = new DateOnly(2020, 1, 1), Tags = ["Old"],
+            Images = [new ProjectImage { Url = "/images/projects/old.png", Alt = "Old", SortOrder = 0 }]
         };
         db.Projects.Add(project);
         await db.SaveChangesAsync();
@@ -36,9 +51,12 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
     });
 
     private Task<Project?> FindProjectAsync(int id) =>
-        factory.WithDbAsync(db => db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id));
+        factory.WithDbAsync(db => db.Projects.AsNoTracking().Include(p => p.Images).FirstOrDefaultAsync(p => p.Id == id));
 
     private Task<int> CountProjectsAsync() => factory.WithDbAsync(db => db.Projects.CountAsync());
+
+    private static string[] UrlsInOrder(Project project) =>
+        project.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).ToArray();
 
     private static HttpRequestMessage WriteRequest(string method, int id) => method switch
     {
@@ -77,6 +95,38 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var project = await response.ReadAsync<ProjectDto>();
         Assert.Equal("Movie Database", project.Title);
+    }
+
+    [Fact]
+    public async Task GetById_ProjectWithScreenshots_Returns200WithThemInGalleryOrder()
+    {
+        // Arrange: stored in reverse, so the order can only come from SortOrder.
+        var id = await factory.WithDbAsync(async db =>
+        {
+            var project = new Project
+            {
+                Title = "With screenshots", Description = "Arranged by a test.", Category = "Testing",
+                Date = new DateOnly(2020, 1, 1),
+                Images =
+                [
+                    new ProjectImage { Url = "/images/projects/b.png", Alt = "B", SortOrder = 1 },
+                    new ProjectImage { Url = "/images/projects/a.png", Alt = "A", SortOrder = 0 }
+                ]
+            };
+            db.Projects.Add(project);
+            await db.SaveChangesAsync();
+            return project.Id;
+        });
+        var client = factory.CreateBrowserClient();
+
+        // Act
+        var response = await client.GetAsync($"/api/projects/{id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var project = await response.ReadAsync<ProjectDto>();
+        Assert.Equal(["/images/projects/a.png", "/images/projects/b.png"], project.Images.Select(i => i.Url));
+        Assert.Equal("A", project.Images[0].Alt);
     }
 
     [Fact]
@@ -154,6 +204,8 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         var stored = await FindProjectAsync(created.Id);
         Assert.Equal($"Created by {role}", stored!.Title);
         Assert.Equal(["xUnit", "C#"], stored.Tags);
+        Assert.Equal(["/images/projects/first.png", "https://example.com/second.png"], UrlsInOrder(stored));
+        Assert.Equal(2, created.Images.Count);
     }
 
     [Fact]
@@ -175,6 +227,83 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         Assert.Equal(countBefore, await CountProjectsAsync());
     }
 
+    [Theory]
+    [InlineData("images/projects/no-slash.png")] // Not on this site and not https.
+    [InlineData("http://example.com/plain-http.png")]
+    [InlineData("//example.com/other-site.png")] // The browser reads this as another site.
+    [InlineData("/\\example.com/other-site.png")] // Also another site: browsers treat \ as /.
+    [InlineData("javascript:alert(1)")]
+    [InlineData("/images/projects/with space.png")]
+    public async Task Create_AsEditorWithInvalidScreenshotAddress_Returns400AndStoresNothing(string url)
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var countBefore = await CountProjectsAsync();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", BodyWithImages(new { url, alt = "Screenshot" }));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Images[0].Url", await response.Content.ReadAsStringAsync());
+        Assert.Equal(countBefore, await CountProjectsAsync());
+    }
+
+    [Fact]
+    public async Task Create_AsEditorWithoutScreenshotDescription_Returns400AndStoresNothing()
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var countBefore = await CountProjectsAsync();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects",
+            BodyWithImages(new { url = "/images/projects/a.png", alt = "" }));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Images[0].Alt", await response.Content.ReadAsStringAsync());
+        Assert.Equal(countBefore, await CountProjectsAsync());
+    }
+
+    [Fact]
+    public async Task Create_AsEditorWithTheSameScreenshotTwice_Returns400AndStoresNothing()
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var countBefore = await CountProjectsAsync();
+        var body = BodyWithImages(
+            new { url = "/images/projects/same.png", alt = "Same" },
+            new { url = "/images/projects/same.png", alt = "Same again" });
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Images[1].Url", await response.Content.ReadAsStringAsync());
+        Assert.Equal(countBefore, await CountProjectsAsync());
+    }
+
+    [Fact]
+    public async Task Create_AsEditorWithMoreThanTenScreenshots_Returns400AndStoresNothing()
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var countBefore = await CountProjectsAsync();
+        var images = Enumerable.Range(1, 11)
+            .Select(n => (object)new { url = $"/images/projects/{n}.png", alt = $"Screenshot {n}" })
+            .ToArray();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", BodyWithImages(images));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Images", await response.Content.ReadAsStringAsync());
+        Assert.Equal(countBefore, await CountProjectsAsync());
+    }
+
     // ---------- PUT ----------
 
     [Theory]
@@ -192,7 +321,10 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal($"Changed by {role}", (await response.ReadAsync<ProjectDto>()).Title);
-        Assert.Equal($"Changed by {role}", (await FindProjectAsync(id))!.Title);
+        var stored = await FindProjectAsync(id);
+        Assert.Equal($"Changed by {role}", stored!.Title);
+        // The old screenshot is replaced by the two in the request.
+        Assert.Equal(["/images/projects/first.png", "https://example.com/second.png"], UrlsInOrder(stored));
     }
 
     [Fact]
@@ -225,5 +357,6 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Null(await FindProjectAsync(id));
+        Assert.False(await factory.WithDbAsync(db => db.ProjectImages.AnyAsync(i => i.ProjectId == id)));
     }
 }

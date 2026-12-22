@@ -1,8 +1,13 @@
 import { Link } from 'react-router-dom';
 import useFormSubmit from '../hooks/useFormSubmit.js';
 import FormField from './FormField.jsx';
+import PhotoFields from './PhotoFields.jsx';
+import { findImageErrors, readImages } from '../imageFields.js';
 
-/** The form's text as the API expects it. An empty GitHub link is null: an empty text is not a valid address. */
+/**
+ * The form's text as the API expects it, with the screenshots (see imageFields.js). An empty GitHub link is null: an
+ * empty text is not a valid address.
+ */
 function readForm(form) {
   const text = (name) => form.elements[name].value.trim();
   return {
@@ -12,14 +17,15 @@ function readForm(form) {
     date: text('date'),
     inProgress: form.elements.inProgress.checked,
     gitHubUrl: text('gitHubUrl') || null,
-    tags: text('tags').split(',').map((tag) => tag.trim()).filter(Boolean)
+    tags: text('tags').split(',').map((tag) => tag.trim()).filter(Boolean),
+    images: readImages(form)
   };
 }
 
 /** The same rules as the API, so most mistakes show up without a request. The API checks them again. */
 function findErrors(project) {
-  const { title, category, description, date, gitHubUrl, tags } = project;
-  const errors = {};
+  const { title, category, description, date, gitHubUrl, tags, images } = project;
+  const errors = findImageErrors(images, 'screenshot', 'project');
   if (!title) errors.title = 'Enter a title.';
   if (!category) errors.category = 'Enter a category.';
   if (!description) errors.description = 'Enter a description.';
@@ -40,7 +46,7 @@ function findErrors(project) {
  * @param cancelTo where the Cancel link goes
  */
 export default function ProjectForm({ project, onSave, cancelTo }) {
-  const { errors, message, busy, submit } = useFormSubmit();
+  const { errors, message, busy, submit, clearErrors } = useFormSubmit();
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -66,6 +72,8 @@ export default function ProjectForm({ project, onSave, cancelTo }) {
         defaultValue={project?.gitHubUrl ?? ''} error={errors.gitHubUrl} />
       <FormField label="Tags (optional)" name="tags" hint="At most 3, separated by commas. For example: React, C#"
         defaultValue={project?.tags.join(', ')} error={errors.tags} />
+      <PhotoFields images={project?.images} errors={errors} onRemove={clearErrors}
+        noun="screenshot" example="/images/projects/screenshot.png" />
 
       <p className="form-message is-error" role="alert">{message}</p>
       <div className="actions">

@@ -80,6 +80,10 @@ export default function WhoamiPage() {
             <p>{text}</p>
           </article>
         ))}
+        <p>
+          Before and during my studies I worked for several years in a supermarket and in a restaurant kitchen, where I
+          first learned to keep calm under pressure and work as part of a team.
+        </p>
         <p>I speak Dutch and English, both at C2 level.</p>
       </section>
 

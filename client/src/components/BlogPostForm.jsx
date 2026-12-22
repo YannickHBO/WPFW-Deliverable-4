@@ -2,38 +2,25 @@ import { Link } from 'react-router-dom';
 import useFormSubmit from '../hooks/useFormSubmit.js';
 import FormField from './FormField.jsx';
 import PhotoFields from './PhotoFields.jsx';
+import { findImageErrors, readImages } from '../imageFields.js';
 
-/**
- * The form's text as the API expects it. The photos are always sent along: the API replaces all photos of a post by
- * the ones it receives, so leaving them out would remove them.
- */
+/** The form's text as the API expects it, with the photos (see imageFields.js). */
 function readForm(form) {
   const text = (name) => form.elements[name].value.trim();
-  const images = [];
-  while (form.elements[`images[${images.length}].url`]) {
-    const name = `images[${images.length}]`;
-    images.push({ url: text(`${name}.url`), alt: text(`${name}.alt`) });
-  }
-  return { title: text('title'), content: text('content'), publishedDate: text('publishedDate'), images };
+  return {
+    title: text('title'),
+    content: text('content'),
+    publishedDate: text('publishedDate'),
+    images: readImages(form)
+  };
 }
 
 /** The same rules as the API, plus a check on the photo addresses. The API checks its own rules again. */
 function findErrors({ title, content, publishedDate, images }) {
-  const errors = {};
+  const errors = findImageErrors(images, 'photo', 'post');
   if (!title) errors.title = 'Enter a title.';
   if (!content) errors.content = 'Enter a text.';
   if (!publishedDate) errors.publishedDate = 'Choose a date and time.';
-  images.forEach(({ url, alt }, index) => {
-    const name = `images[${index}]`;
-    if (!url) {
-      errors[`${name}.url`] = 'Enter an address, or remove this photo.';
-    } else if (!/^(\/|https:\/\/)[^\s/]\S*$/.test(url)) {
-      errors[`${name}.url`] = 'Enter an address without spaces that starts with / or https://.';
-    } else if (images.findIndex((image) => image.url === url) < index) {
-      errors[`${name}.url`] = 'This photo is already in the post.';
-    }
-    if (!alt) errors[`${name}.alt`] = 'Describe what is in the photo.';
-  });
   return errors;
 }
 
