@@ -1,0 +1,49 @@
+# Dependabot opens a pull request when a package or action has a new version. The tests in ci-cd.yml run on every
+# pull request, and nothing goes online until I merge it.
+#
+# cooldown: a new version is only proposed once it is a week old. Poisoned releases (such as the Shai-Hulud worm on
+# npm) are usually found and removed within days, so waiting keeps them out. Security fixes don't wait: Dependabot
+# security updates ignore the cooldown.
+#
+# Minor and patch updates come together in one pull request per ecosystem; a major version gets its own.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /client
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: nuget
+    directories: [/PortfolioApi, /PortfolioApi.Tests]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    groups:
+      nuget-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The actions in ci-cd.yml are pinned to a commit SHA; Dependabot updates the SHA and the version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
