@@ -11,6 +11,7 @@ public class ProjectService(PortfolioDbContext db) : IProjectService
     {
         var projects = await db.Projects
             .AsNoTracking()
+            .Include(p => p.Images)
             // Projects I'm still working on first, then the rest from newest to oldest.
             .OrderByDescending(p => p.InProgress)
             .ThenByDescending(p => p.Date)
@@ -21,7 +22,10 @@ public class ProjectService(PortfolioDbContext db) : IProjectService
 
     public async Task<ProjectDto?> GetByIdAsync(int id)
     {
-        var project = await db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        var project = await db.Projects
+            .AsNoTracking()
+            .Include(p => p.Images)
+            .FirstOrDefaultAsync(p => p.Id == id);
         return project?.ToDto();
     }
 
@@ -35,7 +39,10 @@ public class ProjectService(PortfolioDbContext db) : IProjectService
 
     public async Task<ProjectDto?> UpdateAsync(int id, UpdateProjectDto dto)
     {
-        var project = await db.Projects.FindAsync(id);
+        // Load the existing images too: PUT replaces them with the ones in the request.
+        var project = await db.Projects
+            .Include(p => p.Images)
+            .FirstOrDefaultAsync(p => p.Id == id);
         if (project is null) return null;
 
         dto.ApplyTo(project);

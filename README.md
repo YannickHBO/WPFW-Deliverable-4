@@ -242,7 +242,7 @@ dotnet test
 ```
 
 ```
-Passed!  - Failed:     0, Passed:    52, Skipped:     0, Total:    52, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    62, Skipped:     0, Total:    62, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
 ```
 
 De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig.
@@ -256,10 +256,10 @@ npm run build
 
 ```
 vite v8.3.6 building client environment for production...
-✓ 78 modules transformed.
-dist/index.html                    0.65 kB │ gzip:  0.39 kB
+✓ 79 modules transformed.
+dist/index.html                    0.65 kB │ gzip:  0.40 kB
 dist/assets/index-BS-jMLhY.css    32.70 kB │ gzip:  7.68 kB
-dist/assets/index-BEey3W1d.js    231.10 kB │ gzip: 74.69 kB
+dist/assets/index-CnPUzFhG.js    231.78 kB │ gzip: 74.93 kB
 ✓ built in 146ms
 ```
 

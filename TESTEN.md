@@ -6,7 +6,7 @@ Testproject: [`PortfolioApi.Tests`](PortfolioApi.Tests), in de solution `Portfol
 dotnet test
 ```
 
-Uitkomst: 52 tests, alle geslaagd.
+Uitkomst: 62 tests, alle geslaagd.
 
 ## Aanpak
 
@@ -27,7 +27,7 @@ Admin, `Write_…` voor POST, PUT en DELETE.
 
 ## Routes en tests
 
-Projecten: `ProjectsRoutesTests`, blogposts: `BlogPostsRoutesTests`. Beide klassen hebben dezelfde tests.
+Projecten: `ProjectsRoutesTests`, blogposts: `BlogPostsRoutesTests`. Beide klassen hebben deze tests.
 
 | Route | Toegang | Verwacht | Test |
 |---|---|---|---|
@@ -41,6 +41,18 @@ Projecten: `ProjectsRoutesTests`, blogposts: `BlogPostsRoutesTests`. Beide klass
 | `DELETE /api/{…}/{id}` | Editor, Admin | 204, verwijderd | `Delete_AsEditorOrAdmin_Returns204AndRemoves…` |
 | `POST`, `PUT`, `DELETE` | Zonder aanmelding | 401, niets veranderd | `Write_Anonymous_Returns401AndChangesNothing` |
 | `POST`, `PUT`, `DELETE` | Gast | 403, niets veranderd | `Write_AsGuest_Returns403AndChangesNothing` |
+
+Screenshots bij projecten (uitbreiding): ook in `ProjectsRoutesTests`. De tests voor `POST` en `PUT` hierboven
+controleren daarnaast de screenshots: opgeslagen in de volgorde van het verzoek, en bij `PUT` vervangen ze de oude.
+Bij `DELETE` verdwijnen de screenshots van het project ook.
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `GET /api/projects/{id}` | 200, screenshots in volgorde | `GetById_ProjectWithScreenshots_Returns200WithThemInGalleryOrder` |
+| `POST /api/projects` | 400 bij een adres dat niet met `/` of `https://` begint, of met `//` of `/\` (een andere site), niets opgeslagen | `Create_AsEditorWithInvalidScreenshotAddress_Returns400AndStoresNothing` |
+| | 400 zonder beschrijving, niets opgeslagen | `Create_AsEditorWithoutScreenshotDescription_Returns400AndStoresNothing` |
+| | 400 bij hetzelfde screenshot twee keer, niets opgeslagen | `Create_AsEditorWithTheSameScreenshotTwice_Returns400AndStoresNothing` |
+| | 400 bij meer dan 10, niets opgeslagen | `Create_AsEditorWithMoreThanTenScreenshots_Returns400AndStoresNothing` |
 
 Registratie en login: `AuthRoutesTests`.
 

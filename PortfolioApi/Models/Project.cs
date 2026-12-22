@@ -15,4 +15,7 @@ public class Project
 
     /// <summary>Skills or programming languages used (max 3). Stored by EF Core as a JSON array column.</summary>
     public List<string> Tags { get; set; } = [];
+
+    /// <summary>Optional screenshots shown with the project (one-to-many).</summary>
+    public List<ProjectImage> Images { get; set; } = [];
 }
