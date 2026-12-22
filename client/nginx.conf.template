@@ -36,8 +36,10 @@ server {
     # (photos and screenshots allow those) and from data: (the large cursor in the accessibility bar).
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
     # Browsers that have visited the site once only use HTTPS for it from then on. Browsers ignore it over plain HTTP,
-    # so http://localhost keeps working. One day for now; once that runs without problems, raise it to a year.
-    add_header Strict-Transport-Security "max-age=86400" always;
+    # so http://localhost keeps working. 30 days, the minimum securityheaders.com accepts; once that runs without
+    # problems, raise it to a year. The certificate must stay valid: browsers then won't let visitors click past a
+    # certificate error.
+    add_header Strict-Transport-Security "max-age=2592000" always;
 
     # The address is in a variable, so Nginx looks it up again when the API container is replaced.
     resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
