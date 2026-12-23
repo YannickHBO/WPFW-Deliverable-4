@@ -1,30 +1,24 @@
 namespace PortfolioApi.Quiz;
 
 /// <summary>
-/// The rules of the US states quiz. The server hands out the order of the states and measures the time itself, so
-/// a result can't simply be made up in the browser. It stays a game on a portfolio: a determined cheater can still
-/// write a script that clicks for them, but not faster than <see cref="MinTime"/>.
+/// The rules of the US states quiz. The game itself runs in the browser, which also measures the time and counts the
+/// correct states. The API only stores the results that get a name, and checks that they are possible. A made-up
+/// result can still be sent; an Editor or Admin can remove it from the leaderboard.
 /// </summary>
 public static class QuizRules
 {
-    /// <summary>The name of the rate limiter for starting games (a keyed service, see Program.cs).</summary>
+    /// <summary>The name of the rate limiter for new results (a keyed service, see Program.cs).</summary>
     public const string LimiterKey = "quiz";
 
-    /// <summary>New games per hour, for all visitors together. Far above what real players need.</summary>
-    public const int GamesPerHour = 300;
+    /// <summary>New results per hour, for all visitors together. Far above what real players need.</summary>
+    public const int ScoresPerHour = 60;
+
+    /// <summary>The number of states in the game.</summary>
+    public const int StateCount = 50;
 
     /// <summary>The number of results on the leaderboard.</summary>
     public const int LeaderboardSize = 10;
 
-    /// <summary>Faster than this is not a person clicking 50 states: the result is kept off the leaderboard.</summary>
-    public static readonly TimeSpan MinTime = TimeSpan.FromSeconds(15);
-
-    /// <summary>A game that isn't finished within this time can't be finished anymore.</summary>
-    public static readonly TimeSpan MaxDuration = TimeSpan.FromHours(1);
-
-    /// <summary>How long after finishing the player can still put a name on the leaderboard.</summary>
-    public static readonly TimeSpan NameWindow = TimeSpan.FromMinutes(15);
-
-    /// <summary>Games without a name on the leaderboard are deleted after this time.</summary>
-    public static readonly TimeSpan KeepUnnamed = TimeSpan.FromDays(1);
+    /// <summary>The longest time that is accepted: a day, in milliseconds.</summary>
+    public const int MaxTimeMs = 24 * 60 * 60 * 1000;
 }

@@ -19,20 +19,19 @@ namespace PortfolioApi.Migrations
                 nullable: true);
 
             migrationBuilder.CreateTable(
-                name: "QuizGames",
+                name: "QuizScores",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    StateOrder = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    StartedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    FinishedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    Correct = table.Column<int>(type: "int", nullable: true),
-                    TimeMs = table.Column<int>(type: "int", nullable: true),
-                    Nickname = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true)
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Nickname = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    Correct = table.Column<int>(type: "int", nullable: false),
+                    TimeMs = table.Column<int>(type: "int", nullable: false),
+                    PlayedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_QuizGames", x => x.Id);
+                    table.PrimaryKey("PK_QuizScores", x => x.Id);
                 });
 
             migrationBuilder.UpdateData(
@@ -87,19 +86,14 @@ namespace PortfolioApi.Migrations
             migrationBuilder.InsertData(
                 table: "Projects",
                 columns: new[] { "Id", "Category", "Date", "Description", "GitHubUrl", "InProgress", "Tags", "Title", "TryItUrl" },
-                values: new object[] { 8, "Web development", new DateOnly(2026, 12, 23), "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state and the clock runs from Start to the last state, with a public top 10. The server picks the order of the states and measures the time itself, so a made-up result can't end up on the leaderboard. It can also be played with the keyboard.", "https://github.com/YannickHBO/WPFW-Deliverable-4", false, "[\"React\",\"SVG\",\"ASP.NET Core\"]", "US States Quiz", "/play/us-states" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuizGames_StartedAt",
-                table: "QuizGames",
-                column: "StartedAt");
+                values: new object[] { 8, "Web development", new DateOnly(2026, 12, 23), "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state, the clock runs from Start to the last state, and a top 10 result can go on the public leaderboard. It can also be played with the keyboard.", "https://github.com/YannickHBO/WPFW-Deliverable-4", false, "[\"React\",\"SVG\",\"ASP.NET Core\"]", "US States Quiz", "/play/us-states" });
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "QuizGames");
+                name: "QuizScores");
 
             migrationBuilder.DeleteData(
                 table: "Projects",

@@ -11,8 +11,8 @@ export default function NicknameForm({ onSave }) {
     const nickname = event.currentTarget.elements.nickname.value.trim();
     const error = findNicknameError(nickname);
     submit(event.currentTarget, error ? { nickname: error } : {}, () => onSave(nickname), (problem) =>
-      problem.status === 409
-        ? { fields: {}, text: 'This result can no longer get a name: names can be added up to 15 minutes after the game.' }
+      problem.status === 429
+        ? { fields: {}, text: 'Many results were sent in the last hour. Try again later.' }
         : {}
     );
   }

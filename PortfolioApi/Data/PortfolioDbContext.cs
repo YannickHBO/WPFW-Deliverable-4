@@ -17,7 +17,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
     public DbSet<BlogPostImage> BlogPostImages => Set<BlogPostImage>();
     public DbSet<ProjectImage> ProjectImages => Set<ProjectImage>();
-    public DbSet<QuizGame> QuizGames => Set<QuizGame>();
+    public DbSet<QuizScore> QuizScores => Set<QuizScore>();
 
     /// <summary>The keys that encrypt the cookies (see Program.cs).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -70,7 +70,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                     Description = "A Guild Wars 2 addon (Nexus) that lets players move, scale and hide parts of the game's HUD, adds a compact squad panel, custom boon icons and warnings. It works purely on the rendered picture via DirectX 11 draw-call hooks and Windows OCR, and never reads or writes game memory, so it stays within ArenaNet's rules.",
                     Tags = ["C++", "DirectX 11", "ImGui"] },
                 new Project { Id = 8, Title = "US States Quiz", Category = "Web development", Date = new DateOnly(2026, 12, 23),
-                    Description = "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state and the clock runs from Start to the last state, with a public top 10. The server picks the order of the states and measures the time itself, so a made-up result can't end up on the leaderboard. It can also be played with the keyboard.",
+                    Description = "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state, the clock runs from Start to the last state, and a top 10 result can go on the public leaderboard. It can also be played with the keyboard.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     TryItUrl = "/play/us-states",
                     Tags = ["React", "SVG", "ASP.NET Core"] });
@@ -185,13 +185,8 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             image.Property(i => i.Alt).HasMaxLength(300).IsRequired();
         });
 
-        // The US states quiz (see Quiz/QuizRules.cs). Index on StartedAt for the cleanup of unnamed games.
-        modelBuilder.Entity<QuizGame>(game =>
-        {
-            game.Property(g => g.StateOrder).HasMaxLength(200).IsRequired();
-            game.Property(g => g.Nickname).HasMaxLength(20);
-            game.HasIndex(g => g.StartedAt);
-        });
+        // The leaderboard of the US states quiz (see Quiz/QuizRules.cs).
+        modelBuilder.Entity<QuizScore>(score => score.Property(s => s.Nickname).HasMaxLength(20).IsRequired());
 
         // The three roles exist as soon as the migrations have run. Fixed Ids and ConcurrencyStamps,
         // so EF Core doesn't see a "changed" role (and generate a new migration) on every build.

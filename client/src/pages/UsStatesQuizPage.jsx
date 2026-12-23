@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { finishGame, getLeaderboard, nameGame, removeFromLeaderboard, startGame } from '../api/quiz.js';
+import { getLeaderboard, removeFromLeaderboard, submitScore } from '../api/quiz.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
@@ -8,8 +8,28 @@ import Leaderboard from '../quiz/Leaderboard.jsx';
 import NicknameForm from '../quiz/NicknameForm.jsx';
 import UsMap from '../quiz/UsMap.jsx';
 import { formatClock, formatTime, isArrowKey, neighbour, stateByCode } from '../quiz/quizHelpers.js';
+import { playCorrect, playWrong, unlockSound } from '../quiz/sounds.js';
+import { states } from '../quiz/usStatesMap.js';
 
-/** The clock while playing. Only for the player: the server measures the time that counts. */
+/** All 50 state codes in a new random order (Fisher-Yates). */
+function shuffledStates() {
+  const codes = states.map((state) => state.code);
+  for (let i = codes.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [codes[i], codes[j]] = [codes[j], codes[i]];
+  }
+  return codes;
+}
+
+/** Good enough for the top 10: better than number 10, or there are fewer than 10. Without a list, let them try. */
+function qualifies(result, board) {
+  if (result.correct === 0) return false;
+  if (!board || board.length < 10) return true;
+  const last = board[board.length - 1];
+  return result.correct > last.correct || (result.correct === last.correct && result.timeMs < last.timeMs);
+}
+
+/** The running clock, in whole seconds. */
 function Clock({ startedAt }) {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
@@ -30,32 +50,32 @@ function feedbackText(pick, next) {
 
 /**
  * /play/us-states: a state is named above the map and the player clicks it. One try per state; the clock runs from
- * Start to the last state. The browser says right away whether a click is correct; the server picks the order of
- * the states, measures the time and counts again at the end, so a made-up result can't reach the leaderboard.
+ * Start to the last state. The whole game runs in the browser; only a result with a name goes to the API. A made-up
+ * result could be sent that way too: an Editor or Admin removes it from the leaderboard.
  */
 export default function UsStatesQuizPage() {
   useDocumentTitle('US States Quiz');
   const { canEdit } = useAuth();
   const leaderboard = useApiData(getLeaderboard);
 
-  const [phase, setPhase] = useState('idle'); // idle | starting | playing | finishing | finished
-  const [game, setGame] = useState(null); // { id, states }
+  const [phase, setPhase] = useState('idle'); // idle | playing | finished
+  const [order, setOrder] = useState([]); // the 50 state codes in the order they are asked
   const [answers, setAnswers] = useState([]); // the clicked state per asked state, in order
   const [lastPick, setLastPick] = useState(null); // { code, target, correct }
   const [startedAt, setStartedAt] = useState(0);
   const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
   const [namedId, setNamedId] = useState(null);
   const [cursor, setCursor] = useState(null);
   const [showClock, setShowClock] = useState(true);
+  const [soundOn, setSoundOn] = useState(true);
 
   const mapRef = useRef(null);
   const resultRef = useRef(null);
 
-  const target = phase === 'playing' ? game.states[answers.length] : null;
+  const target = phase === 'playing' ? order[answers.length] : null;
   const resolved = useMemo(
-    () => Object.fromEntries(answers.map((code, i) => [game.states[i], code === game.states[i] ? 'correct' : 'missed'])),
-    [answers, game]
+    () => Object.fromEntries(answers.map((code, i) => [order[i], code === order[i] ? 'correct' : 'missed'])),
+    [answers, order]
   );
   const correctSoFar = Object.values(resolved).filter((value) => value === 'correct').length;
 
@@ -65,43 +85,31 @@ export default function UsStatesQuizPage() {
     if (phase === 'finished') resultRef.current?.focus();
   }, [phase]);
 
-  async function start() {
-    setPhase('starting');
-    setError('');
-    try {
-      const newGame = await startGame();
-      setGame(newGame);
-      setAnswers([]);
-      setLastPick(null);
-      setResult(null);
-      setNamedId(null);
-      setStartedAt(performance.now());
-      setPhase('playing');
-    } catch (problem) {
-      setError(problem.status === 429
-        ? 'A lot of games were started in the last hour. Try again later.'
-        : 'The game could not be started. The server may still be starting up: wait a moment and try again.');
-      setPhase(result ? 'finished' : 'idle');
-    }
-  }
-
-  async function finish(allAnswers) {
-    setPhase('finishing');
-    try {
-      setResult(await finishGame(game.id, allAnswers));
-    } catch {
-      setError('Your answers could not be checked, so this game has no result. Try another game.');
-    }
-    setPhase('finished');
+  /** Start, Restart during a game and Play again: a new order, an empty map and the clock from zero. */
+  function start() {
+    unlockSound(); // Inside the click: browsers only allow sound after one.
+    setOrder(shuffledStates());
+    setAnswers([]);
+    setLastPick(null);
+    setResult(null);
+    setNamedId(null);
+    setStartedAt(performance.now());
+    setPhase('playing');
   }
 
   function pick(code) {
     // A state that has already been asked is never the answer anymore: a click on it doesn't count.
     if (phase !== 'playing' || resolved[code]) return;
     const next = [...answers, code];
+    const correct = code === target;
     setAnswers(next);
-    setLastPick({ code, target, correct: code === target });
-    if (next.length === game.states.length) finish(next);
+    setLastPick({ code, target, correct });
+    if (soundOn) (correct ? playCorrect : playWrong)();
+    if (next.length === order.length) {
+      const correctCount = next.filter((answer, i) => answer === order[i]).length;
+      setResult({ correct: correctCount, total: order.length, timeMs: Math.round(performance.now() - startedAt) });
+      setPhase('finished');
+    }
   }
 
   function handleMapKey(event) {
@@ -115,8 +123,8 @@ export default function UsStatesQuizPage() {
   }
 
   async function saveName(nickname) {
-    await nameGame(game.id, nickname);
-    setNamedId(game.id);
+    const entry = await submitScore({ nickname, correct: result.correct, timeMs: result.timeMs });
+    setNamedId(entry.id);
     leaderboard.reload();
   }
 
@@ -142,32 +150,31 @@ export default function UsStatesQuizPage() {
 
         <section className="quiz__game" aria-label="Game">
           <div className="quiz__bar">
-            {isPlaying ? (
+            <p className="quiz__prompt">
+              {isPlaying ? <>Find <strong>{stateByCode[target].name}</strong></> : 'All 50 states, one at a time.'}
+            </p>
+            <button type="button" className={isPlaying ? 'button button--secondary' : 'button'} onClick={start}>
+              {{ playing: 'Restart', finished: 'Play again' }[phase] ?? 'Start'}
+            </button>
+          </div>
+          <div className="quiz__controls">
+            {isPlaying && (
               <>
-                <p className="quiz__prompt">
-                  Find <strong>{stateByCode[target].name}</strong>
-                </p>
-                <p className="quiz__stats">
-                  <span>State {answers.length + 1} of {game.states.length}</span>
-                  <span>{correctSoFar} correct</span>
-                  {showClock && <span className="quiz__clock"><Clock startedAt={startedAt} /></span>}
-                  <button type="button" className="quiz__clock-toggle" onClick={() => setShowClock(!showClock)}>
-                    {showClock ? 'Hide clock' : 'Show clock'}
-                  </button>
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="quiz__prompt">
-                  {phase === 'finishing' ? 'Checking your answers...' : 'All 50 states, one at a time.'}
-                </p>
-                {phase !== 'finishing' && (
-                  <button type="button" className="button" onClick={start} disabled={phase === 'starting'}>
-                    {phase === 'starting' ? 'Starting...' : phase === 'finished' ? 'Play again' : 'Start'}
-                  </button>
-                )}
+                <span>State {answers.length + 1} of {order.length}</span>
+                <span>{correctSoFar} correct</span>
+                {showClock && <span className="quiz__clock"><Clock key={startedAt} startedAt={startedAt} /></span>}
               </>
             )}
+            <span className="quiz__toggles">
+              {isPlaying && (
+                <button type="button" className="quiz__toggle" onClick={() => setShowClock(!showClock)}>
+                  {showClock ? 'Hide clock' : 'Show clock'}
+                </button>
+              )}
+              <button type="button" className="quiz__toggle" onClick={() => setSoundOn(!soundOn)}>
+                {soundOn ? 'Mute sounds' : 'Turn sounds on'}
+              </button>
+            </span>
           </div>
 
           <p id="quiz-keys" className="is-visually-hidden">
@@ -188,7 +195,6 @@ export default function UsStatesQuizPage() {
           <p className="quiz__feedback" role="status">
             {isPlaying ? feedbackText(lastPick, target) : ''}
           </p>
-          <p className="form-message is-error" role="alert">{error}</p>
 
           {phase === 'finished' && result && (
             <div className="quiz-result">
@@ -200,17 +206,13 @@ export default function UsStatesQuizPage() {
               {result.correct < result.total && <p>Time: {formatTime(result.timeMs)}</p>}
               {namedId ? (
                 <p>Your name is on the leaderboard.</p>
-              ) : result.qualifies ? (
+              ) : qualifies(result, leaderboard.data) ? (
                 <>
                   <p>That is a top 10 result!</p>
                   <NicknameForm onSave={saveName} />
                 </>
               ) : (
-                <p>
-                  {result.timeMs < 15000
-                    ? 'That was faster than a person can click, so this result stays off the leaderboard.'
-                    : 'Not enough for the top 10 this time.'}
-                </p>
+                <p>Not enough for the top 10 this time.</p>
               )}
             </div>
           )}

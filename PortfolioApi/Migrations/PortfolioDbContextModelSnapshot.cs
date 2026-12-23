@@ -577,7 +577,7 @@ namespace PortfolioApi.Migrations
                             Id = 8,
                             Category = "Web development",
                             Date = new DateOnly(2026, 12, 23),
-                            Description = "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state and the clock runs from Start to the last state, with a public top 10. The server picks the order of the states and measures the time itself, so a made-up result can't end up on the leaderboard. It can also be played with the keyboard.",
+                            Description = "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state, the clock runs from Start to the last state, and a top 10 result can go on the public leaderboard. It can also be played with the keyboard.",
                             GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                             InProgress = false,
                             Tags = "[\"React\",\"SVG\",\"ASP.NET Core\"]",
@@ -617,38 +617,31 @@ namespace PortfolioApi.Migrations
                     b.ToTable("ProjectImages");
                 });
 
-            modelBuilder.Entity("PortfolioApi.Models.QuizGame", b =>
+            modelBuilder.Entity("PortfolioApi.Models.QuizScore", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int?>("Correct")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("FinishedAt")
-                        .HasColumnType("datetime2");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Correct")
+                        .HasColumnType("int");
 
                     b.Property<string>("Nickname")
+                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<DateTime>("StartedAt")
+                    b.Property<DateTime>("PlayedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("StateOrder")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<int?>("TimeMs")
+                    b.Property<int>("TimeMs")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StartedAt");
-
-                    b.ToTable("QuizGames");
+                    b.ToTable("QuizScores");
                 });
 
             modelBuilder.Entity("PortfolioApi.Models.User", b =>

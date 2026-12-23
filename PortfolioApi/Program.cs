@@ -125,11 +125,10 @@ builder.Services.AddSingleton<RateLimiter>(_ => new FixedWindowRateLimiter(new F
 }));
 builder.Services.AddScoped<IContactService, ContactService>();
 
-// The US states quiz. Its own limit on new games, separate from the contact form's: a keyed service.
-builder.Services.AddSingleton(TimeProvider.System);
+// The leaderboard of the US states quiz. Its own limit on new results, separate from the contact form's: a keyed service.
 builder.Services.AddKeyedSingleton<RateLimiter>(QuizRules.LimiterKey, (_, _) => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
 {
-    PermitLimit = QuizRules.GamesPerHour, // games per hour, for all visitors together
+    PermitLimit = QuizRules.ScoresPerHour, // results per hour, for all visitors together
     Window = TimeSpan.FromHours(1)
 }));
 builder.Services.AddScoped<IQuizService, QuizService>();

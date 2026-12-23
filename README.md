@@ -229,8 +229,7 @@ gebruikers daardoor aangemeld.
 | `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | Admin |
 | `GET /api/github/activity` | Iedereen |
 | `POST /api/contact` | Iedereen, samen maximaal 10 berichten per uur |
-| `POST /api/quiz/us-states/games` | Iedereen, samen maximaal 300 nieuwe spellen per uur |
-| `POST /api/quiz/us-states/games/{id}/finish`, `/name` | Iedereen |
+| `POST /api/quiz/us-states/scores` | Iedereen, samen maximaal 60 uitslagen per uur |
 | `GET /api/quiz/us-states/leaderboard` | Iedereen |
 | `DELETE /api/quiz/us-states/leaderboard/{id}` | Editor, Admin |
 
@@ -241,10 +240,10 @@ De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md
 ## US States Quiz
 
 Op `/play/us-states` wordt een staat genoemd en klik je die aan op de kaart, ook te spelen met het toetsenbord.
-De browser laat meteen zien of een klik goed is. De API bepaalt de volgorde van de staten, meet zelf de tijd en
-telt aan het eind opnieuw na, zodat een verzonnen uitslag niet op het scorebord komt. Een uitslag onder de 15
-seconden telt niet mee. Een naam op het scorebord kan tot 15 minuten na het spel, zonder account. Spellen zonder
-naam verdwijnen na een dag. De kaart komt van Wikimedia Commons en is publiek domein (CC0).
+Het spel draait helemaal in de browser: die kiest de volgorde van de staten, meet de tijd en telt de goede
+antwoorden. Alleen een uitslag met een naam gaat naar de API, zonder account. De API controleert dat de uitslag kan
+(1 tot 50 goed) en dat de naam veilig is, maar niet of hij echt gespeeld is: een Editor of Admin haalt een verzonnen
+uitslag van het scorebord. De kaart komt van Wikimedia Commons en is publiek domein (CC0).
 
 Een project kan een "Try it"-link hebben: een pagina op deze site of een https-adres.
 
@@ -257,7 +256,7 @@ dotnet test
 ```
 
 ```
-Passed!  - Failed:     0, Passed:    97, Skipped:     0, Total:    97, Duration: 3 s - PortfolioApi.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    85, Skipped:     0, Total:    85, Duration: 3 s - PortfolioApi.Tests.dll (net10.0)
 ```
 
 De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig.
