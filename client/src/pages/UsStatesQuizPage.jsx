@@ -174,14 +174,14 @@ export default function UsStatesQuizPage() {
             )}
             <span className="quiz__toggles">
               {isPlaying && (
-                <button type="button" className="quiz__toggle" aria-pressed={!showClock} onClick={() => setShowClock(!showClock)}>
-                  <BarIcon name="noClock" className="quiz__toggle-icon" />
-                  <span className="quiz__toggle-label">Hide clock</span>
+                <button type="button" className="quiz__toggle" onClick={() => setShowClock(!showClock)}>
+                  <BarIcon name={showClock ? 'clock' : 'noClock'} className="quiz__toggle-icon" />
+                  <span className="quiz__toggle-label">{showClock ? 'Hide clock' : 'Show clock'}</span>
                 </button>
               )}
-              <button type="button" className="quiz__toggle" aria-pressed={!soundOn} onClick={() => setSoundOn(!soundOn)}>
-                <BarIcon name="noSound" className="quiz__toggle-icon" />
-                <span className="quiz__toggle-label">Mute sounds</span>
+              <button type="button" className="quiz__toggle" onClick={() => setSoundOn(!soundOn)}>
+                <BarIcon name={soundOn ? 'sound' : 'noSound'} className="quiz__toggle-icon" />
+                <span className="quiz__toggle-label">{soundOn ? 'Mute sounds' : 'Turn sounds on'}</span>
               </button>
             </span>
           </div>

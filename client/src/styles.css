@@ -2342,7 +2342,7 @@ body.theme-dark .quiz__controls {
     font-variant-numeric: tabular-nums;
 }
 
-/* Icon buttons, like those in the accessibility bar: pressed (filled) while the clock is hidden or the sound is off. */
+/* Icon buttons. The icon shows how it is now (a slash when off); the label says what a click does. */
 .quiz__toggle {
     position: relative;
     display: inline-flex;
@@ -2357,18 +2357,6 @@ body.theme-dark .quiz__controls {
     color: inherit;
     font: inherit;
     cursor: pointer;
-}
-
-.quiz__toggle[aria-pressed="true"] {
-    border-color: #1f2937;
-    background: #1f2937;
-    color: #ffffff;
-}
-
-body.theme-dark .quiz__toggle[aria-pressed="true"] {
-    border-color: #e5e7eb;
-    background: #e5e7eb;
-    color: #111827;
 }
 
 .quiz__toggle:focus-visible {
