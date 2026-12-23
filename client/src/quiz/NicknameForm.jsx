@@ -12,7 +12,7 @@ export default function NicknameForm({ onSave }) {
     const error = findNicknameError(nickname);
     submit(event.currentTarget, error ? { nickname: error } : {}, () => onSave(nickname), (problem) =>
       problem.status === 429
-        ? { fields: {}, text: 'Many results were sent in the last hour. Try again later.' }
+        ? { fields: {}, text: 'Too many results this hour. Try again later.' }
         : {}
     );
   }
@@ -20,11 +20,11 @@ export default function NicknameForm({ onSave }) {
   return (
     <form className="form quiz-name" noValidate onSubmit={handleSubmit}>
       <FormField label="Your initials" name="nickname" maxLength={3} autoComplete="off" autoCapitalize="characters"
-        spellCheck={false} hint="Shown publicly. 3 letters (A to Z) or digits." error={errors.nickname} />
+        spellCheck={false} hint="3 letters or digits, shown publicly." error={errors.nickname} />
       <p className="form-message is-error" role="alert">{message}</p>
       <div className="actions">
         <button className="button" type="submit" disabled={busy}>
-          {busy ? 'Saving...' : 'Put me on the leaderboard'}
+          {busy ? 'Saving...' : 'Add to the top 10'}
         </button>
       </div>
     </form>

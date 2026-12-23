@@ -2347,10 +2347,6 @@ body.theme-dark .quiz__controls {
     margin-left: auto;
 }
 
-.quiz__progress-short {
-    display: none;
-}
-
 .quiz__clock {
     min-width: 3.5em;
     font-weight: 700;
@@ -2764,23 +2760,9 @@ body.theme-dark .quiz-board__rule {
         font-size: 1.4rem;
     }
 
-    /* "12/50" instead of "State 12 of 50": the stats and the three buttons fit on one line, so the map doesn't move
-       when the game starts. The long text stays for screen readers. */
+    /* The stats and the three buttons fit on one line, so the map doesn't move when the game starts. */
     .quiz__controls {
         column-gap: 10px;
-    }
-
-    .quiz__progress-long {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-    }
-
-    .quiz__progress-short {
-        display: inline;
     }
 }
 

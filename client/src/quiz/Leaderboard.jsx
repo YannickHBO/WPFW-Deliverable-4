@@ -48,7 +48,7 @@ export default function Leaderboard({ leaderboard, highlightId, onRemove }) {
   } else {
     content = (
       <p className="quiz-board__message" role="status">
-        {status === 'loading' ? 'Loading the leaderboard...' : 'No results yet. Be the first!'}
+        {status === 'loading' ? 'Loading...' : 'No results yet. Be the first!'}
       </p>
     );
   }
@@ -57,7 +57,7 @@ export default function Leaderboard({ leaderboard, highlightId, onRemove }) {
     <details className="quiz-board" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Top 10</summary>
       {content}
-      <p className="quiz-board__rule">Most states first, then the fastest. A time is shown for 50 out of 50.</p>
+      <p className="quiz-board__rule">Most correct first, then fastest. Times only for 50/50.</p>
     </details>
   );
 }

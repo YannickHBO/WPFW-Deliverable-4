@@ -42,13 +42,21 @@ function Clock({ startedAt, pausedAt }) {
   return formatClock((pausedAt ?? now) - startedAt);
 }
 
-/** What the screen reader says after an answer, and which state comes next. */
+/**
+ * The line under the map after an answer. The next state is only for screen readers: everyone else sees it above
+ * the map.
+ */
 function feedbackText(pick, next) {
   if (!pick) return '';
   const answer = pick.correct
     ? `Correct: ${stateByCode[pick.target].name}.`
-    : `Not quite: that was ${stateByCode[pick.code].name}. ${stateByCode[pick.target].name} now has stripes.`;
-  return next ? `${answer} Next: find ${stateByCode[next].name}.` : answer;
+    : `That was ${stateByCode[pick.code].name}. ${stateByCode[pick.target].name} is striped.`;
+  return (
+    <>
+      {answer}
+      {next && <span className="is-visually-hidden"> Next: {stateByCode[next].name}.</span>}
+    </>
+  );
 }
 
 /**
@@ -162,7 +170,7 @@ export default function UsStatesQuizPage() {
     <main className="page-content quiz-page">
       <h1>US States Quiz</h1>
       <p className="page-intro">
-        All 50 states on one map, as fast as you can. No ads, no account.
+        All 50 states on one map, as fast as you can.
       </p>
 
       {/* How to play, the game, then the leaderboard: the order on a phone. A wide screen puts the leaderboard
@@ -175,7 +183,7 @@ export default function UsStatesQuizPage() {
         <section className="quiz__game" aria-label="Game">
           <div className="quiz__bar">
             <p className="quiz__prompt">
-              {isPlaying ? <>Find <strong>{stateByCode[target].name}</strong></> : 'All 50 states, one at a time.'}
+              {isPlaying ? <>Find <strong>{stateByCode[target].name}</strong></> : '50 states, one at a time.'}
             </p>
             <button type="button" className={isPlaying ? 'button button--secondary' : 'button'} onClick={start}>
               {{ playing: 'Restart', finished: 'Play again' }[phase] ?? 'Start'}
@@ -184,10 +192,10 @@ export default function UsStatesQuizPage() {
           <div className="quiz__controls">
             {isPlaying && (
               <>
-                {/* A phone shows "12/50", so the stats and the buttons stay on one line; screen readers get the words. */}
+                {/* "12/50" on screen; screen readers get the words. */}
                 <span>
-                  <span className="quiz__progress-long">State {answers.length + 1} of {order.length}</span>
-                  <span className="quiz__progress-short" aria-hidden="true">{answers.length + 1}/{order.length}</span>
+                  <span className="is-visually-hidden">State {answers.length + 1} of {order.length}</span>
+                  <span aria-hidden="true">{answers.length + 1}/{order.length}</span>
                 </span>
                 <span>{correctSoFar} correct</span>
                 {showClock && (
@@ -211,7 +219,7 @@ export default function UsStatesQuizPage() {
               )}
               <button type="button" className="quiz__toggle" onClick={() => setSoundOn(!soundOn)}>
                 <BarIcon name={soundOn ? 'sound' : 'noSound'} className="quiz__toggle-icon" />
-                <span className="quiz__toggle-label">{soundOn ? 'Mute sounds' : 'Turn sounds on'}</span>
+                <span className="quiz__toggle-label">{soundOn ? 'Mute' : 'Unmute'}</span>
               </button>
             </span>
           </div>
@@ -234,10 +242,15 @@ export default function UsStatesQuizPage() {
               </div>
             )}
           </div>
-          <p className="quiz__rotate-hint">Tip: turn your phone sideways for a bigger map.</p>
+          <p className="quiz__rotate-hint">Turn your phone sideways for a bigger map.</p>
 
+          {/* While paused, the panel on the map says so; this line only tells screen readers. */}
           <p className="quiz__feedback" role="status">
-            {isPaused ? 'Paused. The clock has stopped.' : isPlaying ? feedbackText(lastPick, target) : ''}
+            {isPaused ? (
+              <span className="is-visually-hidden">Paused. The clock has stopped.</span>
+            ) : (
+              isPlaying && feedbackText(lastPick, target)
+            )}
           </p>
 
           {phase === 'finished' && result && (
@@ -245,18 +258,18 @@ export default function UsStatesQuizPage() {
               <h2 ref={resultRef} tabIndex={-1}>
                 {result.correct === result.total
                   ? `All ${result.total} states in ${formatTime(result.timeMs)}`
-                  : `${result.correct} out of ${result.total} states`}
+                  : `${result.correct}/${result.total} states`}
               </h2>
               {result.correct < result.total && <p>Time: {formatTime(result.timeMs)}</p>}
               {namedId ? (
-                <p>Your name is on the leaderboard.</p>
+                <p>You're in the top 10.</p>
               ) : qualifies(result, leaderboard.data) ? (
                 <>
-                  <p>That is a top 10 result!</p>
+                  <p>Top 10!</p>
                   <NicknameForm onSave={saveName} />
                 </>
               ) : (
-                <p>Not enough for the top 10 this time.</p>
+                <p>Not in the top 10 this time.</p>
               )}
             </div>
           )}
