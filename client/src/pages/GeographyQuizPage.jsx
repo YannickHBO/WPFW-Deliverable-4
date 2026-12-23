@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink, useParams } from 'react-router-dom';
 import { getLeaderboard, removeFromLeaderboard, submitScore } from '../api/quiz.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import BarIcon from '../components/BarIcon.jsx';
@@ -8,14 +8,15 @@ import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import HowToPlay from '../quiz/HowToPlay.jsx';
 import Leaderboard from '../quiz/Leaderboard.jsx';
 import NicknameForm from '../quiz/NicknameForm.jsx';
-import UsMap from '../quiz/UsMap.jsx';
-import { formatClock, formatTime, isArrowKey, neighbour, stateByCode } from '../quiz/quizHelpers.js';
+import QuizMap from '../quiz/QuizMap.jsx';
+import { formatClock, formatTime, indexMap, isArrowKey, neighbour } from '../quiz/quizHelpers.js';
+import { regionBySlug, regions } from '../quiz/regions.js';
 import { playCorrect, playWrong, unlockSound } from '../quiz/sounds.js';
-import { states } from '../quiz/usStatesMap.js';
+import NotFoundPage from './NotFoundPage.jsx';
 
-/** All 50 state codes in a new random order (Fisher-Yates). */
-function shuffledStates() {
-  const codes = states.map((state) => state.code);
+/** All codes of the map in a new random order (Fisher-Yates). */
+function shuffled(areas) {
+  const codes = areas.map((area) => area.code);
   for (let i = codes.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [codes[i], codes[j]] = [codes[j], codes[i]];
@@ -31,6 +32,8 @@ function qualifies(result, board) {
   return result.correct > last.correct || (result.correct === last.correct && result.timeMs < last.timeMs);
 }
 
+const capitalise = (word) => word[0].toUpperCase() + word.slice(1);
+
 /** The running clock, in whole seconds. Stands still at pausedAt while the game is paused. */
 function Clock({ startedAt, pausedAt }) {
   const [now, setNow] = useState(() => performance.now());
@@ -43,35 +46,68 @@ function Clock({ startedAt, pausedAt }) {
 }
 
 /**
- * The line under the map after an answer. The next state is only for screen readers: everyone else sees it above
- * the map.
+ * The line under the map after an answer. The next one is only for screen readers: everyone else sees it above the
+ * map.
  */
-function feedbackText(pick, next) {
+function feedbackText(byCode, pick, next) {
   if (!pick) return '';
   const answer = pick.correct
-    ? `Correct: ${stateByCode[pick.target].name}.`
-    : `That was ${stateByCode[pick.code].name}. ${stateByCode[pick.target].name} is striped.`;
+    ? `Correct: ${byCode[pick.target].name}.`
+    : `That was ${byCode[pick.code].name}. ${byCode[pick.target].name} is striped.`;
   return (
     <>
       {answer}
-      {next && <span className="is-visually-hidden"> Next: {stateByCode[next].name}.</span>}
+      {next && <span className="is-visually-hidden"> Next: {byCode[next].name}.</span>}
     </>
   );
 }
 
 /**
- * /play/us-states: a state is named above the map and the player clicks it. One try per state; the clock runs from
- * Start to the last state. The whole game runs in the browser; only a result with a name goes to the API. A made-up
- * result could be sent that way too: an Editor or Admin removes it from the leaderboard.
+ * Loads the map file of a region: each map is its own download (quiz/regions.js).
+ * @returns {{map:object|null, failed:boolean, retry:() => void}}
  */
-export default function UsStatesQuizPage() {
-  useDocumentTitle('US States Quiz');
+function useRegionMap(region) {
+  const [map, setMap] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    setFailed(false);
+    region.load().then(
+      (module) => current && setMap(indexMap(module)),
+      () => current && setFailed(true)
+    );
+    return () => {
+      current = false;
+    };
+  }, [region, attempt]);
+
+  return { map, failed, retry: () => setAttempt((n) => n + 1) };
+}
+
+/**
+ * /play/us-states, /play/europe and /play/africa: a state or country is named above the map and the player clicks it.
+ * One try each; the clock runs from Start to the last answer. The whole game runs in the browser; only a result with
+ * a name goes to the API, on the leaderboard of that map. A made-up result could be sent that way too: an Editor or
+ * Admin removes it from the leaderboard.
+ */
+export default function GeographyQuizPage() {
+  const region = regionBySlug[useParams().region];
+  if (!region) return <NotFoundPage />;
+  // Another map is a new game: the key starts everything below from scratch.
+  return <Quiz key={region.slug} region={region} />;
+}
+
+function Quiz({ region }) {
+  useDocumentTitle(`${region.name} quiz`);
   const { canEdit } = useAuth();
-  const leaderboard = useApiData(getLeaderboard);
+  const leaderboard = useApiData(getLeaderboard, region.slug);
+  const { map, failed, retry } = useRegionMap(region);
 
   const [phase, setPhase] = useState('idle'); // idle | playing | finished
-  const [order, setOrder] = useState([]); // the 50 state codes in the order they are asked
-  const [answers, setAnswers] = useState([]); // the clicked state per asked state, in order
+  const [order, setOrder] = useState([]); // the codes in the order they are asked
+  const [answers, setAnswers] = useState([]); // the clicked code per asked one, in order
   const [lastPick, setLastPick] = useState(null); // { code, target, correct }
   const [startedAt, setStartedAt] = useState(0);
   const [pausedAt, setPausedAt] = useState(null); // when the pause began; null while the clock runs
@@ -111,7 +147,7 @@ export default function UsStatesQuizPage() {
   /** Start, Restart during a game and Play again: a new order, an empty map and the clock from zero. */
   function start() {
     unlockSound(); // Inside the click: browsers only allow sound after one.
-    setOrder(shuffledStates());
+    setOrder(shuffled(map.areas));
     setAnswers([]);
     setLastPick(null);
     setResult(null);
@@ -122,7 +158,7 @@ export default function UsStatesQuizPage() {
   }
 
   /**
-   * Pause stops the clock and hides the map, so a pause can't be used to look for the state. Resume moves the start
+   * Pause stops the clock and hides the map, so a pause can't be used to look for the answer. Resume moves the start
    * forward by the length of the pause: the time of the game leaves the pause out.
    */
   function pause() {
@@ -148,7 +184,7 @@ export default function UsStatesQuizPage() {
   }
 
   function pick(code) {
-    // A state that has already been asked is never the answer anymore: a click on it doesn't count.
+    // One that has already been asked is never the answer anymore: a click on it doesn't count.
     if (phase !== 'playing' || pausedAt !== null || resolved[code]) return;
     const next = [...answers, code];
     const correct = code === target;
@@ -166,7 +202,7 @@ export default function UsStatesQuizPage() {
     if (pausedAt !== null) return;
     if (isArrowKey(event.key)) {
       event.preventDefault(); // The page doesn't scroll.
-      setCursor((current) => (current ? neighbour(current, event.key) : 'KS')); // Kansas: the middle of the map.
+      setCursor((current) => (current ? neighbour(map, current, event.key) : region.start));
     } else if ((event.key === 'Enter' || event.key === ' ') && cursor) {
       event.preventDefault();
       pick(cursor);
@@ -174,38 +210,74 @@ export default function UsStatesQuizPage() {
   }
 
   async function saveName(nickname) {
-    const entry = await submitScore({ nickname, correct: result.correct, timeMs: result.timeMs });
+    const entry = await submitScore(region.slug, { nickname, correct: result.correct, timeMs: result.timeMs });
     setNamedId(entry.id);
     leaderboard.reload();
   }
 
   async function removeEntry(entry) {
-    await removeFromLeaderboard(entry.id);
+    await removeFromLeaderboard(region.slug, entry.id);
     leaderboard.reload();
   }
 
   const wrongPick = lastPick && !lastPick.correct ? lastPick.code : null;
 
+  let mapArea;
+  if (map) {
+    mapArea = (
+      <QuizMap
+        map={map}
+        label={region.mapLabel}
+        mapRef={mapRef}
+        resolved={resolved}
+        cursor={isPlaying ? cursor : null}
+        wrongPick={isPlaying ? wrongPick : null}
+        playing={isPlaying}
+        onPick={pick}
+        onKeyDown={handleMapKey}
+        describedBy="quiz-keys"
+      />
+    );
+  } else if (failed) {
+    mapArea = (
+      <div className="quiz__map-message" role="alert">
+        <p>Could not load the map.</p>
+        <button type="button" className="button button--secondary" onClick={retry}>Try again</button>
+      </div>
+    );
+  } else {
+    mapArea = <p className="quiz__map-message" role="status">Loading the map...</p>;
+  }
+
   return (
     <main className="page-content quiz-page">
-      <h1>US States Quiz</h1>
+      <h1>Geography Quiz</h1>
       <p className="page-intro">
-        All 50 states on one map, as fast as you can.
+        Pick a map, then find every state or country on it, as fast as you can.
       </p>
+
+      {/* A link per map: another map is another address, with its own leaderboard. */}
+      <nav className="quiz-regions" aria-label="Maps">
+        {regions.map((other) => (
+          <NavLink key={other.slug} to={`/play/${other.slug}`} className="quiz-regions__link">
+            {other.name}
+          </NavLink>
+        ))}
+      </nav>
 
       {/* How to play, the game, then the leaderboard: the order on a phone. A wide screen puts the leaderboard
           left of the map, under How to play (styles.css). */}
       <div className="quiz">
         <aside className="quiz__help-area" aria-label="How to play">
-          <HowToPlay keysId="quiz-keys" />
+          <HowToPlay region={region} keysId="quiz-keys" />
         </aside>
 
         <section className="quiz__game" aria-label="Game">
           <div className="quiz__bar">
             <p className="quiz__prompt">
-              {isPlaying ? <>Find <strong>{stateByCode[target].name}</strong></> : '50 states, one at a time.'}
+              {isPlaying ? <>Find <strong>{map.byCode[target].name}</strong></> : `${region.count} ${region.units}, one at a time.`}
             </p>
-            <button type="button" className={isPlaying ? 'button button--secondary' : 'button'} onClick={start}>
+            <button type="button" className={isPlaying ? 'button button--secondary' : 'button'} onClick={start} disabled={!map}>
               {{ playing: 'Restart', finished: 'Play again' }[phase] ?? 'Start'}
             </button>
           </div>
@@ -214,7 +286,7 @@ export default function UsStatesQuizPage() {
               <>
                 {/* "12/50" on screen; screen readers get the words. */}
                 <span>
-                  <span className="is-visually-hidden">State {answers.length + 1} of {order.length}</span>
+                  <span className="is-visually-hidden">{capitalise(region.unit)} {answers.length + 1} of {order.length}</span>
                   <span aria-hidden="true">{answers.length + 1}/{order.length}</span>
                 </span>
                 <span>{correctSoFar} correct</span>
@@ -245,16 +317,7 @@ export default function UsStatesQuizPage() {
           </div>
 
           <div className={`quiz__map${isPaused ? ' is-paused' : ''}`}>
-            <UsMap
-              mapRef={mapRef}
-              resolved={resolved}
-              cursor={isPlaying ? cursor : null}
-              wrongPick={isPlaying ? wrongPick : null}
-              playing={isPlaying}
-              onPick={pick}
-              onKeyDown={handleMapKey}
-              describedBy="quiz-keys"
-            />
+            {mapArea}
             {isPaused && (
               <div className="quiz__paused">
                 <p>Paused</p>
@@ -271,7 +334,7 @@ export default function UsStatesQuizPage() {
             {isPaused ? (
               <span className="is-visually-hidden">Paused. The clock has stopped.</span>
             ) : (
-              isPlaying && feedbackText(lastPick, target)
+              isPlaying && feedbackText(map.byCode, lastPick, target)
             )}
           </p>
 
@@ -279,8 +342,8 @@ export default function UsStatesQuizPage() {
             <div className="quiz-result">
               <h2 ref={resultRef} tabIndex={-1}>
                 {result.correct === result.total
-                  ? `All ${result.total} states in ${formatTime(result.timeMs)}`
-                  : `${result.correct}/${result.total} states`}
+                  ? `All ${result.total} ${region.units} in ${formatTime(result.timeMs)}`
+                  : `${result.correct}/${result.total} ${region.units}`}
               </h2>
               {result.correct < result.total && <p>Time: {formatTime(result.timeMs)}</p>}
               {namedId ? (
@@ -297,13 +360,14 @@ export default function UsStatesQuizPage() {
           )}
 
           <p className="quiz__credit">
-            Map: <a className="text-link" href="https://commons.wikimedia.org/wiki/File:Blank_US_Map_(states_only).svg"
-              target="_blank" rel="noreferrer">Wikimedia<span className="is-visually-hidden"> (opens in a new tab)</span></a>, public domain.
+            Map: <a className="text-link" href={region.credit.url} target="_blank" rel="noreferrer">
+              {region.credit.name}<span className="is-visually-hidden"> (opens in a new tab)</span></a>, public domain.
           </p>
         </section>
 
         <aside className="quiz__board-area" aria-label="Leaderboard">
-          <Leaderboard leaderboard={leaderboard} highlightId={namedId} onRemove={canEdit ? removeEntry : undefined} />
+          <Leaderboard leaderboard={leaderboard} total={region.count} highlightId={namedId}
+            onRemove={canEdit ? removeEntry : undefined} />
         </aside>
       </div>
 

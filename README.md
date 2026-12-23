@@ -17,7 +17,7 @@ client/                React-frontend (Vite)
   src/components/      Herbruikbare onderdelen
   src/hooks/           Laden van gegevens, versturen van formulieren
   src/pages/           Een component per pagina
-  src/quiz/            De kaart en onderdelen van de US States Quiz
+  src/quiz/            De kaarten en onderdelen van de Geography Quiz
 scripts/               assign-role.sql: rol toekennen
 compose.yaml           Start frontend, API en database samen in containers
 PortfolioApi.slnx      Solution met API en testproject
@@ -229,22 +229,27 @@ gebruikers daardoor aangemeld.
 | `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | Admin |
 | `GET /api/github/activity` | Iedereen |
 | `POST /api/contact` | Iedereen, samen maximaal 10 berichten per uur |
-| `POST /api/quiz/us-states/scores` | Iedereen, samen maximaal 60 uitslagen per uur |
-| `GET /api/quiz/us-states/leaderboard` | Iedereen |
-| `DELETE /api/quiz/us-states/leaderboard/{id}` | Editor, Admin |
+| `POST /api/quiz/{kaart}/scores` | Iedereen, samen maximaal 60 uitslagen per uur |
+| `GET /api/quiz/{kaart}/leaderboard` | Iedereen |
+| `DELETE /api/quiz/{kaart}/leaderboard/{id}` | Editor, Admin |
 
 Een schrijfverzoek zonder aanmelding geeft 401, een aangemelde gebruiker zonder Editor- of Admin-rol 403 en een
 verzoek zonder geldig CSRF-token 400.
 De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md).
 
-## US States Quiz
+## Geography Quiz
 
-Op `/play/us-states` wordt een staat genoemd en klik je die aan op de kaart, ook te spelen met het toetsenbord.
-Het spel draait helemaal in de browser: die kiest de volgorde van de staten, meet de tijd en telt de goede
+Er zijn drie kaarten, elk met een eigen top 10: `/play/us-states` (50 staten), `/play/europe` (50 landen) en
+`/play/africa` (54 landen). Er wordt een staat of land genoemd en je klikt het aan op de kaart, ook te spelen met
+het toetsenbord. Het spel draait helemaal in de browser: die kiest de volgorde, meet de tijd en telt de goede
 antwoorden. Alleen een uitslag met een naam gaat naar de API, zonder account. De naam is zoals bij een arcadekast
-drie letters of cijfers, in hoofdletters. De API controleert dat de uitslag kan (1 tot 50 goed, minstens 20 seconden),
-maar niet of hij echt gespeeld is: een Editor of Admin haalt een verzonnen uitslag van het scorebord.
-De kaart komt van Wikimedia Commons en is publiek domein (CC0).
+drie letters of cijfers, in hoofdletters. De API controleert dat de uitslag kan (minstens 1 goed en niet meer dan
+de kaart heeft, minstens 20 seconden), maar niet of hij echt gespeeld is: een Editor of Admin haalt een verzonnen
+uitslag van het scorebord. Een onbekende kaart geeft 404.
+
+De kaart van de VS komt van Wikimedia Commons en is publiek domein (CC0).
+Europa en Afrika komen van Natural Earth (publiek domein), met de grenzen zoals Nederland ze ziet.
+De Westelijke Sahara staat op de kaart, maar wordt niet gevraagd.
 
 Een project kan een "Try it"-link hebben: een pagina op deze site of een https-adres.
 
@@ -257,7 +262,7 @@ dotnet test
 ```
 
 ```
-Passed!  - Failed:     0, Passed:    85, Skipped:     0, Total:    85, Duration: 3 s - PortfolioApi.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    92, Skipped:     0, Total:    92, Duration: 3 s - PortfolioApi.Tests.dll (net10.0)
 ```
 
 De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig.

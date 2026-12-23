@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using PortfolioApi.Auth;
 using PortfolioApi.Models;
+using PortfolioApi.Quiz;
 
 namespace PortfolioApi.Data;
 
@@ -69,8 +70,8 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 new Project { Id = 7, Title = "UI Rearrange (GW2 addon)", Category = "Game modding", Date = new DateOnly(2026, 11, 11), InProgress = true,
                     Description = "A Guild Wars 2 addon (Nexus) that lets players move, scale and hide parts of the game's HUD, adds a compact squad panel, custom boon icons and warnings. It works purely on the rendered picture via DirectX 11 draw-call hooks and Windows OCR, and never reads or writes game memory, so it stays within ArenaNet's rules.",
                     Tags = ["C++", "DirectX 11", "ImGui"] },
-                new Project { Id = 8, Title = "US States Quiz", Category = "Web development", Date = new DateOnly(2026, 12, 23),
-                    Description = "A simple US states quiz. I enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads. For now it's only the US states; I'll slowly expand it to other regions.",
+                new Project { Id = 8, Title = "Geography Quiz", Category = "Web development", Date = new DateOnly(2026, 12, 23),
+                    Description = "A simple geography quiz with three maps: the US states, Europe and Africa, each with its own top 10. I enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     TryItUrl = "/play/us-states",
                     Tags = ["React", "SVG", "ASP.NET Core"] });
@@ -185,8 +186,13 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             image.Property(i => i.Alt).HasMaxLength(300).IsRequired();
         });
 
-        // The leaderboard of the US states quiz (see Quiz/QuizRules.cs).
-        modelBuilder.Entity<QuizScore>(score => score.Property(s => s.Nickname).HasMaxLength(20).IsRequired());
+        // The leaderboards of the geography quiz, one per map (see Quiz/QuizRules.cs).
+        modelBuilder.Entity<QuizScore>(score =>
+        {
+            score.Property(s => s.Region).HasMaxLength(QuizRules.RegionMaxLength).IsRequired();
+            score.Property(s => s.Nickname).HasMaxLength(20).IsRequired();
+            score.HasIndex(s => s.Region);
+        });
 
         // The three roles exist as soon as the migrations have run. Fixed Ids and ConcurrencyStamps,
         // so EF Core doesn't see a "changed" role (and generate a new migration) on every build.

@@ -6,10 +6,11 @@ import { formatScore } from './quizHelpers.js';
  * The public top 10: left of the map on a wide screen, below it on a narrow one. Starts open; the visitor can fold it.
  * Shows the list it has while it loads a newer one, so it doesn't jump after a name is added.
  * @param leaderboard what useApiData returns for getLeaderboard
+ * @param total the number of states or countries on this map
  * @param highlightId the game of this visitor, if it is on the list
  * @param onRemove (entry) => Promise; only given to an Editor or Admin
  */
-export default function Leaderboard({ leaderboard, highlightId, onRemove }) {
+export default function Leaderboard({ leaderboard, total, highlightId, onRemove }) {
   const { data, status, reload } = leaderboard;
   const [open, setOpen] = useState(true);
 
@@ -57,7 +58,7 @@ export default function Leaderboard({ leaderboard, highlightId, onRemove }) {
     <details className="quiz-board" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Top 10</summary>
       {content}
-      <p className="quiz-board__rule">Most correct first, then fastest. Times only for 50/50.</p>
+      <p className="quiz-board__rule">Most correct first, then fastest. Times only for {total}/{total}.</p>
     </details>
   );
 }

@@ -577,11 +577,11 @@ namespace PortfolioApi.Migrations
                             Id = 8,
                             Category = "Web development",
                             Date = new DateOnly(2026, 12, 23),
-                            Description = "A simple US states quiz. I enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads. For now it's only the US states; I'll slowly expand it to other regions.",
+                            Description = "A simple geography quiz with three maps: the US states, Europe and Africa, each with its own top 10. I enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads.",
                             GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                             InProgress = false,
                             Tags = "[\"React\",\"SVG\",\"ASP.NET Core\"]",
-                            Title = "US States Quiz",
+                            Title = "Geography Quiz",
                             TryItUrl = "/play/us-states"
                         });
                 });
@@ -636,10 +636,17 @@ namespace PortfolioApi.Migrations
                     b.Property<DateTime>("PlayedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int>("TimeMs")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Region");
 
                     b.ToTable("QuizScores");
                 });

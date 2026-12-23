@@ -6,7 +6,7 @@ Testproject: [`PortfolioApi.Tests`](PortfolioApi.Tests), in de solution `Portfol
 dotnet test
 ```
 
-Uitkomst: 85 tests, alle geslaagd.
+Uitkomst: 92 tests, alle geslaagd.
 
 ## Aanpak
 
@@ -98,8 +98,9 @@ Contactformulier (uitbreiding): `ContactRoutesTests`.
 | | spambot: 204, niets verstuurd | `Send_InvisibleFieldFilledIn_Returns204ButSendsNothing` |
 | | 429 na 10 berichten in een uur | `Send_MoreThanTenInAnHour_Returns429AndSendsNoMore` |
 
-US States Quiz (uitbreiding): `QuizRoutesTests`. Het spel zelf draait in de browser; de API bewaart alleen
-uitslagen met een naam. Elke test heeft een eigen database.
+Geography Quiz (uitbreiding): `QuizRoutesTests`. Het spel zelf draait in de browser; de API bewaart alleen
+uitslagen met een naam, met een top 10 per kaart. Elke test heeft een eigen database. De meeste tests gebruiken de
+kaart van de VS; de laatste vijf kijken naar wat per kaart verschilt.
 
 | Route | Verwacht | Test |
 |---|---|---|
@@ -110,6 +111,11 @@ uitslagen met een naam. Elke test heeft een eigen database.
 | `GET /leaderboard` | meeste goed eerst, dan snelste, alleen de top 10 | `Leaderboard_RanksMostCorrectFirstThenFastest_AndShowsOnlyTheTop10` |
 | `DELETE /leaderboard/{id}` | zonder aanmelding 401, als Gast 403, uitslag blijft | `Remove_Anonymous_Returns401AndAsGuest403` |
 | | als Editor 204, uitslag weg | `Remove_AsEditor_Returns204AndRemovesTheResult` |
+| `POST /api/quiz/europe/scores`, `/africa/scores` | 201 bij 50/50 en 54/54, met het totaal van die kaart | `Submit_AllOfTheMap_Returns201WithTheTotalOfThatMap` |
+| | 400 bij 51 en 55 goed, niets opgeslagen | `Submit_MoreThanTheMapHas_Returns400AndStoresNothing` |
+| `/api/quiz/asia/...` | 404, niets opgeslagen | `UnknownMap_Returns404AndStoresNothing` |
+| `GET /leaderboard` per kaart | alleen de uitslagen van die kaart | `Leaderboard_ShowsOnlyTheResultsOfItsOwnMap` |
+| `DELETE` via een andere kaart | 404, uitslag blijft | `Remove_ThroughAnotherMap_Returns404AndKeepsTheResult` |
 
 ## Coverage
 
@@ -122,8 +128,8 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 
 | | Hele API | CRUD (controllers en services van projecten en blogposts) |
 |---|---|---|
-| Lines | 85,6 % | 100 % |
-| Branches | 68 % | 80 % |
+| Lines | 85,8 % | 100 % |
+| Branches | 69 % | 80 % |
 
 De tests dekken wat de opdracht vraagt (de tien CRUD-routes, registratie en login) en de beveiliging van de
 beheerroutes. Elke regel van de CRUD-code wordt uitgevoerd. Twee takken niet: `DELETE` met een onbekend id

@@ -1,7 +1,11 @@
-import { states } from './usStatesMap.js';
-
-/** Every state by its code, such as stateByCode.OH.name === 'Ohio'. */
-export const stateByCode = Object.fromEntries(states.map((state) => [state.code, state]));
+/**
+ * A loaded map file (see regions.js) with every state or country by its code as well, such as
+ * map.byCode.OH.name === 'Ohio'.
+ */
+export const indexMap = (module) => ({
+  ...module,
+  byCode: Object.fromEntries(module.areas.map((area) => [area.code, area]))
+});
 
 /** 133400 ms becomes "2:13.4". */
 export function formatTime(ms) {
@@ -13,7 +17,7 @@ export function formatTime(ms) {
 /** The running clock: whole seconds, "2:13". */
 export const formatClock = (ms) => formatTime(ms).slice(0, -2);
 
-/** What the leaderboard shows: the time for a perfect game, otherwise the number of correct states. */
+/** What the leaderboard shows: the time for a perfect game, otherwise the number of correct answers. */
 export const formatScore = ({ correct, total, timeMs }) => (correct === total ? formatTime(timeMs) : `${correct}/${total}`);
 
 /** The same rule as the API: exactly 3 letters (A to Z) or digits, like on an arcade machine. */
@@ -37,20 +41,20 @@ function angleTo([dx, dy], fromX, fromY, x, y) {
 }
 
 /**
- * Keyboard play: the state next to `code` in the direction of the arrow key.
- * First choice: a state across the border on that side. The direction goes to the middle of the shared border, not
- * to the middle of the other state, so it also feels right for long or oddly shaped states.
- * When no border lies on that side (a coast, Alaska, Hawaii): the nearest state in that direction.
- * @returns {string} the code of that state, or `code` itself when there is nothing in that direction
+ * Keyboard play: the state or country next to `code` on `map` (from indexMap), in the direction of the arrow key.
+ * First choice: one across the border on that side. The direction goes to the middle of the shared border, not to
+ * the middle of the other one, so it also feels right for long or oddly shaped states and countries.
+ * When no border lies on that side (a coast, an island, Alaska): the nearest one in that direction.
+ * @returns {string} the code of that state or country, or `code` itself when there is nothing in that direction
  */
-export function neighbour(code, key) {
+export function neighbour(map, code, key) {
   const direction = directions[key];
   const [dx, dy] = direction;
-  const [fromX, fromY] = stateByCode[code].centre;
+  const [fromX, fromY] = map.byCode[code].centre;
 
   let acrossBorder = null;
   let smallestAngle = 80; // degrees: anything wider is not "on that side"
-  for (const [other, [x, y]] of Object.entries(stateByCode[code].neighbours)) {
+  for (const [other, [x, y]] of Object.entries(map.byCode[code].neighbours)) {
     const angle = angleTo(direction, fromX, fromY, x, y);
     if (angle < smallestAngle) {
       acrossBorder = other;
@@ -62,16 +66,16 @@ export function neighbour(code, key) {
   let best = code;
   let bestScore = Infinity;
 
-  for (const state of states) {
-    const vx = state.centre[0] - fromX;
-    const vy = state.centre[1] - fromY;
+  for (const area of map.areas) {
+    const vx = area.centre[0] - fromX;
+    const vy = area.centre[1] - fromY;
     const along = vx * dx + vy * dy; // how far in the direction of the arrow
     const across = Math.abs(vx * dy - vy * dx); // how far off to the side
-    if (state.code === code || along <= 0 || across > along * 2) continue;
+    if (area.code === code || along <= 0 || across > along * 2) continue;
 
     const score = along + across * 2;
     if (score < bestScore) {
-      best = state.code;
+      best = area.code;
       bestScore = score;
     }
   }
