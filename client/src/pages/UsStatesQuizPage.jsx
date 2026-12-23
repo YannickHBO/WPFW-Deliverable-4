@@ -222,7 +222,7 @@ export default function UsStatesQuizPage() {
 
           <p className="quiz__credit">
             Map: <a className="text-link" href="https://commons.wikimedia.org/wiki/File:Blank_US_Map_(states_only).svg"
-              target="_blank" rel="noreferrer">Blank US Map by Heitordp<span className="is-visually-hidden"> (opens in a new tab)</span></a>, public domain.
+              target="_blank" rel="noreferrer">Wikimedia<span className="is-visually-hidden"> (opens in a new tab)</span></a>, public domain.
           </p>
         </section>
       </div>
