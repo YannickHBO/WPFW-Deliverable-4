@@ -30,14 +30,35 @@ const directions = {
   ArrowRight: [1, 0]
 };
 
+/** The angle between the arrow key's direction and the line from (fromX, fromY) to (x, y), in degrees. */
+function angleTo([dx, dy], fromX, fromY, x, y) {
+  const length = Math.hypot(x - fromX, y - fromY) || 1;
+  return (Math.acos(((x - fromX) * dx + (y - fromY) * dy) / length) * 180) / Math.PI;
+}
+
 /**
- * Keyboard play: the state next to `code` in the direction of the arrow key, judged by the middle of each state.
- * States straight in that direction win over states that are closer but off to the side.
+ * Keyboard play: the state next to `code` in the direction of the arrow key.
+ * First choice: a state across the border on that side. The direction goes to the middle of the shared border, not
+ * to the middle of the other state, so it also feels right for long or oddly shaped states.
+ * When no border lies on that side (a coast, Alaska, Hawaii): the nearest state in that direction.
  * @returns {string} the code of that state, or `code` itself when there is nothing in that direction
  */
 export function neighbour(code, key) {
-  const [dx, dy] = directions[key];
+  const direction = directions[key];
+  const [dx, dy] = direction;
   const [fromX, fromY] = stateByCode[code].centre;
+
+  let acrossBorder = null;
+  let smallestAngle = 80; // degrees: anything wider is not "on that side"
+  for (const [other, [x, y]] of Object.entries(stateByCode[code].neighbours)) {
+    const angle = angleTo(direction, fromX, fromY, x, y);
+    if (angle < smallestAngle) {
+      acrossBorder = other;
+      smallestAngle = angle;
+    }
+  }
+  if (acrossBorder) return acrossBorder;
+
   let best = code;
   let bestScore = Infinity;
 

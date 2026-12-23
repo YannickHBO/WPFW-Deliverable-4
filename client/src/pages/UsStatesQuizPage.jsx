@@ -177,8 +177,8 @@ export default function UsStatesQuizPage() {
             </span>
           </div>
 
-          <p id="quiz-keys" className="is-visually-hidden">
-            With a keyboard: the arrow keys move between states and Enter chooses the state.
+          <p id="quiz-keys" className="quiz__keys">
+            Keyboard: press Tab until the map has a frame, move between states with the arrow keys and choose with Enter.
           </p>
           <UsMap
             mapRef={mapRef}

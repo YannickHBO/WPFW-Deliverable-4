@@ -577,7 +577,7 @@ namespace PortfolioApi.Migrations
                             Id = 8,
                             Category = "Web development",
                             Date = new DateOnly(2026, 12, 23),
-                            Description = "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state, the clock runs from Start to the last state, and a top 10 result can go on the public leaderboard. It can also be played with the keyboard.",
+                            Description = "A simple US states quiz. I enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads. For now it's only the US states; I'll slowly expand it to other regions.",
                             GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                             InProgress = false,
                             Tags = "[\"React\",\"SVG\",\"ASP.NET Core\"]",

@@ -70,7 +70,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                     Description = "A Guild Wars 2 addon (Nexus) that lets players move, scale and hide parts of the game's HUD, adds a compact squad panel, custom boon icons and warnings. It works purely on the rendered picture via DirectX 11 draw-call hooks and Windows OCR, and never reads or writes game memory, so it stays within ArenaNet's rules.",
                     Tags = ["C++", "DirectX 11", "ImGui"] },
                 new Project { Id = 8, Title = "US States Quiz", Category = "Web development", Date = new DateOnly(2026, 12, 23),
-                    Description = "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state, the clock runs from Start to the last state, and a top 10 result can go on the public leaderboard. It can also be played with the keyboard.",
+                    Description = "A simple US states quiz. I enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads. For now it's only the US states; I'll slowly expand it to other regions.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     TryItUrl = "/play/us-states",
                     Tags = ["React", "SVG", "ASP.NET Core"] });

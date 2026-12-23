@@ -9,15 +9,10 @@ const smallStates = [
 const box = { x: 910, width: 36, height: 24 };
 const boxByCode = Object.fromEntries(smallStates.map(([code, y]) => [code, y]));
 
-/** Where the check mark of a correct state goes: in its box when it has one, otherwise in the middle of the state. */
-function markPosition(code) {
-  const y = boxByCode[code];
-  return y === undefined ? stateByCode[code].centre : [box.x + box.width / 2, y + box.height / 2];
-}
-
 /**
  * The map of the quiz. Without a state's name anywhere (no <title>, no label): that would give the answer away.
- * Answered states can be told apart without colour: a check mark for correct, stripes for missed.
+ * Answered states differ in more than the hue: correct is a clearly lighter (dark mode) or darker (light mode) green,
+ * missed has stripes.
  * @param resolved per answered state code: 'correct' or 'missed'
  * @param cursor the state the keyboard is on (shown only while the map has keyboard focus)
  * @param wrongPick the state that was clicked last when it was the wrong one: gets a red outline
@@ -81,13 +76,6 @@ export default function UsMap({ mapRef, resolved, cursor, wrongPick, playing, on
           <rect data-code={code} className={stateClass(code)} x={box.x} y={y} width={box.width} height={box.height} rx="3" />
         </g>
       ))}
-
-      {Object.entries(resolved)
-        .filter(([, result]) => result === 'correct')
-        .map(([code]) => {
-          const [x, y] = markPosition(code);
-          return <path key={code} className="us-map__check" d={`M${x - 5} ${y} l3.5 4 l7 -8`} />;
-        })}
 
       {outline(wrongPick, 'us-map__wrong')}
       {outline(cursor, 'us-map__cursor')}

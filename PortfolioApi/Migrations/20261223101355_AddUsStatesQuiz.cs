@@ -86,7 +86,7 @@ namespace PortfolioApi.Migrations
             migrationBuilder.InsertData(
                 table: "Projects",
                 columns: new[] { "Id", "Category", "Date", "Description", "GitHubUrl", "InProgress", "Tags", "Title", "TryItUrl" },
-                values: new object[] { 8, "Web development", new DateOnly(2026, 12, 23), "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state, the clock runs from Start to the last state, and a top 10 result can go on the public leaderboard. It can also be played with the keyboard.", "https://github.com/YannickHBO/WPFW-Deliverable-4", false, "[\"React\",\"SVG\",\"ASP.NET Core\"]", "US States Quiz", "/play/us-states" });
+                values: new object[] { 8, "Web development", new DateOnly(2026, 12, 23), "A simple US states quiz. I enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads. For now it's only the US states; I'll slowly expand it to other regions.", "https://github.com/YannickHBO/WPFW-Deliverable-4", false, "[\"React\",\"SVG\",\"ASP.NET Core\"]", "US States Quiz", "/play/us-states" });
         }
 
         /// <inheritdoc />

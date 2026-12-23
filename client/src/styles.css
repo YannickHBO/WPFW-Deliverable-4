@@ -2353,16 +2353,16 @@ body.theme-dark .quiz__controls {
 }
 
 /* The map. Colours are variables, so dark mode and high contrast only change the variables.
-   Correct gets a check mark and missed gets stripes, so the colours are never the only difference. */
+   Correct differs from an open state in lightness too (3:1 or more), and missed has stripes, so the hue is never
+   the only difference. */
 .us-map {
     --ocean: #e0f2fe;
     --land: #ffffff;
     --border: #64748b;
     --hover: #bfdbfe;
     --hover-border: #1d4ed8;
-    --correct: #86efac;
-    --correct-border: #166534;
-    --check: #14532d;
+    --correct: #16a34a;
+    --correct-border: #14532d;
     --missed: #fee2e2;
     --missed-line: #b91c1c;
     --wrong: #b91c1c;
@@ -2384,9 +2384,8 @@ body.theme-dark .us-map {
     --border: #94a3b8;
     --hover: #1e3a8a;
     --hover-border: #93c5fd;
-    --correct: #166534;
-    --correct-border: #86efac;
-    --check: #dcfce7;
+    --correct: #22c55e;
+    --correct-border: #14532d;
     --missed: #3f1d1d;
     --missed-line: #fca5a5;
     --wrong: #fca5a5;
@@ -2403,7 +2402,6 @@ body.theme-dark .us-map {
     --hover-border: #ffd800;
     --correct: #ffffff;
     --correct-border: #000000;
-    --check: #000000;
     --missed: #000000;
     --missed-line: #ffffff;
     --wrong: #ffd800;
@@ -2453,15 +2451,6 @@ body.theme-dark .us-map {
     stroke-width: 2.5;
 }
 
-.us-map__check {
-    fill: none;
-    stroke: var(--check);
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    pointer-events: none;
-}
-
 .us-map__dc {
     fill: var(--dc);
     pointer-events: none;
@@ -2496,6 +2485,11 @@ body.theme-dark .us-map {
 
 .us-map:focus-visible .us-map__cursor {
     display: inline;
+}
+
+.quiz__keys {
+    margin: 8px 0 0;
+    font-size: 0.85rem;
 }
 
 .quiz__rotate-hint {
