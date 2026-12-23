@@ -2263,11 +2263,22 @@ body.theme-dark .photo-fields legend {
     text-align: left;
 }
 
+/* Wide: How to play and the leaderboard in a column left of the game. The second row takes the rest of the height,
+   so a tall game doesn't open a gap between the two. */
 @media (min-width: 960px) {
     .quiz {
         grid-template-columns: 250px minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "help game"
+            "board game";
+        gap: 16px 24px;
         align-items: start;
     }
+
+    .quiz__help-area { grid-area: help; }
+    .quiz__game { grid-area: game; }
+    .quiz__board-area { grid-area: board; }
 }
 
 .quiz__game,
@@ -2595,13 +2606,6 @@ body.theme-dark .quiz-result {
     margin: 16px 0 0;
     color: #475569;
     font-size: 0.8rem;
-}
-
-/* Leaderboard and "How to play" on top of each other, left of the map on a wide screen. */
-.quiz__side {
-    display: grid;
-    gap: 16px;
-    align-content: start;
 }
 
 /* "How to play": a blue panel in a plain sans-serif font, so it stands apart from the typewriter text. */

@@ -3,7 +3,7 @@ import ConfirmDelete from '../components/ConfirmDelete.jsx';
 import { formatScore } from './quizHelpers.js';
 
 /**
- * The public top 10, left of the map. Open on a wide screen, closed on a phone so the map comes first.
+ * The public top 10: left of the map on a wide screen, below it on a narrow one. Open on a wide screen, closed on a phone.
  * Shows the list it has while it loads a newer one, so it doesn't jump after a name is added.
  * @param leaderboard what useApiData returns for getLeaderboard
  * @param highlightId the game of this visitor, if it is on the list

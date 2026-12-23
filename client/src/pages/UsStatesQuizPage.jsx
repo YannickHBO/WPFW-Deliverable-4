@@ -145,15 +145,12 @@ export default function UsStatesQuizPage() {
         Click the state that is named above the map. One try per state; the clock runs from Start to the last state.
       </p>
 
+      {/* How to play, the game, then the leaderboard: the order on a phone. A wide screen puts the leaderboard
+          left of the map, under How to play (styles.css). */}
       <div className="quiz">
-        <div className="quiz__side">
-          <aside aria-label="How to play">
-            <HowToPlay keysId="quiz-keys" />
-          </aside>
-          <aside aria-label="Leaderboard">
-            <Leaderboard leaderboard={leaderboard} highlightId={namedId} onRemove={canEdit ? removeEntry : undefined} />
-          </aside>
-        </div>
+        <aside className="quiz__help-area" aria-label="How to play">
+          <HowToPlay keysId="quiz-keys" />
+        </aside>
 
         <section className="quiz__game" aria-label="Game">
           <div className="quiz__bar">
@@ -228,6 +225,10 @@ export default function UsStatesQuizPage() {
               target="_blank" rel="noreferrer">Wikimedia<span className="is-visually-hidden"> (opens in a new tab)</span></a>, public domain.
           </p>
         </section>
+
+        <aside className="quiz__board-area" aria-label="Leaderboard">
+          <Leaderboard leaderboard={leaderboard} highlightId={namedId} onRemove={canEdit ? removeEntry : undefined} />
+        </aside>
       </div>
 
       <p className="detail-page__back">
