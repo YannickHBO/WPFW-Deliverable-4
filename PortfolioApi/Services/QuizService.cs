@@ -32,7 +32,7 @@ public class QuizService(PortfolioDbContext db, [FromKeyedServices(QuizRules.Lim
 
         var entity = new QuizScore
         {
-            Nickname = score.Nickname,
+            Nickname = score.Nickname.ToUpperInvariant(), // Arcade style: "map" goes on the board as "MAP".
             Correct = score.Correct!.Value, // [Required], so never null here
             TimeMs = score.TimeMs!.Value,
             PlayedAt = DateTime.UtcNow

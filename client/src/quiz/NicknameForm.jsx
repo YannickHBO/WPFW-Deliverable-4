@@ -8,7 +8,7 @@ export default function NicknameForm({ onSave }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-    const nickname = event.currentTarget.elements.nickname.value.trim();
+    const nickname = event.currentTarget.elements.nickname.value.trim().toUpperCase();
     const error = findNicknameError(nickname);
     submit(event.currentTarget, error ? { nickname: error } : {}, () => onSave(nickname), (problem) =>
       problem.status === 429
@@ -19,8 +19,8 @@ export default function NicknameForm({ onSave }) {
 
   return (
     <form className="form quiz-name" noValidate onSubmit={handleSubmit}>
-      <FormField label="Your nickname" name="nickname" maxLength={20} autoComplete="nickname"
-        hint="Shown publicly. 3 to 20 characters: letters, digits, spaces, _ . or -" error={errors.nickname} />
+      <FormField label="Your initials" name="nickname" maxLength={3} autoComplete="off" autoCapitalize="characters"
+        spellCheck={false} hint="Shown publicly. 3 letters (A to Z) or digits." error={errors.nickname} />
       <p className="form-message is-error" role="alert">{message}</p>
       <div className="actions">
         <button className="button" type="submit" disabled={busy}>

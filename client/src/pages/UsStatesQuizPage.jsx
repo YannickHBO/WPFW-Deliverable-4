@@ -4,6 +4,7 @@ import { getLeaderboard, removeFromLeaderboard, submitScore } from '../api/quiz.
 import { useAuth } from '../auth/AuthContext.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import HowToPlay from '../quiz/HowToPlay.jsx';
 import Leaderboard from '../quiz/Leaderboard.jsx';
 import NicknameForm from '../quiz/NicknameForm.jsx';
 import UsMap from '../quiz/UsMap.jsx';
@@ -144,9 +145,14 @@ export default function UsStatesQuizPage() {
       </p>
 
       <div className="quiz">
-        <aside className="quiz__side" aria-label="Leaderboard">
-          <Leaderboard leaderboard={leaderboard} highlightId={namedId} onRemove={canEdit ? removeEntry : undefined} />
-        </aside>
+        <div className="quiz__side">
+          <aside aria-label="How to play">
+            <HowToPlay keysId="quiz-keys" />
+          </aside>
+          <aside aria-label="Leaderboard">
+            <Leaderboard leaderboard={leaderboard} highlightId={namedId} onRemove={canEdit ? removeEntry : undefined} />
+          </aside>
+        </div>
 
         <section className="quiz__game" aria-label="Game">
           <div className="quiz__bar">
@@ -177,9 +183,6 @@ export default function UsStatesQuizPage() {
             </span>
           </div>
 
-          <p id="quiz-keys" className="quiz__keys">
-            Keyboard: press Tab until the map has a frame, move between states with the arrow keys and choose with Enter.
-          </p>
           <UsMap
             mapRef={mapRef}
             resolved={resolved}

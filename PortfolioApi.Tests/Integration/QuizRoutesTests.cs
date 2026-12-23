@@ -18,7 +18,7 @@ public class QuizRoutesTests
     private const string Scores = "/api/quiz/us-states/scores";
     private const string Leaderboard = "/api/quiz/us-states/leaderboard";
 
-    private static object Score(string nickname = "Map fan", int correct = 48, int timeMs = 95_000) =>
+    private static object Score(string nickname = "map", int correct = 48, int timeMs = 95_000) =>
         new { nickname, correct, timeMs };
 
     /// <summary>A result that is already on the leaderboard.</summary>
@@ -48,7 +48,7 @@ public class QuizRoutesTests
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.ReadAsync<LeaderboardEntryDto>();
-        Assert.Equal(("Map fan", 48, 50, 95_000), (created.Nickname, created.Correct, created.Total, created.TimeMs));
+        Assert.Equal(("MAP", 48, 50, 95_000), (created.Nickname, created.Correct, created.Total, created.TimeMs)); // Sent as "map".
         var entry = Assert.Single(await client.GetFromJsonAsync<List<LeaderboardEntryDto>>(Leaderboard, Json.Options) ?? []);
         Assert.Equal(created.Id, entry.Id);
         Assert.Equal(DateTimeKind.Utc, entry.PlayedAt.Kind);
@@ -74,11 +74,11 @@ public class QuizRoutesTests
     }
 
     [Theory]
-    [InlineData("ab")]                          // Too short.
-    [InlineData("A name that is far too long")]
-    [InlineData(" Space")]                      // Space at the start.
-    [InlineData("<b>Bold</b>")]
-    [InlineData("Line\nbreak")]
+    [InlineData("AB")]                          // Too short.
+    [InlineData("ABCD")]                        // Too long.
+    [InlineData("AB\n")]                        // Three characters, but one is a line break.
+    [InlineData("<b>")]
+    [InlineData("ÅSA")]                         // Only A to Z.
     public async Task Submit_InvalidNickname_Returns400AndStoresNothing(string nickname)
     {
         // Arrange

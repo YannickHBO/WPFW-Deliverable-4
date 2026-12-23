@@ -16,10 +16,10 @@ export const formatClock = (ms) => formatTime(ms).slice(0, -2);
 /** What the leaderboard shows: the time for a perfect game, otherwise the number of correct states. */
 export const formatScore = ({ correct, total, timeMs }) => (correct === total ? formatTime(timeMs) : `${correct}/${total}`);
 
-/** The same rules as the API: 3 to 20 letters, digits, spaces, _ . or -, without a space at the start or end. */
+/** The same rule as the API: exactly 3 letters (A to Z) or digits, like on an arcade machine. */
 export function findNicknameError(nickname) {
-  if (nickname.length < 3 || nickname.length > 20) return 'Use 3 to 20 characters.';
-  if (!/^(?! )[\p{L}\p{N} _.-]+(?<! )$/u.test(nickname)) return 'Use only letters, digits, spaces, _ . or -.';
+  if (nickname.length !== 3) return 'Use exactly 3 characters.';
+  if (!/^[A-Za-z0-9]{3}$/.test(nickname)) return 'Use only letters A to Z or digits.';
   return '';
 }
 

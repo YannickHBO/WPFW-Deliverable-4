@@ -2487,11 +2487,6 @@ body.theme-dark .us-map {
     display: inline;
 }
 
-.quiz__keys {
-    margin: 8px 0 0;
-    font-size: 0.85rem;
-}
-
 .quiz__rotate-hint {
     display: none;
     margin: 8px 0 0;
@@ -2539,10 +2534,65 @@ body.theme-dark .quiz-result {
     margin-top: 8px;
 }
 
+/* Arcade style: three big capitals. */
+.quiz-name input {
+    width: 7ch;
+    font-size: 1.5rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+}
+
 .quiz__credit {
     margin: 16px 0 0;
     color: #475569;
     font-size: 0.8rem;
+}
+
+/* Leaderboard and "How to play" on top of each other, left of the map on a wide screen. */
+.quiz__side {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+}
+
+/* "How to play": a blue panel in a plain sans-serif font, so it stands apart from the typewriter text. */
+.quiz-help {
+    padding: 12px 18px;
+    border: 1px solid #93c5fd;
+    border-left: 5px solid #1d4ed8;
+    border-radius: 18px;
+    background: #eff6ff;
+    color: #1e3a8a;
+}
+
+body.theme-dark .quiz-help {
+    border-color: #1e40af;
+    border-left-color: #60a5fa;
+    background: #172a46;
+    color: #dbeafe;
+}
+
+.quiz-help summary {
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.quiz-help summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.quiz-help__body {
+    margin: 8px 0 0;
+    padding-left: 1.1em;
+    font-family: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.quiz-help__body li + li {
+    margin-top: 4px;
 }
 
 /* The leaderboard. */

@@ -4,14 +4,12 @@ using PortfolioApi.Quiz;
 namespace PortfolioApi.Dtos;
 
 /// <summary>
-/// Request body for POST /api/quiz/us-states/scores. Nickname: letters, digits, spaces, "_", "." and "-", without a
-/// space at the start or end; it is shown on a public page, so no other characters. Correct and TimeMs are nullable
-/// so that [Required] can see when they are missing.
+/// Request body for POST /api/quiz/us-states/scores. Nickname: exactly 3 letters (A to Z) or digits, like on an arcade
+/// machine; QuizService stores it in capitals. Correct and TimeMs are nullable so that [Required] can see when they
+/// are missing.
 /// </summary>
 public record SubmitQuizScoreDto(
-    [Required, StringLength(20, MinimumLength = 3),
-     RegularExpression(@"^(?! )[\p{L}\p{N} _.\-]+(?<! )$",
-         ErrorMessage = "Use letters, digits, spaces, _ . or -, without a space at the start or end.")]
+    [Required, RegularExpression("^[A-Za-z0-9]{3}$", ErrorMessage = "Use exactly 3 letters (A to Z) or digits.")]
     string Nickname,
     [Required, Range(1, QuizRules.StateCount)] int? Correct,
     [Required, Range(1, QuizRules.MaxTimeMs)] int? TimeMs);
