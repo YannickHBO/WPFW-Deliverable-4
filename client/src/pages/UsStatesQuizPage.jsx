@@ -83,6 +83,7 @@ export default function UsStatesQuizPage() {
 
   const mapRef = useRef(null);
   const resultRef = useRef(null);
+  const resumeRef = useRef(null);
 
   const target = phase === 'playing' ? order[answers.length] : null;
   const resolved = useMemo(
@@ -96,6 +97,16 @@ export default function UsStatesQuizPage() {
     if (phase === 'playing') mapRef.current.focus({ preventScroll: true });
     if (phase === 'finished') resultRef.current?.focus();
   }, [phase]);
+
+  // A pause hides the map. If the keyboard was on it, it goes to Resume instead of back to the top of the page.
+  const isPlaying = phase === 'playing';
+  const isPaused = isPlaying && pausedAt !== null;
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (isPaused && (focused === mapRef.current || focused === document.body)) {
+      resumeRef.current?.focus({ preventScroll: true });
+    }
+  }, [isPaused]);
 
   /** Start, Restart during a game and Play again: a new order, an empty map and the clock from zero. */
   function start() {
@@ -115,8 +126,19 @@ export default function UsStatesQuizPage() {
    * forward by the length of the pause: the time of the game leaves the pause out.
    */
   function pause() {
-    setPausedAt(performance.now());
+    setPausedAt((paused) => paused ?? performance.now()); // A second pause keeps the moment of the first.
   }
+
+  // Another tab, another app or a locked phone pauses the game, so the clock doesn't run on in the background.
+  // Coming back doesn't resume by itself: the player presses Resume when ready.
+  useEffect(() => {
+    if (phase !== 'playing') return undefined;
+    const pauseWhenHidden = () => {
+      if (document.visibilityState === 'hidden') pause();
+    };
+    document.addEventListener('visibilitychange', pauseWhenHidden);
+    return () => document.removeEventListener('visibilitychange', pauseWhenHidden);
+  }, [phase]);
 
   function resume({ focusMap = false } = {}) {
     setStartedAt((start) => start + (performance.now() - pausedAt));
@@ -162,8 +184,6 @@ export default function UsStatesQuizPage() {
     leaderboard.reload();
   }
 
-  const isPlaying = phase === 'playing';
-  const isPaused = isPlaying && pausedAt !== null;
   const wrongPick = lastPick && !lastPick.correct ? lastPick.code : null;
 
   return (
@@ -238,7 +258,9 @@ export default function UsStatesQuizPage() {
             {isPaused && (
               <div className="quiz__paused">
                 <p>Paused</p>
-                <button type="button" className="button" onClick={() => resume({ focusMap: true })}>Resume</button>
+                <button ref={resumeRef} type="button" className="button" onClick={() => resume({ focusMap: true })}>
+                  Resume
+                </button>
               </div>
             )}
           </div>
