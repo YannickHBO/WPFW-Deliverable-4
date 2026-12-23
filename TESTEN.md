@@ -104,7 +104,7 @@ uitslagen met een naam. Elke test heeft een eigen database.
 | Route | Verwacht | Test |
 |---|---|---|
 | `POST /api/quiz/us-states/scores` | 201, op het scorebord | `Submit_ValidScore_Returns201AndPutsItOnTheLeaderboard` |
-| | 400 bij 0 of 51 goed, geen tijd of meer dan een dag, niets opgeslagen | `Submit_ImpossibleScore_Returns400AndStoresNothing` |
+| | 400 bij 0 of 51 goed, minder dan 20 seconden of meer dan een dag, niets opgeslagen | `Submit_ImpossibleScore_Returns400AndStoresNothing` |
 | | 400 bij een te korte, te lange of onveilige naam, niets opgeslagen | `Submit_InvalidNickname_Returns400AndStoresNothing` |
 | | 429 na 60 uitslagen in een uur | `Submit_MoreThanTheHourlyLimit_Returns429AndStoresNoMore` |
 | `GET /leaderboard` | meeste goed eerst, dan snelste, alleen de top 10 | `Leaderboard_RanksMostCorrectFirstThenFastest_AndShowsOnlyTheTop10` |

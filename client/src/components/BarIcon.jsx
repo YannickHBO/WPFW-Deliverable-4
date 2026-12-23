@@ -19,7 +19,9 @@ const icons = {
   clock: 'M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M12 7 V12 H16.5',
   noClock: 'M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M12 7 V12 H16.5 M3 3 L21 21',
   sound: 'M4 9.5 V14.5 H7.5 L12.5 18.5 V5.5 L7.5 9.5 Z M16 9 A4 4 0 0 1 16 15 M18.5 6.5 A8 8 0 0 1 18.5 17.5',
-  noSound: 'M4 9.5 V14.5 H7.5 L12.5 18.5 V5.5 L7.5 9.5 Z M16 9 A4 4 0 0 1 16 15 M3 3 L21 21'
+  noSound: 'M4 9.5 V14.5 H7.5 L12.5 18.5 V5.5 L7.5 9.5 Z M16 9 A4 4 0 0 1 16 15 M3 3 L21 21',
+  pause: 'M6.5 5 H9.5 V19 H6.5 Z M14.5 5 H17.5 V19 H14.5 Z',
+  play: 'M7 4.5 L19 12 L7 19.5 Z'
 };
 
 /** A decorative icon: the button around it has the name for screen readers. */

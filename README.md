@@ -241,9 +241,10 @@ De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md
 
 Op `/play/us-states` wordt een staat genoemd en klik je die aan op de kaart, ook te spelen met het toetsenbord.
 Het spel draait helemaal in de browser: die kiest de volgorde van de staten, meet de tijd en telt de goede
-antwoorden. Alleen een uitslag met een naam gaat naar de API, zonder account. De API controleert dat de uitslag kan
-(1 tot 50 goed) en dat de naam veilig is, maar niet of hij echt gespeeld is: een Editor of Admin haalt een verzonnen
-uitslag van het scorebord. De kaart komt van Wikimedia Commons en is publiek domein (CC0).
+antwoorden. Alleen een uitslag met een naam gaat naar de API, zonder account. De naam is zoals bij een arcadekast
+drie letters of cijfers, in hoofdletters. De API controleert dat de uitslag kan (1 tot 50 goed, minstens 20 seconden),
+maar niet of hij echt gespeeld is: een Editor of Admin haalt een verzonnen uitslag van het scorebord.
+De kaart komt van Wikimedia Commons en is publiek domein (CC0).
 
 Een project kan een "Try it"-link hebben: een pagina op deze site of een https-adres.
 

@@ -12,7 +12,7 @@ public record SubmitQuizScoreDto(
     [Required, RegularExpression("^[A-Za-z0-9]{3}$", ErrorMessage = "Use exactly 3 letters (A to Z) or digits.")]
     string Nickname,
     [Required, Range(1, QuizRules.StateCount)] int? Correct,
-    [Required, Range(1, QuizRules.MaxTimeMs)] int? TimeMs);
+    [Required, Range(QuizRules.MinTimeMs, QuizRules.MaxTimeMs)] int? TimeMs);
 
 /// <summary>One line of the leaderboard. Ranked on Correct (most first), then TimeMs (fastest first).</summary>
 public record LeaderboardEntryDto(int Id, string Nickname, int Correct, int Total, int TimeMs, DateTime PlayedAt);

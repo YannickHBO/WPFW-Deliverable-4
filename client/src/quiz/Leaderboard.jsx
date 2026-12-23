@@ -3,7 +3,7 @@ import ConfirmDelete from '../components/ConfirmDelete.jsx';
 import { formatScore } from './quizHelpers.js';
 
 /**
- * The public top 10: left of the map on a wide screen, below it on a narrow one. Open on a wide screen, closed on a phone.
+ * The public top 10: left of the map on a wide screen, below it on a narrow one. Starts open; the visitor can fold it.
  * Shows the list it has while it loads a newer one, so it doesn't jump after a name is added.
  * @param leaderboard what useApiData returns for getLeaderboard
  * @param highlightId the game of this visitor, if it is on the list
@@ -11,7 +11,7 @@ import { formatScore } from './quizHelpers.js';
  */
 export default function Leaderboard({ leaderboard, highlightId, onRemove }) {
   const { data, status, reload } = leaderboard;
-  const [open, setOpen] = useState(() => window.matchMedia('(min-width: 701px)').matches);
+  const [open, setOpen] = useState(true);
 
   let content;
   if (data?.length) {

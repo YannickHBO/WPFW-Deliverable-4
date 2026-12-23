@@ -57,7 +57,7 @@ public class QuizRoutesTests
     [Theory]
     [InlineData(0, 95_000)]                     // Not one state correct.
     [InlineData(QuizRules.StateCount + 1, 95_000)]
-    [InlineData(50, 0)]                         // No time.
+    [InlineData(50, QuizRules.MinTimeMs - 1)]   // Faster than anyone can click 50 states.
     [InlineData(50, QuizRules.MaxTimeMs + 1)]   // More than a day.
     public async Task Submit_ImpossibleScore_Returns400AndStoresNothing(int correct, int timeMs)
     {

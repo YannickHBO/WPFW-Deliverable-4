@@ -31,14 +31,15 @@ function qualifies(result, board) {
   return result.correct > last.correct || (result.correct === last.correct && result.timeMs < last.timeMs);
 }
 
-/** The running clock, in whole seconds. */
-function Clock({ startedAt }) {
+/** The running clock, in whole seconds. Stands still at pausedAt while the game is paused. */
+function Clock({ startedAt, pausedAt }) {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
+    if (pausedAt !== null) return undefined;
     const timer = setInterval(() => setNow(performance.now()), 1000);
     return () => clearInterval(timer);
-  }, []);
-  return formatClock(now - startedAt);
+  }, [pausedAt]);
+  return formatClock((pausedAt ?? now) - startedAt);
 }
 
 /** What the screen reader says after an answer, and which state comes next. */
@@ -65,6 +66,7 @@ export default function UsStatesQuizPage() {
   const [answers, setAnswers] = useState([]); // the clicked state per asked state, in order
   const [lastPick, setLastPick] = useState(null); // { code, target, correct }
   const [startedAt, setStartedAt] = useState(0);
+  const [pausedAt, setPausedAt] = useState(null); // when the pause began; null while the clock runs
   const [result, setResult] = useState(null);
   const [namedId, setNamedId] = useState(null);
   const [cursor, setCursor] = useState(null);
@@ -96,12 +98,28 @@ export default function UsStatesQuizPage() {
     setResult(null);
     setNamedId(null);
     setStartedAt(performance.now());
+    setPausedAt(null);
     setPhase('playing');
+  }
+
+  /**
+   * Pause stops the clock and hides the map, so a pause can't be used to look for the state. Resume moves the start
+   * forward by the length of the pause: the time of the game leaves the pause out.
+   */
+  function pause() {
+    setPausedAt(performance.now());
+  }
+
+  function resume({ focusMap = false } = {}) {
+    setStartedAt((start) => start + (performance.now() - pausedAt));
+    setPausedAt(null);
+    // The Resume button on the map disappears with the pause: then the keyboard goes to the map.
+    if (focusMap) requestAnimationFrame(() => mapRef.current?.focus({ preventScroll: true }));
   }
 
   function pick(code) {
     // A state that has already been asked is never the answer anymore: a click on it doesn't count.
-    if (phase !== 'playing' || resolved[code]) return;
+    if (phase !== 'playing' || pausedAt !== null || resolved[code]) return;
     const next = [...answers, code];
     const correct = code === target;
     setAnswers(next);
@@ -115,6 +133,7 @@ export default function UsStatesQuizPage() {
   }
 
   function handleMapKey(event) {
+    if (pausedAt !== null) return;
     if (isArrowKey(event.key)) {
       event.preventDefault(); // The page doesn't scroll.
       setCursor((current) => (current ? neighbour(current, event.key) : 'KS')); // Kansas: the middle of the map.
@@ -136,13 +155,14 @@ export default function UsStatesQuizPage() {
   }
 
   const isPlaying = phase === 'playing';
+  const isPaused = isPlaying && pausedAt !== null;
   const wrongPick = lastPick && !lastPick.correct ? lastPick.code : null;
 
   return (
     <main className="page-content quiz-page">
       <h1>US States Quiz</h1>
       <p className="page-intro">
-        Click the state that is named above the map. One try per state; the clock runs from Start to the last state.
+        All 50 states on one map, as fast as you can. No ads, no account.
       </p>
 
       {/* How to play, the game, then the leaderboard: the order on a phone. A wide screen puts the leaderboard
@@ -164,12 +184,25 @@ export default function UsStatesQuizPage() {
           <div className="quiz__controls">
             {isPlaying && (
               <>
-                <span>State {answers.length + 1} of {order.length}</span>
+                {/* A phone shows "12/50", so the stats and the buttons stay on one line; screen readers get the words. */}
+                <span>
+                  <span className="quiz__progress-long">State {answers.length + 1} of {order.length}</span>
+                  <span className="quiz__progress-short" aria-hidden="true">{answers.length + 1}/{order.length}</span>
+                </span>
                 <span>{correctSoFar} correct</span>
-                {showClock && <span className="quiz__clock"><Clock key={startedAt} startedAt={startedAt} /></span>}
+                {showClock && (
+                  <span className="quiz__clock"><Clock key={startedAt} startedAt={startedAt} pausedAt={pausedAt} /></span>
+                )}
               </>
             )}
             <span className="quiz__toggles">
+              {/* Pause and play: the usual media buttons, which show what a click does. */}
+              {isPlaying && (
+                <button type="button" className="quiz__toggle" onClick={() => (isPaused ? resume() : pause())}>
+                  <BarIcon name={isPaused ? 'play' : 'pause'} className="quiz__toggle-icon" />
+                  <span className="quiz__toggle-label">{isPaused ? 'Resume' : 'Pause'}</span>
+                </button>
+              )}
               {isPlaying && (
                 <button type="button" className="quiz__toggle" onClick={() => setShowClock(!showClock)}>
                   <BarIcon name={showClock ? 'clock' : 'noClock'} className="quiz__toggle-icon" />
@@ -183,20 +216,28 @@ export default function UsStatesQuizPage() {
             </span>
           </div>
 
-          <UsMap
-            mapRef={mapRef}
-            resolved={resolved}
-            cursor={isPlaying ? cursor : null}
-            wrongPick={isPlaying ? wrongPick : null}
-            playing={isPlaying}
-            onPick={pick}
-            onKeyDown={handleMapKey}
-            describedBy="quiz-keys"
-          />
+          <div className={`quiz__map${isPaused ? ' is-paused' : ''}`}>
+            <UsMap
+              mapRef={mapRef}
+              resolved={resolved}
+              cursor={isPlaying ? cursor : null}
+              wrongPick={isPlaying ? wrongPick : null}
+              playing={isPlaying}
+              onPick={pick}
+              onKeyDown={handleMapKey}
+              describedBy="quiz-keys"
+            />
+            {isPaused && (
+              <div className="quiz__paused">
+                <p>Paused</p>
+                <button type="button" className="button" onClick={() => resume({ focusMap: true })}>Resume</button>
+              </div>
+            )}
+          </div>
           <p className="quiz__rotate-hint">Tip: turn your phone sideways for a bigger map.</p>
 
           <p className="quiz__feedback" role="status">
-            {isPlaying ? feedbackText(lastPick, target) : ''}
+            {isPaused ? 'Paused. The clock has stopped.' : isPlaying ? feedbackText(lastPick, target) : ''}
           </p>
 
           {phase === 'finished' && result && (

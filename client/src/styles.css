@@ -2347,6 +2347,10 @@ body.theme-dark .quiz__controls {
     margin-left: auto;
 }
 
+.quiz__progress-short {
+    display: none;
+}
+
 .quiz__clock {
     min-width: 3.5em;
     font-weight: 700;
@@ -2472,6 +2476,37 @@ body.theme-dark .us-map {
 .us-map:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 3px;
+}
+
+/* Paused: the map is hidden (but keeps its size), with "Paused" and a Resume button in its place. */
+.quiz__map {
+    position: relative;
+}
+
+.quiz__map.is-paused .us-map {
+    visibility: hidden;
+}
+
+.quiz__paused {
+    position: absolute;
+    inset: 12px 0 0; /* The map's margin-top stays free. */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 10px;
+    background: #f1f5f9;
+}
+
+body.theme-dark .quiz__paused {
+    background: #15202b;
+}
+
+.quiz__paused p {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
 }
 
 .us-map__state {
@@ -2727,6 +2762,25 @@ body.theme-dark .quiz-board__rule {
     .quiz__prompt strong {
         display: block;
         font-size: 1.4rem;
+    }
+
+    /* "12/50" instead of "State 12 of 50": the stats and the three buttons fit on one line, so the map doesn't move
+       when the game starts. The long text stays for screen readers. */
+    .quiz__controls {
+        column-gap: 10px;
+    }
+
+    .quiz__progress-long {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .quiz__progress-short {
+        display: inline;
     }
 }
 
