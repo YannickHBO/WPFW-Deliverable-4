@@ -2458,7 +2458,7 @@ body.theme-dark .us-map {
     --ocean: #000000;
     --land: #000000;
     --border: #ffffff;
-    --hover: #000000;
+    --hover: #ffd800; /* Filled, like in light and dark mode: a thin outline alone gets lost between the borders. */
     --hover-border: #ffd800;
     --correct: #ffffff;
     --correct-border: #000000;
