@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getLeaderboard, removeFromLeaderboard, submitScore } from '../api/quiz.js';
 import { useAuth } from '../auth/AuthContext.jsx';
+import BarIcon from '../components/BarIcon.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import HowToPlay from '../quiz/HowToPlay.jsx';
@@ -173,12 +174,14 @@ export default function UsStatesQuizPage() {
             )}
             <span className="quiz__toggles">
               {isPlaying && (
-                <button type="button" className="quiz__toggle" onClick={() => setShowClock(!showClock)}>
-                  {showClock ? 'Hide clock' : 'Show clock'}
+                <button type="button" className="quiz__toggle" aria-pressed={!showClock} onClick={() => setShowClock(!showClock)}>
+                  <BarIcon name="noClock" className="quiz__toggle-icon" />
+                  <span className="quiz__toggle-label">Hide clock</span>
                 </button>
               )}
-              <button type="button" className="quiz__toggle" onClick={() => setSoundOn(!soundOn)}>
-                {soundOn ? 'Mute sounds' : 'Turn sounds on'}
+              <button type="button" className="quiz__toggle" aria-pressed={!soundOn} onClick={() => setSoundOn(!soundOn)}>
+                <BarIcon name="noSound" className="quiz__toggle-icon" />
+                <span className="quiz__toggle-label">Mute sounds</span>
               </button>
             </span>
           </div>

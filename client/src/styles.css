@@ -2319,7 +2319,7 @@ body.theme-dark .quiz-board {
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 14px;
-    min-height: 32px;
+    min-height: 36px; /* The height of the buttons. */
     margin-top: 6px;
     color: #334155;
     font-size: 0.9rem;
@@ -2342,21 +2342,75 @@ body.theme-dark .quiz__controls {
     font-variant-numeric: tabular-nums;
 }
 
+/* Icon buttons, like those in the accessibility bar: pressed (filled) while the clock is hidden or the sound is off. */
 .quiz__toggle {
-    min-height: 32px;
-    padding: 2px 10px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     border: 1px solid currentColor;
     border-radius: 6px;
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 0.8rem;
     cursor: pointer;
+}
+
+.quiz__toggle[aria-pressed="true"] {
+    border-color: #1f2937;
+    background: #1f2937;
+    color: #ffffff;
+}
+
+body.theme-dark .quiz__toggle[aria-pressed="true"] {
+    border-color: #e5e7eb;
+    background: #e5e7eb;
+    color: #111827;
 }
 
 .quiz__toggle:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+}
+
+.quiz__toggle-icon {
+    width: 20px;
+    height: 20px;
+}
+
+/* The name of the button, as a tooltip below it. Until then it is clipped, so a screen reader still finds it. */
+.quiz__toggle-label {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 2;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #1f2937;
+    color: #ffffff;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+
+body.theme-dark .quiz__toggle-label {
+    background: #e5e7eb;
+    color: #111827;
+}
+
+.quiz__toggle:focus-visible .quiz__toggle-label {
+    clip-path: none;
+}
+
+/* Not after a tap: there the tooltip would stay. */
+@media (hover: hover) {
+    .quiz__toggle:hover .quiz__toggle-label {
+        clip-path: none;
+    }
 }
 
 /* The map. Colours are variables, so dark mode and high contrast only change the variables.
