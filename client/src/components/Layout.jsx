@@ -6,27 +6,20 @@ import Notice from './Notice.jsx';
 
 // Page order for the scroll cue: each page links to the next one, looping back to home.
 const pages = [
-  { path: '/', bodyClass: 'page-landing', label: 'Home' },
-  { path: '/whoami', bodyClass: 'page-whoami', label: 'Who Am I' },
-  { path: '/blog', bodyClass: 'page-blog', label: 'Blog' },
-  { path: '/projects', bodyClass: 'page-projects', label: 'Projects' },
-  { path: '/contact', bodyClass: 'page-contact', label: 'Contact' }
+  { path: '/', label: 'Home' },
+  { path: '/whoami', label: 'Who Am I' },
+  { path: '/blog', label: 'Blog' },
+  { path: '/projects', label: 'Projects' },
+  { path: '/contact', label: 'Contact' }
 ];
 
 export default function Layout() {
   const { pathname } = useLocation();
-  // A detail page such as /projects/3 belongs to /projects: same background, same next page. So does a playable
-  // project under /play.
+  // A detail page such as /projects/3 belongs to /projects: the same next page. So does a playable project under
+  // /play.
   const section = pathname.split('/')[1];
   const index = pages.findIndex((page) => page.path === `/${section === 'play' ? 'projects' : section}`);
-  const current = pages[index] ?? pages[0];
   const next = pages[(Math.max(index, 0) + 1) % pages.length];
-
-  // The page gradients in styles.css are keyed on a class on <body>.
-  useEffect(() => {
-    pages.forEach((page) => document.body.classList.remove(page.bodyClass));
-    document.body.classList.add(current.bodyClass);
-  }, [current.bodyClass]);
 
   // Braces, so nothing is returned: newer browsers return a Promise from scrollTo, which React can't handle here.
   useEffect(() => {

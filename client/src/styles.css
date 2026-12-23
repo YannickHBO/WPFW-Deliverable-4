@@ -28,7 +28,8 @@ body {
     font-family: 'Courier Prime', 'Courier New', Courier, monospace;
     line-height: 1.6;
     color: #1f3f70;
-    background: #f9fafb;
+    /* One calm colour on every page: the light counterpart of the blue-grey dark mode. White cards stand out on it. */
+    background: #eef2f6;
     text-align: center;
     overflow-x: hidden;
     max-width: 100vw;
@@ -85,35 +86,11 @@ body {
     transform: translateY(-1px);
 }
 
-.page-landing {
-    background: linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 35%, #faf5ff 100%);
-}
-
-.page-whoami {
-    background: linear-gradient(135deg, #bbf7d0 0%, #86efac 35%, #f0fdf4 100%);
-}
-
-.page-blog {
-    background: linear-gradient(135deg, #fed7aa 0%, #fdba74 35%, #fff7ed 100%);
-}
-
-.page-projects {
-    background: linear-gradient(135deg, #bfdbfe 0%, #93c5fd 35%, #f0f9ff 100%);
-}
-
-.page-contact {
-    background: linear-gradient(135deg, #cffafe 0%, #67e8f9 35%, #ecfeff 100%);
-}
-
 .page-content {
     max-width: 760px;
     margin: 120px auto 0;
     padding: 0 24px 80px;
     flex: 1;
-}
-
-.page-landing .page-content {
-    margin-top: 120px;
 }
 
 .profile-page {
@@ -206,14 +183,6 @@ body.theme-dark {
     --focus: #93c5fd;
     color-scheme: dark; /* Date picker, checkboxes and scrollbars follow the theme. */
     color: #e5e7eb;
-    background: #111820;
-}
-
-body.theme-dark.page-landing,
-body.theme-dark.page-whoami,
-body.theme-dark.page-blog,
-body.theme-dark.page-projects,
-body.theme-dark.page-contact {
     background: linear-gradient(145deg, #202a34 0%, #111820 68%, #18232e 100%);
 }
 
@@ -499,8 +468,8 @@ body.theme-dark .scroll-cue {
 }
 
 .content-card {
-    background: #ece9e9;
-    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
     border-radius: 18px;
     padding: 22px 20px;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
@@ -2259,8 +2228,64 @@ body.theme-dark .photo-fields legend {
 .quiz {
     display: grid;
     gap: 24px;
-    margin-top: 28px;
+    margin-top: 20px;
     text-align: left;
+}
+
+/* The maps: one link each, the current one filled. Wraps on a narrow phone. */
+.quiz-regions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.quiz-regions__link {
+    padding: 7px 16px;
+    border: 1px solid #94a3b8;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.quiz-regions__link:hover {
+    border-color: #1d4ed8;
+    color: #1d4ed8;
+}
+
+.quiz-regions__link[aria-current="page"] {
+    border-color: #1d4ed8;
+    background: #1d4ed8;
+    color: #ffffff;
+}
+
+body.theme-dark .quiz-regions__link {
+    border-color: #475569;
+    background: #1f2933;
+    color: #e5e7eb;
+}
+
+body.theme-dark .quiz-regions__link:hover {
+    border-color: #93c5fd;
+    color: #93c5fd;
+}
+
+body.theme-dark .quiz-regions__link[aria-current="page"] {
+    border-color: #93c5fd;
+    background: #93c5fd;
+    color: #0f172a;
+}
+
+.a11y-high-contrast #root .quiz-regions__link {
+    border: 1px solid #ffd800 !important;
+    text-decoration: none;
+}
+
+.a11y-high-contrast #root .quiz-regions__link[aria-current="page"] {
+    background: #ffd800 !important;
+    color: #000000 !important;
 }
 
 /* Wide: How to play and the leaderboard in a column left of the game. The second row takes the rest of the height,
@@ -2413,9 +2438,9 @@ body.theme-dark .quiz__toggle-label {
 }
 
 /* The map. Colours are variables, so dark mode and high contrast only change the variables.
-   Correct differs from an open state in lightness too (3:1 or more), and missed has stripes, so the hue is never
-   the only difference. */
-.us-map {
+   Correct differs from an open state or country in lightness too (3:1 or more), and missed has stripes, so the hue
+   is never the only difference. */
+.quiz-map {
     --ocean: #e0f2fe;
     --land: #ffffff;
     --border: #64748b;
@@ -2427,7 +2452,7 @@ body.theme-dark .quiz__toggle-label {
     --missed-line: #b91c1c;
     --wrong: #b91c1c;
     --cursor: #1d4ed8;
-    --dc: #94a3b8;
+    --context: #cbd5e1;
     display: block;
     width: 100%;
     height: auto;
@@ -2438,7 +2463,7 @@ body.theme-dark .quiz__toggle-label {
     -webkit-tap-highlight-color: transparent;
 }
 
-body.theme-dark .us-map {
+body.theme-dark .quiz-map {
     --ocean: #15202b;
     --land: #2b3a48;
     --border: #94a3b8;
@@ -2450,15 +2475,15 @@ body.theme-dark .us-map {
     --missed-line: #fca5a5;
     --wrong: #fca5a5;
     --cursor: #fde047;
-    --dc: #64748b;
+    --context: #1f2a35;
 }
 
 /* Black, white and yellow only, like the rest of the high contrast mode. #root: stronger than the dark theme. */
-.a11y-high-contrast #root .us-map {
+.a11y-high-contrast #root .quiz-map {
     --ocean: #000000;
     --land: #000000;
     --border: #ffffff;
-    --hover: #000000;
+    --hover: #ffd800;
     --hover-border: #ffd800;
     --correct: #ffffff;
     --correct-border: #000000;
@@ -2466,10 +2491,9 @@ body.theme-dark .us-map {
     --missed-line: #ffffff;
     --wrong: #ffd800;
     --cursor: #ffd800;
-    --dc: #ffffff;
 }
 
-.us-map:focus-visible {
+.quiz-map:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 3px;
 }
@@ -2479,7 +2503,7 @@ body.theme-dark .us-map {
     position: relative;
 }
 
-.quiz__map.is-paused .us-map {
+.quiz__map.is-paused .quiz-map {
     visibility: hidden;
 }
 
@@ -2505,7 +2529,7 @@ body.theme-dark .quiz__paused {
     font-weight: 700;
 }
 
-.us-map__state {
+.quiz-map__area {
     fill: var(--land);
     stroke: var(--border);
     stroke-width: 1;
@@ -2513,42 +2537,59 @@ body.theme-dark .quiz__paused {
     transition: fill 0.15s ease;
 }
 
-.us-map.is-playing .us-map__state:not(.is-correct, .is-missed) {
+.quiz-map.is-playing .quiz-map__area:not(.is-correct, .is-missed) {
     cursor: pointer;
 }
 
 @media (hover: hover) {
-    .us-map.is-playing .us-map__state:not(.is-correct, .is-missed):hover {
+    .quiz-map.is-playing .quiz-map__area:not(.is-correct, .is-missed):hover {
         fill: var(--hover);
         stroke: var(--hover-border);
     }
 }
 
-.us-map__state.is-correct {
+.quiz-map__area.is-correct {
     fill: var(--correct);
     stroke: var(--correct-border);
 }
 
-.us-map__state.is-missed {
-    fill: url(#us-map-stripes);
+.quiz-map__area.is-missed {
+    fill: url(#quiz-map-stripes);
 }
 
-.us-map__stripes-back {
+.quiz-map__stripes-back {
     fill: var(--missed);
 }
 
-.us-map__stripes-line {
+.quiz-map__stripes-line {
     stroke: var(--missed-line);
     stroke-width: 2.5;
 }
 
-.us-map__dc {
-    fill: var(--dc);
+/* Land that is not part of the game: Washington D.C., or the land around Europe or Africa. */
+.quiz-map__context {
+    fill: var(--context);
+    stroke: var(--border);
+    stroke-width: 0.5;
+    stroke-linejoin: round;
     pointer-events: none;
 }
 
-.us-map__insets,
-.us-map__leader {
+/* High contrast has no grey: dots, so it looks like neither open nor answered land. */
+.a11y-high-contrast #root .quiz-map__context {
+    fill: url(#quiz-map-dots);
+}
+
+.quiz-map__dots-back {
+    fill: #000000;
+}
+
+.quiz-map__dots-dot {
+    fill: #ffffff;
+}
+
+.quiz-map__lines,
+.quiz-map__leader {
     fill: none;
     stroke: var(--border);
     stroke-width: 0.8;
@@ -2556,26 +2597,46 @@ body.theme-dark .quiz__paused {
 }
 
 /* Outlines on top of the map: a wrong pick (dashed) and the keyboard cursor (only with keyboard focus). */
-.us-map__wrong,
-.us-map__cursor {
+.quiz-map__wrong,
+.quiz-map__cursor {
     fill: none;
     stroke-width: 3;
     stroke-linejoin: round;
     pointer-events: none;
 }
 
-.us-map__wrong {
+.quiz-map__wrong {
     stroke: var(--wrong);
     stroke-dasharray: 6 3;
 }
 
-.us-map__cursor {
+.quiz-map__cursor {
     display: none;
     stroke: var(--cursor);
 }
 
-.us-map:focus-visible .us-map__cursor {
+.quiz-map:focus-visible .quiz-map__cursor {
     display: inline;
+}
+
+.quiz__map-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    aspect-ratio: 1000 / 794;
+    margin: 12px 0 0;
+    border-radius: 10px;
+    background: #f1f5f9;
+}
+
+.quiz__map-message p {
+    margin: 0;
+}
+
+body.theme-dark .quiz__map-message {
+    background: #15202b;
 }
 
 .quiz__rotate-hint {
@@ -2754,7 +2815,7 @@ body.theme-dark .quiz-board__rule {
         padding: 12px 8px;
     }
 
-    /* "Find" and the state on two lines for every state, so the map doesn't move when a long name comes up. */
+    /* "Find" and the name on two lines every time, so the map doesn't move when a long name comes up. */
     .quiz__prompt strong {
         display: block;
         font-size: 1.4rem;

@@ -16,8 +16,9 @@ import NewProjectPage from './pages/NewProjectPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
-// The quiz has its own file with the map (about 45 kB), loaded only when someone opens the quiz.
-const UsStatesQuizPage = lazy(() => import('./pages/UsStatesQuizPage.jsx'));
+// The quiz has its own file, loaded only when someone opens it. Each map is a file of its own as well
+// (quiz/regions.js). /play/us-states, /play/europe and /play/africa; any other name gives "Page not found".
+const GeographyQuizPage = lazy(() => import('./pages/GeographyQuizPage.jsx'));
 
 const loadingQuiz = (
   <main className="page-content">
@@ -40,8 +41,8 @@ export default function App() {
         <Route path="projects/:projectId" element={<ProjectPage />} />
         <Route path="projects/:projectId/edit" element={<EditProjectPage />} />
         <Route
-          path="play/us-states"
-          element={<Suspense fallback={loadingQuiz}><UsStatesQuizPage /></Suspense>}
+          path="play/:region"
+          element={<Suspense fallback={loadingQuiz}><GeographyQuizPage /></Suspense>}
         />
         <Route path="contact" element={<ContactPage />} />
         <Route path="login" element={<LoginPage />} />
