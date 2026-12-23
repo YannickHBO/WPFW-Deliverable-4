@@ -1,7 +1,7 @@
-// The map of Europe for the geography quiz: one SVG path per country, in a 1000 794 coordinate system
-// (Lambert azimuthal equal-area). Generated once from Natural Earth 1:10m admin-0 countries, which is public domain:
-// https://www.naturalearthdata.com/. Borders as the Netherlands sees them (the Natural Earth point-of-view file for
-// the Netherlands); Western Sahara and Abyei are drawn but not part of the game.
+// The map of Europe for the geography quiz: one SVG path per country, in a 1000 x 794
+// coordinate system (Lambert azimuthal equal-area). Generated once from Natural Earth 1:10m admin-0 countries,
+// which is public domain: https://www.naturalearthdata.com/. Borders as the Netherlands sees them (the Natural
+// Earth point-of-view file for the Netherlands).
 // centre: a point inside the country. neighbours: the countries it shares a border with, each with the middle of
 // that border. Both are for moving between countries with the arrow keys. circle: the middle of the extra circle
 // that very small countries get, in the sea nearby.

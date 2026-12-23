@@ -249,7 +249,9 @@ uitslag van het scorebord. Een onbekende kaart geeft 404.
 
 De kaart van de VS komt van Wikimedia Commons en is publiek domein (CC0).
 Europa en Afrika komen van Natural Earth (publiek domein), met de grenzen zoals Nederland ze ziet.
-De Westelijke Sahara staat op de kaart, maar wordt niet gevraagd.
+De Westelijke Sahara staat op de kaart, maar wordt niet gevraagd. Abyei hoort bij Soedan, zoals voor 2011, en de
+Ilemi-driehoek bij Kenia, dat het bestuurt. Bir Tawil hoort bij Soedan: het ligt ten zuiden van de grens van 1899
+die de kaart volgt.
 
 Een project kan een "Try it"-link hebben: een pagina op deze site of een https-adres.
 
