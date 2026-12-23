@@ -17,6 +17,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
     public DbSet<BlogPostImage> BlogPostImages => Set<BlogPostImage>();
     public DbSet<ProjectImage> ProjectImages => Set<ProjectImage>();
+    public DbSet<QuizGame> QuizGames => Set<QuizGame>();
 
     /// <summary>The keys that encrypt the cookies (see Program.cs).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -33,6 +34,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             project.Property(p => p.Description).HasMaxLength(2000).IsRequired();
             project.Property(p => p.Category).HasMaxLength(50).IsRequired();
             project.Property(p => p.GitHubUrl).HasMaxLength(300);
+            project.Property(p => p.TryItUrl).HasMaxLength(300);
 
             // One project has many screenshots; deleting a project deletes its screenshots.
             project.HasMany(p => p.Images)
@@ -66,7 +68,12 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 // Private repository, so no GitHubUrl.
                 new Project { Id = 7, Title = "UI Rearrange (GW2 addon)", Category = "Game modding", Date = new DateOnly(2026, 11, 11), InProgress = true,
                     Description = "A Guild Wars 2 addon (Nexus) that lets players move, scale and hide parts of the game's HUD, adds a compact squad panel, custom boon icons and warnings. It works purely on the rendered picture via DirectX 11 draw-call hooks and Windows OCR, and never reads or writes game memory, so it stays within ArenaNet's rules.",
-                    Tags = ["C++", "DirectX 11", "ImGui"] });
+                    Tags = ["C++", "DirectX 11", "ImGui"] },
+                new Project { Id = 8, Title = "US States Quiz", Category = "Web development", Date = new DateOnly(2026, 12, 23),
+                    Description = "A geography game you can play on this site: a state is named at the top, and you click it on the map of the United States. One try per state and the clock runs from Start to the last state, with a public top 10. The server picks the order of the states and measures the time itself, so a made-up result can't end up on the leaderboard. It can also be played with the keyboard.",
+                    GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
+                    TryItUrl = "/play/us-states",
+                    Tags = ["React", "SVG", "ASP.NET Core"] });
         });
 
         modelBuilder.Entity<BlogPost>(post =>
@@ -176,6 +183,14 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
         {
             image.Property(i => i.Url).HasMaxLength(300).IsRequired();
             image.Property(i => i.Alt).HasMaxLength(300).IsRequired();
+        });
+
+        // The US states quiz (see Quiz/QuizRules.cs). Index on StartedAt for the cleanup of unnamed games.
+        modelBuilder.Entity<QuizGame>(game =>
+        {
+            game.Property(g => g.StateOrder).HasMaxLength(200).IsRequired();
+            game.Property(g => g.Nickname).HasMaxLength(20);
+            game.HasIndex(g => g.StartedAt);
         });
 
         // The three roles exist as soon as the migrations have run. Fixed Ids and ConcurrencyStamps,

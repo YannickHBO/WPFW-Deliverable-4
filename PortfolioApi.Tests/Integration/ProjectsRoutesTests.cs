@@ -304,6 +304,45 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         Assert.Equal(countBefore, await CountProjectsAsync());
     }
 
+    [Theory]
+    [InlineData("/play/us-states")]
+    [InlineData("https://example.com/demo")]
+    public async Task Create_AsEditorWithTryItLink_Returns201AndStoresTheLink(string tryItUrl)
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var body = new { title = "Playable", description = "Made by a test.", category = "Testing", date = "2026-12-23", tryItUrl };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.ReadAsync<ProjectDto>();
+        Assert.Equal(tryItUrl, created.TryItUrl);
+        Assert.Equal(tryItUrl, (await FindProjectAsync(created.Id))!.TryItUrl);
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("//example.com/other-site")]
+    [InlineData("play/us-states")]
+    public async Task Create_AsEditorWithInvalidTryItLink_Returns400AndStoresNothing(string tryItUrl)
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var countBefore = await CountProjectsAsync();
+        var body = new { title = "Playable", description = "Made by a test.", category = "Testing", date = "2026-12-23", tryItUrl };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("TryItUrl", await response.Content.ReadAsStringAsync());
+        Assert.Equal(countBefore, await CountProjectsAsync());
+    }
+
     // ---------- PUT ----------
 
     [Theory]

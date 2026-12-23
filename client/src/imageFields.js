@@ -3,6 +3,9 @@
  * it receives, so a form always sends them, also when there are none.
  */
 
+/** An address on this site ("/...") or a full https address. "//" or "/\" at the start would be another site. */
+export const isAllowedAddress = (url) => /^(\/|https:\/\/)[^\s/\\]\S*$/.test(url);
+
 /** Reads the inputs "images[0].url", "images[0].alt", "images[1].url" and so on, in the order of the form. */
 export function readImages(form) {
   const images = [];
@@ -26,7 +29,7 @@ export function findImageErrors(images, noun, container) {
     const name = `images[${index}]`;
     if (!url) {
       errors[`${name}.url`] = `Enter an address, or remove this ${noun}.`;
-    } else if (!/^(\/|https:\/\/)[^\s/\\]\S*$/.test(url)) {
+    } else if (!isAllowedAddress(url)) {
       errors[`${name}.url`] = 'Enter an address without spaces that starts with / or https://.';
     } else if (images.findIndex((image) => image.url === url) < index) {
       errors[`${name}.url`] = `This ${noun} is already in the ${container}.`;

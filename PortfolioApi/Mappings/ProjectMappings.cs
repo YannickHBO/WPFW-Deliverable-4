@@ -12,7 +12,8 @@ public static class ProjectMappings
             project.Images
                 .OrderBy(image => image.SortOrder)
                 .Select(image => new ProjectImageDto(image.Url, image.Alt))
-                .ToList());
+                .ToList(),
+            project.TryItUrl);
 
     public static Project ToEntity(this CreateProjectDto dto) => new()
     {
@@ -20,6 +21,7 @@ public static class ProjectMappings
         Description = dto.Description,
         Category = dto.Category,
         GitHubUrl = dto.GitHubUrl,
+        TryItUrl = EmptyToNull(dto.TryItUrl),
         Date = dto.Date!.Value, // [Required], so never null here
         InProgress = dto.InProgress,
         Tags = CleanTags(dto.Tags),
@@ -33,12 +35,15 @@ public static class ProjectMappings
         project.Description = dto.Description;
         project.Category = dto.Category;
         project.GitHubUrl = dto.GitHubUrl;
+        project.TryItUrl = EmptyToNull(dto.TryItUrl);
         project.Date = dto.Date!.Value;
         project.InProgress = dto.InProgress;
         project.Tags = CleanTags(dto.Tags);
         project.Images.Clear();
         project.Images.AddRange(ToImageEntities(dto.Images));
     }
+
+    private static string? EmptyToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     private static List<string> CleanTags(IEnumerable<string>? tags) =>
         (tags ?? []).Select(tag => tag.Trim()).ToList();

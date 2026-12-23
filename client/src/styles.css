@@ -2250,3 +2250,389 @@ body.theme-dark .photo-fields legend {
 .contact-sent h2:focus {
     outline: none; /* Only focused by the page itself, not with the keyboard. */
 }
+
+/* ---- US States Quiz (/play/us-states) ---- */
+.page-content.quiz-page {
+    max-width: 1200px;
+}
+
+.quiz {
+    display: grid;
+    gap: 24px;
+    margin-top: 28px;
+    text-align: left;
+}
+
+@media (min-width: 960px) {
+    .quiz {
+        grid-template-columns: 250px minmax(0, 1fr);
+        align-items: start;
+    }
+}
+
+.quiz__game,
+.quiz-board {
+    padding: 18px;
+    border: 1px solid #cbd5e1;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+body.theme-dark .quiz__game,
+body.theme-dark .quiz-board {
+    border-color: #394653;
+    background: #1f2933;
+    color: #e5e7eb;
+}
+
+/* Always the same height, so the map doesn't move when the game starts. */
+.quiz__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    min-height: 4.5rem;
+}
+
+.quiz__prompt {
+    margin: 0;
+    color: #1f3f70;
+    font-size: 1.3rem;
+}
+
+.quiz__prompt strong {
+    font-size: 1.6rem;
+}
+
+.quiz__stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    margin: 0;
+    color: #334155;
+    font-size: 0.9rem;
+}
+
+body.theme-dark .quiz__stats {
+    color: #cbd5e1;
+}
+
+.quiz__clock {
+    min-width: 3.5em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.quiz__clock-toggle {
+    min-height: 32px;
+    padding: 2px 10px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.quiz__clock-toggle:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+/* The map. Colours are variables, so dark mode and high contrast only change the variables.
+   Correct gets a check mark and missed gets stripes, so the colours are never the only difference. */
+.us-map {
+    --ocean: #e0f2fe;
+    --land: #ffffff;
+    --border: #64748b;
+    --hover: #bfdbfe;
+    --hover-border: #1d4ed8;
+    --correct: #86efac;
+    --correct-border: #166534;
+    --check: #14532d;
+    --missed: #fee2e2;
+    --missed-line: #b91c1c;
+    --wrong: #b91c1c;
+    --cursor: #1d4ed8;
+    --dc: #94a3b8;
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 12px;
+    border-radius: 10px;
+    background: var(--ocean);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body.theme-dark .us-map {
+    --ocean: #15202b;
+    --land: #2b3a48;
+    --border: #94a3b8;
+    --hover: #1e3a8a;
+    --hover-border: #93c5fd;
+    --correct: #166534;
+    --correct-border: #86efac;
+    --check: #dcfce7;
+    --missed: #3f1d1d;
+    --missed-line: #fca5a5;
+    --wrong: #fca5a5;
+    --cursor: #fde047;
+    --dc: #64748b;
+}
+
+/* Black, white and yellow only, like the rest of the high contrast mode. #root: stronger than the dark theme. */
+.a11y-high-contrast #root .us-map {
+    --ocean: #000000;
+    --land: #000000;
+    --border: #ffffff;
+    --hover: #000000;
+    --hover-border: #ffd800;
+    --correct: #ffffff;
+    --correct-border: #000000;
+    --check: #000000;
+    --missed: #000000;
+    --missed-line: #ffffff;
+    --wrong: #ffd800;
+    --cursor: #ffd800;
+    --dc: #ffffff;
+}
+
+.us-map:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+.us-map__state {
+    fill: var(--land);
+    stroke: var(--border);
+    stroke-width: 1;
+    stroke-linejoin: round;
+    transition: fill 0.15s ease;
+}
+
+.us-map.is-playing .us-map__state:not(.is-correct, .is-missed) {
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .us-map.is-playing .us-map__state:not(.is-correct, .is-missed):hover {
+        fill: var(--hover);
+        stroke: var(--hover-border);
+    }
+}
+
+.us-map__state.is-correct {
+    fill: var(--correct);
+    stroke: var(--correct-border);
+}
+
+.us-map__state.is-missed {
+    fill: url(#us-map-stripes);
+}
+
+.us-map__stripes-back {
+    fill: var(--missed);
+}
+
+.us-map__stripes-line {
+    stroke: var(--missed-line);
+    stroke-width: 2.5;
+}
+
+.us-map__check {
+    fill: none;
+    stroke: var(--check);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.us-map__dc {
+    fill: var(--dc);
+    pointer-events: none;
+}
+
+.us-map__insets,
+.us-map__leader {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 0.8;
+    pointer-events: none;
+}
+
+/* Outlines on top of the map: a wrong pick (dashed) and the keyboard cursor (only with keyboard focus). */
+.us-map__wrong,
+.us-map__cursor {
+    fill: none;
+    stroke-width: 3;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.us-map__wrong {
+    stroke: var(--wrong);
+    stroke-dasharray: 6 3;
+}
+
+.us-map__cursor {
+    display: none;
+    stroke: var(--cursor);
+}
+
+.us-map:focus-visible .us-map__cursor {
+    display: inline;
+}
+
+.quiz__rotate-hint {
+    display: none;
+    margin: 8px 0 0;
+    font-size: 0.85rem;
+}
+
+.quiz__feedback {
+    min-height: 1.6em;
+    margin: 10px 0 0;
+    font-weight: 700;
+}
+
+/* No empty space under the map after the game. The element stays, so a screen reader still hears new text. */
+.quiz__feedback:empty,
+.quiz__game .form-message:empty {
+    min-height: 0;
+    margin: 0;
+}
+
+.quiz-result {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #cbd5e1;
+}
+
+body.theme-dark .quiz-result {
+    border-color: #394653;
+}
+
+.quiz-result h2 {
+    margin: 0 0 6px;
+    font-size: 1.4rem;
+}
+
+.quiz-result h2:focus {
+    outline: none; /* Only focused by the page itself, not with the keyboard. */
+}
+
+.quiz-result p {
+    margin: 0 0 8px;
+}
+
+.quiz-name {
+    max-width: 380px;
+    margin-top: 8px;
+}
+
+.quiz__credit {
+    margin: 16px 0 0;
+    color: #475569;
+    font-size: 0.8rem;
+}
+
+/* The leaderboard. */
+.quiz-board summary {
+    padding: 2px 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.quiz-board summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.quiz-board__list {
+    margin: 12px 0 0;
+    padding-left: 1.8em;
+}
+
+.quiz-board__list li {
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(100, 116, 139, 0.3);
+}
+
+.quiz-board__list li.is-mine {
+    font-weight: 700;
+}
+
+.quiz-board__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+
+.quiz-board__name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word; /* Whole words where possible; "anywhere" would cut "Wizard" in two. */
+}
+
+.quiz-board__score {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* For an Editor or Admin: on its own line, so the name keeps its width. */
+.quiz-board__remove {
+    flex-basis: 100%;
+}
+
+.quiz-board__remove > .button {
+    min-height: 32px;
+    padding: 2px 10px;
+    font-size: 0.8rem;
+}
+
+.quiz-board__message,
+.quiz-board__rule {
+    margin: 10px 0 0;
+    font-size: 0.85rem;
+}
+
+.quiz-board__rule {
+    color: #475569;
+}
+
+body.theme-dark .quiz__credit,
+body.theme-dark .quiz-board__rule {
+    color: #aab8c7;
+}
+
+@media (max-width: 700px) {
+    /* The map gets almost the whole width of the phone. */
+    .quiz__game {
+        margin-inline: -10px;
+        padding: 12px 8px;
+    }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+    .quiz__rotate-hint {
+        display: block;
+    }
+}
+
+/* "try it" on a project: purple, next to the blue "open source". */
+.badge--try {
+    color: #6d28d9;
+}
+
+body.theme-dark .badge--try {
+    color: #c4b5fd;
+}

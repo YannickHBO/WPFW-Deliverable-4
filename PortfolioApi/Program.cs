@@ -8,6 +8,7 @@ using PortfolioApi.Contact;
 using PortfolioApi.Data;
 using PortfolioApi.GitHub;
 using PortfolioApi.Models;
+using PortfolioApi.Quiz;
 using PortfolioApi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -123,6 +124,15 @@ builder.Services.AddSingleton<RateLimiter>(_ => new FixedWindowRateLimiter(new F
     Window = TimeSpan.FromHours(1)
 }));
 builder.Services.AddScoped<IContactService, ContactService>();
+
+// The US states quiz. Its own limit on new games, separate from the contact form's: a keyed service.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddKeyedSingleton<RateLimiter>(QuizRules.LimiterKey, (_, _) => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+{
+    PermitLimit = QuizRules.GamesPerHour, // games per hour, for all visitors together
+    Window = TimeSpan.FromHours(1)
+}));
+builder.Services.AddScoped<IQuizService, QuizService>();
 
 // HTTP layer + Swagger (Swashbuckle.AspNetCore). The filter checks the CSRF token on every POST, PUT and DELETE,
 // also on routes added later. It is part of "WithViews"; this API has no views.

@@ -6,7 +6,7 @@ Testproject: [`PortfolioApi.Tests`](PortfolioApi.Tests), in de solution `Portfol
 dotnet test
 ```
 
-Uitkomst: 66 tests, alle geslaagd.
+Uitkomst: 97 tests, alle geslaagd.
 
 ## Aanpak
 
@@ -53,6 +53,8 @@ Bij `DELETE` verdwijnen de screenshots van het project ook.
 | | 400 zonder beschrijving, niets opgeslagen | `Create_AsEditorWithoutScreenshotDescription_Returns400AndStoresNothing` |
 | | 400 bij hetzelfde screenshot twee keer, niets opgeslagen | `Create_AsEditorWithTheSameScreenshotTwice_Returns400AndStoresNothing` |
 | | 400 bij meer dan 10, niets opgeslagen | `Create_AsEditorWithMoreThanTenScreenshots_Returns400AndStoresNothing` |
+| | 201 met een "Try it"-link op deze site of https | `Create_AsEditorWithTryItLink_Returns201AndStoresTheLink` |
+| | 400 bij een "Try it"-link als `javascript:` of `//`, niets opgeslagen | `Create_AsEditorWithInvalidTryItLink_Returns400AndStoresNothing` |
 
 Foto's bij blogposts volgen dezelfde regels (`ImageRules`), getest in `BlogPostsRoutesTests`.
 
@@ -96,6 +98,31 @@ Contactformulier (uitbreiding): `ContactRoutesTests`.
 | | spambot: 204, niets verstuurd | `Send_InvisibleFieldFilledIn_Returns204ButSendsNothing` |
 | | 429 na 10 berichten in een uur | `Send_MoreThanTenInAnHour_Returns429AndSendsNoMore` |
 
+US States Quiz (uitbreiding): `QuizRoutesTests`. Elke test heeft een eigen database. De tests wachten niet op de
+klok, maar zetten het begin of einde van een spel terug in de database.
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `POST /api/quiz/us-states/games` | 201, alle 50 staten één keer, spel opgeslagen | `Start_Returns201WithEveryStateOnceAndStoresTheGame` |
+| | ruimt spellen zonder naam van meer dan een dag op, het scorebord blijft | `Start_RemovesUnnamedGamesOlderThanADayButKeepsTheLeaderboard` |
+| | 429 na 300 spellen in een uur | `Start_MoreThanTheHourlyLimit_Returns429` |
+| `POST /games/{id}/finish` | 200, tijd gemeten door de server | `Finish_AllCorrect_Returns200WithTheTimeMeasuredByTheServer` |
+| | telt alleen de goede antwoorden | `Finish_SomeWrong_CountsOnlyTheCorrectAnswers` |
+| | sneller dan 15 seconden: niet naar het scorebord | `Finish_FasterThanAPersonCanClick_DoesNotQualifyForTheLeaderboard` |
+| | niet beter dan de top 10: niet naar het scorebord | `Finish_NotBetterThanTheTop10_DoesNotQualify` |
+| | 409 bij een tweede keer, eerste uitslag blijft | `Finish_Twice_Returns409AndKeepsTheFirstResult` |
+| | 404 bij een onbekend spel | `Finish_UnknownGame_Returns404` |
+| | 404 na meer dan een uur | `Finish_StartedMoreThanAnHourAgo_Returns404` |
+| | 400 bij 49 antwoorden of een onbekende code, spel blijft open | `Finish_InvalidAnswers_Returns400AndLeavesTheGameOpen` |
+| `POST /games/{id}/name` | 204, op het scorebord | `Name_QualifyingResult_Returns204AndPutsItOnTheLeaderboard` |
+| | 409 bij een tweede naam, eerste blijft | `Name_Twice_Returns409AndKeepsTheFirstName` |
+| | 409 na meer dan 15 minuten | `Name_MoreThan15MinutesAfterFinishing_Returns409` |
+| | 409 voor een spel dat nog loopt | `Name_GameNotFinished_Returns409` |
+| | 400 bij een te korte, te lange of onveilige naam | `Name_InvalidNickname_Returns400` |
+| `GET /leaderboard` | meeste goed eerst, dan snelste, alleen de top 10 | `Leaderboard_RanksMostCorrectFirstThenFastest_AndShowsOnlyTheTop10` |
+| `DELETE /leaderboard/{id}` | zonder aanmelding 401, als Gast 403, uitslag blijft | `RemoveFromLeaderboard_Anonymous_Returns401AndAsGuest403` |
+| | als Editor 204, uitslag weg | `RemoveFromLeaderboard_AsEditor_Returns204AndRemovesTheResult` |
+
 ## Coverage
 
 ```bash
@@ -107,8 +134,8 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 
 | | Hele API | CRUD (controllers en services van projecten en blogposts) |
 |---|---|---|
-| Lines | 82,7 % | 100 % |
-| Branches | 54,5 % | 80 % |
+| Lines | 86,6 % | 100 % |
+| Branches | 69,9 % | 80 % |
 
 De tests dekken wat de opdracht vraagt (de tien CRUD-routes, registratie en login) en de beveiliging van de
 beheerroutes. Elke regel van de CRUD-code wordt uitgevoerd. Twee takken niet: `DELETE` met een onbekend id
@@ -119,4 +146,6 @@ getest:
 - **Het contactformulier:** een storing bij Resend. Met de hand getest met een ongeldige sleutel.
 - **De beheerroute:** de gevallen 404 en 409. Die zijn met de hand getest tegen een SQL Server-database.
 - **`Program.cs`:** de migraties bij het starten en Swagger. In de tests staan die uit.
+- **De quiz:** een naam voor een onbekend spel (404). Het spelen zelf, met muis en toetsenbord, is met de hand en
+  in een browser getest.
 - **`AuthController`:** `logout`, `me` en het terugdraaien van een registratie als de rol Gast ontbreekt.

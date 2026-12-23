@@ -17,6 +17,7 @@ client/                React-frontend (Vite)
   src/components/      Herbruikbare onderdelen
   src/hooks/           Laden van gegevens, versturen van formulieren
   src/pages/           Een component per pagina
+  src/quiz/            De kaart en onderdelen van de US States Quiz
 scripts/               assign-role.sql: rol toekennen
 compose.yaml           Start frontend, API en database samen in containers
 PortfolioApi.slnx      Solution met API en testproject
@@ -228,10 +229,24 @@ gebruikers daardoor aangemeld.
 | `GET /api/admin/users`, `POST /api/admin/users/{id}/editor` | Admin |
 | `GET /api/github/activity` | Iedereen |
 | `POST /api/contact` | Iedereen, samen maximaal 10 berichten per uur |
+| `POST /api/quiz/us-states/games` | Iedereen, samen maximaal 300 nieuwe spellen per uur |
+| `POST /api/quiz/us-states/games/{id}/finish`, `/name` | Iedereen |
+| `GET /api/quiz/us-states/leaderboard` | Iedereen |
+| `DELETE /api/quiz/us-states/leaderboard/{id}` | Editor, Admin |
 
 Een schrijfverzoek zonder aanmelding geeft 401, een aangemelde gebruiker zonder Editor- of Admin-rol 403 en een
 verzoek zonder geldig CSRF-token 400.
 De statuscodes per route en de bijbehorende tests staan in [TESTEN.md](TESTEN.md).
+
+## US States Quiz
+
+Op `/play/us-states` wordt een staat genoemd en klik je die aan op de kaart, ook te spelen met het toetsenbord.
+De browser laat meteen zien of een klik goed is. De API bepaalt de volgorde van de staten, meet zelf de tijd en
+telt aan het eind opnieuw na, zodat een verzonnen uitslag niet op het scorebord komt. Een uitslag onder de 15
+seconden telt niet mee. Een naam op het scorebord kan tot 15 minuten na het spel, zonder account. Spellen zonder
+naam verdwijnen na een dag. De kaart komt van Wikimedia Commons en is publiek domein (CC0).
+
+Een project kan een "Try it"-link hebben: een pagina op deze site of een https-adres.
 
 ## Testen
 
@@ -242,7 +257,7 @@ dotnet test
 ```
 
 ```
-Passed!  - Failed:     0, Passed:    66, Skipped:     0, Total:    66, Duration: 2 s - PortfolioApi.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    97, Skipped:     0, Total:    97, Duration: 3 s - PortfolioApi.Tests.dll (net10.0)
 ```
 
 De tests draaien op een eigen SQLite-database in het geheugen; SQL Server en internet zijn niet nodig.

@@ -15,6 +15,9 @@ public static partial class ImageRules
     [GeneratedRegex(@"^(/|https://)[^\s/\\]\S*$")]
     private static partial Regex AllowedUrl();
 
+    /// <summary>An address on this site ("/...") or a full https address, without spaces. Also used for other links.</summary>
+    public static bool IsAllowedAddress(string url) => AllowedUrl().IsMatch(url);
+
     /// <param name="urls">The addresses in the order of the request; null when the request has no images.</param>
     /// <param name="noun">What an image is called in the messages, such as "photo".</param>
     /// <param name="container">What the images belong to, such as "post".</param>
@@ -30,7 +33,7 @@ public static partial class ImageRules
             string[] member = [$"Images[{index++}].Url"];
             if (string.IsNullOrEmpty(url)) continue; // [Required] on the image DTO reports this one.
 
-            if (!AllowedUrl().IsMatch(url))
+            if (!IsAllowedAddress(url))
                 yield return new ValidationResult("The address must start with / or https:// and contain no spaces.", member);
             else if (!seen.Add(url))
                 yield return new ValidationResult($"This {noun} is already in the {container}.", member);

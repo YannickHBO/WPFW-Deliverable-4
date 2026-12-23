@@ -8,6 +8,9 @@ public class Project
     public string Description { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
     public string? GitHubUrl { get; set; }
+
+    /// <summary>Where the project can be tried out: a page on this site ("/play/...") or a full https address.</summary>
+    public string? TryItUrl { get; set; }
     public DateOnly Date { get; set; }
 
     /// <summary>True while I'm still working on the project.</summary>

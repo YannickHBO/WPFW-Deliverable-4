@@ -2,11 +2,11 @@ import { Link } from 'react-router-dom';
 import useFormSubmit from '../hooks/useFormSubmit.js';
 import FormField from './FormField.jsx';
 import PhotoFields from './PhotoFields.jsx';
-import { findImageErrors, readImages } from '../imageFields.js';
+import { findImageErrors, isAllowedAddress, readImages } from '../imageFields.js';
 
 /**
- * The form's text as the API expects it, with the screenshots (see imageFields.js). An empty GitHub link is null: an
- * empty text is not a valid address.
+ * The form's text as the API expects it, with the screenshots (see imageFields.js). An empty GitHub or Try it link is
+ * null: an empty text is not a valid address.
  */
 function readForm(form) {
   const text = (name) => form.elements[name].value.trim();
@@ -17,6 +17,7 @@ function readForm(form) {
     date: text('date'),
     inProgress: form.elements.inProgress.checked,
     gitHubUrl: text('gitHubUrl') || null,
+    tryItUrl: text('tryItUrl') || null,
     tags: text('tags').split(',').map((tag) => tag.trim()).filter(Boolean),
     images: readImages(form)
   };
@@ -24,7 +25,7 @@ function readForm(form) {
 
 /** The same rules as the API, so most mistakes show up without a request. The API checks them again. */
 function findErrors(project) {
-  const { title, category, description, date, gitHubUrl, tags, images } = project;
+  const { title, category, description, date, gitHubUrl, tryItUrl, tags, images } = project;
   const errors = findImageErrors(images, 'screenshot', 'project');
   if (!title) errors.title = 'Enter a title.';
   if (!category) errors.category = 'Enter a category.';
@@ -32,6 +33,9 @@ function findErrors(project) {
   if (!date) errors.date = 'Choose a date.';
   if (gitHubUrl && !/^https?:\/\/\S+$/.test(gitHubUrl)) {
     errors.gitHubUrl = 'Enter a full address that starts with https://, or leave this empty.';
+  }
+  if (tryItUrl && !isAllowedAddress(tryItUrl)) {
+    errors.tryItUrl = 'Enter an address without spaces that starts with / or https://, or leave this empty.';
   }
   if (tags.length > 3) errors.tags = 'Use at most 3 tags.';
   else if (tags.some((tag) => tag.length > 30)) errors.tags = 'A tag can have at most 30 characters.';
@@ -70,6 +74,9 @@ export default function ProjectForm({ project, onSave, cancelTo }) {
       <FormField label="GitHub link (optional)" name="gitHubUrl" type="url" maxLength={300}
         hint="With a link, the project gets the label 'open source'. Leave it empty if the code is not public."
         defaultValue={project?.gitHubUrl ?? ''} error={errors.gitHubUrl} />
+      <FormField label="Try it link (optional)" name="tryItUrl" maxLength={300}
+        hint="Where visitors can try the project: a page on this site, such as /play/us-states, or a full https address."
+        defaultValue={project?.tryItUrl ?? ''} error={errors.tryItUrl} />
       <FormField label="Tags (optional)" name="tags" hint="At most 3, separated by commas. For example: React, C#"
         defaultValue={project?.tags.join(', ')} error={errors.tags} />
       <PhotoFields images={project?.images} errors={errors} onRemove={clearErrors}
