@@ -2289,14 +2289,21 @@ body.theme-dark .quiz-board {
 /* Always the same height, so the map doesn't move when the game starts. */
 .quiz__bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px 16px;
     min-height: 4.5rem;
 }
 
+/* The button keeps its place on the right; a long state name wraps within the prompt instead. */
+.quiz__bar > .button {
+    flex-shrink: 0;
+}
+
 .quiz__prompt {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word; /* Only for very large text, where even one word doesn't fit. */
     margin: 0;
     color: #1f3f70;
     font-size: 1.3rem;
@@ -2668,6 +2675,12 @@ body.theme-dark .quiz-board__rule {
     .quiz__game {
         margin-inline: -10px;
         padding: 12px 8px;
+    }
+
+    /* "Find" and the state on two lines for every state, so the map doesn't move when a long name comes up. */
+    .quiz__prompt strong {
+        display: block;
+        font-size: 1.4rem;
     }
 }
 
