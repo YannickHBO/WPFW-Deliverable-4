@@ -2623,10 +2623,11 @@ body.theme-dark .quiz-help {
     font-weight: 700;
 }
 
+/* Name, score and (for an Editor or Admin) Delete on one line; wraps only with very large text. */
 .quiz-board__row {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 4px 10px;
 }
 
@@ -2639,11 +2640,6 @@ body.theme-dark .quiz-help {
 .quiz-board__score {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-}
-
-/* For an Editor or Admin: on its own line, so the name keeps its width. */
-.quiz-board__remove {
-    flex-basis: 100%;
 }
 
 .quiz-board__remove > .button {
