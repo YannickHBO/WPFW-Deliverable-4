@@ -8,7 +8,7 @@
 
 html {
     scroll-behavior: smooth;
-    overflow-x: hidden;
+    overflow-x: clip;
     overscroll-behavior-x: none;
     overscroll-behavior-y: contain;
     scrollbar-width: none;
@@ -31,9 +31,8 @@ body {
     /* One calm colour on every page: the light counterpart of the blue-grey dark mode. White cards stand out on it. */
     background: #eef2f6;
     text-align: center;
-    overflow-x: hidden;
+    overflow-x: clip; /* clip, not hidden: hidden makes body its own scroll box, and then sticky elements never stick. */
     max-width: 100vw;
-    touch-action: pan-y;
     position: relative;
     /* Room for the accessibility bar. */
     padding-top: var(--bar-height);
@@ -610,7 +609,7 @@ p {
 @media (max-width: 700px) {
     html,
     body {
-        overflow-x: hidden;
+        overflow-x: clip;
     }
 
     .page-content {
@@ -875,7 +874,6 @@ p {
         scroll-snap-type: x mandatory;
         overscroll-behavior-x: contain;
         scrollbar-width: none;
-        touch-action: pan-x pan-y;
     }
 
     .blog-gallery__track::-webkit-scrollbar {
@@ -2331,6 +2329,25 @@ body.theme-dark .quiz-board {
     min-height: 4.5rem;
 }
 
+/* A phone held sideways: the map is taller than the screen, so the bar with "Find ..." stays at the top while you
+   scroll the map, instead of scrolling up after every answer. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .quiz__bar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        min-height: 0;
+        padding: 6px 0;
+        background: #eef2f6;
+        border-bottom: 1px solid #cbd5e1;
+    }
+
+    body.theme-dark .quiz__bar {
+        background: #17212b;
+        border-bottom-color: #334155;
+    }
+}
+
 /* The button keeps its place on the right; a long state name wraps within the prompt instead. */
 .quiz__bar > .button {
     flex-shrink: 0;
@@ -2441,6 +2458,8 @@ body.theme-dark .quiz__toggle-label {
    Correct differs from an open state or country in lightness too (3:1 or more), and missed has stripes, so the hue
    is never the only difference. */
 .quiz-map {
+    /* Pinch zoom and scrolling stay, but two quick taps on two areas never zoom in. */
+    touch-action: manipulation;
     --ocean: #e0f2fe;
     --land: #ffffff;
     --border: #64748b;
