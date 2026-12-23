@@ -4,7 +4,8 @@ namespace PortfolioApi.Dtos;
 
 /// <summary>
 /// What the API returns for a project. A project is open source only when it has a public GitHubUrl;
-/// without one it is treated as closed source. Images are the screenshots, in gallery order.
+/// without one it is treated as closed source. Images are the screenshots, in gallery order. TryItUrl: where the
+/// project can be tried out, such as "/play/us-states"; null when it can't.
 /// </summary>
 public record ProjectDto(
     int Id,
@@ -15,12 +16,13 @@ public record ProjectDto(
     DateOnly Date,
     bool InProgress,
     IReadOnlyList<string> Tags,
-    IReadOnlyList<ProjectImageDto> Images);
+    IReadOnlyList<ProjectImageDto> Images,
+    string? TryItUrl);
 
 /// <summary>
 /// Request body for POST /api/projects. No Id: the database generates it. Date is nullable so that
 /// [Required] can see a missing date; a plain DateOnly would silently become 0001-01-01. Images are optional;
-/// their order is the gallery order.
+/// their order is the gallery order. TryItUrl is a page on this site ("/play/...") or a full https address.
 /// </summary>
 public record CreateProjectDto(
     [Required, StringLength(100, MinimumLength = 1)] string Title,
@@ -30,10 +32,13 @@ public record CreateProjectDto(
     [Required] DateOnly? Date,
     List<string>? Tags = null,
     bool InProgress = false,
-    [MaxLength(ImageRules.MaxImages)] List<ProjectImageDto>? Images = null) : IValidatableObject
+    [MaxLength(ImageRules.MaxImages)] List<ProjectImageDto>? Images = null,
+    [StringLength(300)] string? TryItUrl = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ProjectTagRules.Validate(Tags).Concat(ImageRules.Validate(Images?.Select(i => i?.Url), "screenshot", "project"));
+        ProjectTagRules.Validate(Tags)
+            .Concat(ImageRules.Validate(Images?.Select(i => i?.Url), "screenshot", "project"))
+            .Concat(ProjectTagRules.ValidateTryItUrl(TryItUrl));
 }
 
 /// <summary>
@@ -47,10 +52,13 @@ public record UpdateProjectDto(
     [Required] DateOnly? Date,
     List<string>? Tags = null,
     bool InProgress = false,
-    [MaxLength(ImageRules.MaxImages)] List<ProjectImageDto>? Images = null) : IValidatableObject
+    [MaxLength(ImageRules.MaxImages)] List<ProjectImageDto>? Images = null,
+    [StringLength(300)] string? TryItUrl = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ProjectTagRules.Validate(Tags).Concat(ImageRules.Validate(Images?.Select(i => i?.Url), "screenshot", "project"));
+        ProjectTagRules.Validate(Tags)
+            .Concat(ImageRules.Validate(Images?.Select(i => i?.Url), "screenshot", "project"))
+            .Concat(ProjectTagRules.ValidateTryItUrl(TryItUrl));
 }
 
 /// <summary>A screenshot of a project, used for both input and output. Alt text is required (WCAG 1.1.1).</summary>
@@ -58,7 +66,9 @@ public record ProjectImageDto(
     [Required, StringLength(300, MinimumLength = 1)] string Url,
     [Required, StringLength(300, MinimumLength = 1)] string Alt);
 
-/// <summary>Business rules for project tags: at most 3, each 1–30 characters, no duplicates.</summary>
+/// <summary>
+/// Business rules for project tags: at most 3, each 1–30 characters, no duplicates. And for the "Try it" link.
+/// </summary>
 public static class ProjectTagRules
 {
     public const int MaxTags = 3;
@@ -78,5 +88,13 @@ public static class ProjectTagRules
 
         if (tags.Select(tag => tag?.Trim().ToLowerInvariant()).Distinct().Count() != tags.Count)
             yield return new ValidationResult("Tags must be unique.", member);
+    }
+
+    /// <summary>The same rule as for image addresses: on this site or https, without spaces.</summary>
+    public static IEnumerable<ValidationResult> ValidateTryItUrl(string? url)
+    {
+        if (!string.IsNullOrEmpty(url) && !ImageRules.IsAllowedAddress(url))
+            yield return new ValidationResult("The address must start with / or https:// and contain no spaces.",
+                [nameof(CreateProjectDto.TryItUrl)]);
     }
 }

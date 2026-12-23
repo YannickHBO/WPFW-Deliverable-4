@@ -1,11 +1,28 @@
+import { Link } from 'react-router-dom';
 import { formatMonthYear } from '../format.js';
+
+/** "try it": a page on this site opens here, another site in a new tab. */
+function TryItLink({ project }) {
+  const label = <span className="is-visually-hidden">: {project.title}</span>;
+  return project.tryItUrl.startsWith('/') ? (
+    <Link className="badge badge--link badge--try" to={project.tryItUrl}>
+      try it{label} <span aria-hidden="true">→</span>
+    </Link>
+  ) : (
+    <a className="badge badge--link badge--try" href={project.tryItUrl} target="_blank" rel="noreferrer">
+      try it{label} <span aria-hidden="true">↗</span>
+      <span className="is-visually-hidden"> (opens in a new tab)</span>
+    </a>
+  );
+}
 
 /** The badges and the line with category and date: the same on the card and on the detail page. */
 export default function ProjectSummary({ project }) {
   return (
     <>
-      {(project.inProgress || project.gitHubUrl) && (
+      {(project.inProgress || project.gitHubUrl || project.tryItUrl) && (
         <div className="project-card__badges">
+          {project.tryItUrl && <TryItLink project={project} />}
           {project.inProgress && <span className="badge badge--progress">in progress</span>}
           {project.gitHubUrl && (
             <a className="badge badge--link" href={project.gitHubUrl} target="_blank" rel="noreferrer">

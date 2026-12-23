@@ -6,7 +6,7 @@ Testproject: [`PortfolioApi.Tests`](PortfolioApi.Tests), in de solution `Portfol
 dotnet test
 ```
 
-Uitkomst: 66 tests, alle geslaagd.
+Uitkomst: 85 tests, alle geslaagd.
 
 ## Aanpak
 
@@ -53,6 +53,8 @@ Bij `DELETE` verdwijnen de screenshots van het project ook.
 | | 400 zonder beschrijving, niets opgeslagen | `Create_AsEditorWithoutScreenshotDescription_Returns400AndStoresNothing` |
 | | 400 bij hetzelfde screenshot twee keer, niets opgeslagen | `Create_AsEditorWithTheSameScreenshotTwice_Returns400AndStoresNothing` |
 | | 400 bij meer dan 10, niets opgeslagen | `Create_AsEditorWithMoreThanTenScreenshots_Returns400AndStoresNothing` |
+| | 201 met een "Try it"-link op deze site of https | `Create_AsEditorWithTryItLink_Returns201AndStoresTheLink` |
+| | 400 bij een "Try it"-link als `javascript:` of `//`, niets opgeslagen | `Create_AsEditorWithInvalidTryItLink_Returns400AndStoresNothing` |
 
 Foto's bij blogposts volgen dezelfde regels (`ImageRules`), getest in `BlogPostsRoutesTests`.
 
@@ -96,6 +98,19 @@ Contactformulier (uitbreiding): `ContactRoutesTests`.
 | | spambot: 204, niets verstuurd | `Send_InvisibleFieldFilledIn_Returns204ButSendsNothing` |
 | | 429 na 10 berichten in een uur | `Send_MoreThanTenInAnHour_Returns429AndSendsNoMore` |
 
+US States Quiz (uitbreiding): `QuizRoutesTests`. Het spel zelf draait in de browser; de API bewaart alleen
+uitslagen met een naam. Elke test heeft een eigen database.
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `POST /api/quiz/us-states/scores` | 201, op het scorebord | `Submit_ValidScore_Returns201AndPutsItOnTheLeaderboard` |
+| | 400 bij 0 of 51 goed, minder dan 20 seconden of meer dan een dag, niets opgeslagen | `Submit_ImpossibleScore_Returns400AndStoresNothing` |
+| | 400 bij een te korte, te lange of onveilige naam, niets opgeslagen | `Submit_InvalidNickname_Returns400AndStoresNothing` |
+| | 429 na 60 uitslagen in een uur | `Submit_MoreThanTheHourlyLimit_Returns429AndStoresNoMore` |
+| `GET /leaderboard` | meeste goed eerst, dan snelste, alleen de top 10 | `Leaderboard_RanksMostCorrectFirstThenFastest_AndShowsOnlyTheTop10` |
+| `DELETE /leaderboard/{id}` | zonder aanmelding 401, als Gast 403, uitslag blijft | `Remove_Anonymous_Returns401AndAsGuest403` |
+| | als Editor 204, uitslag weg | `Remove_AsEditor_Returns204AndRemovesTheResult` |
+
 ## Coverage
 
 ```bash
@@ -107,8 +122,8 @@ reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:cove
 
 | | Hele API | CRUD (controllers en services van projecten en blogposts) |
 |---|---|---|
-| Lines | 82,7 % | 100 % |
-| Branches | 54,5 % | 80 % |
+| Lines | 85,6 % | 100 % |
+| Branches | 68 % | 80 % |
 
 De tests dekken wat de opdracht vraagt (de tien CRUD-routes, registratie en login) en de beveiliging van de
 beheerroutes. Elke regel van de CRUD-code wordt uitgevoerd. Twee takken niet: `DELETE` met een onbekend id
@@ -119,4 +134,5 @@ getest:
 - **Het contactformulier:** een storing bij Resend. Met de hand getest met een ongeldige sleutel.
 - **De beheerroute:** de gevallen 404 en 409. Die zijn met de hand getest tegen een SQL Server-database.
 - **`Program.cs`:** de migraties bij het starten en Swagger. In de tests staan die uit.
+- **De quiz:** het spelen zelf, met muis en toetsenbord, is met de hand en in een browser getest.
 - **`AuthController`:** `logout`, `me` en het terugdraaien van een registratie als de rol Gast ontbreekt.

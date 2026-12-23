@@ -15,8 +15,10 @@ const pages = [
 
 export default function Layout() {
   const { pathname } = useLocation();
-  // A detail page such as /projects/3 belongs to /projects: same background, same next page.
-  const index = pages.findIndex((page) => page.path === `/${pathname.split('/')[1]}`);
+  // A detail page such as /projects/3 belongs to /projects: same background, same next page. So does a playable
+  // project under /play.
+  const section = pathname.split('/')[1];
+  const index = pages.findIndex((page) => page.path === `/${section === 'play' ? 'projects' : section}`);
   const current = pages[index] ?? pages[0];
   const next = pages[(Math.max(index, 0) + 1) % pages.length];
 

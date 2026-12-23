@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 /**
  * A Delete button that first asks for confirmation. Uses the browser's own <dialog>: it keeps the keyboard focus
@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
  */
 export default function ConfirmDelete({ what, onDelete }) {
   const dialogRef = useRef(null);
+  const titleId = useId(); // A page can have more than one, such as the leaderboard of the quiz.
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -38,8 +39,8 @@ export default function ConfirmDelete({ what, onDelete }) {
       <button type="button" className="button button--danger" onClick={open}>
         Delete
       </button>
-      <dialog ref={dialogRef} className="confirm-dialog" aria-labelledby="confirm-title">
-        <h2 id="confirm-title">Delete {what}?</h2>
+      <dialog ref={dialogRef} className="confirm-dialog" aria-labelledby={titleId}>
+        <h2 id={titleId}>Delete {what}?</h2>
         <p>This cannot be undone.</p>
         <p className="form-message is-error" role="alert">{error}</p>
         <div className="actions">

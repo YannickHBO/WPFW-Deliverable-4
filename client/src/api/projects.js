@@ -2,8 +2,8 @@ import { apiRequest } from './client.js';
 
 /**
  * @typedef {{id:number, title:string, description:string, category:string, gitHubUrl:string|null, date:string,
- *   inProgress:boolean, tags:string[], images:{url:string, alt:string}[]}} Project  date e.g. "2026-11-11";
- *   images are the screenshots, in gallery order
+ *   inProgress:boolean, tags:string[], images:{url:string, alt:string}[], tryItUrl:string|null}} Project
+ *   date e.g. "2026-11-11"; images are the screenshots, in gallery order; tryItUrl e.g. "/play/us-states"
  */
 
 const path = (id) => `/projects/${encodeURIComponent(id)}`;

@@ -492,6 +492,10 @@ namespace PortfolioApi.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("TryItUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.HasKey("Id");
 
                     b.ToTable("Projects");
@@ -567,6 +571,18 @@ namespace PortfolioApi.Migrations
                             InProgress = true,
                             Tags = "[\"C\\u002B\\u002B\",\"DirectX 11\",\"ImGui\"]",
                             Title = "UI Rearrange (GW2 addon)"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Category = "Web development",
+                            Date = new DateOnly(2026, 12, 23),
+                            Description = "A simple US states quiz. I enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads. For now it's only the US states; I'll slowly expand it to other regions.",
+                            GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
+                            InProgress = false,
+                            Tags = "[\"React\",\"SVG\",\"ASP.NET Core\"]",
+                            Title = "US States Quiz",
+                            TryItUrl = "/play/us-states"
                         });
                 });
 
@@ -599,6 +615,33 @@ namespace PortfolioApi.Migrations
                     b.HasIndex("ProjectId");
 
                     b.ToTable("ProjectImages");
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.QuizScore", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Correct")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nickname")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("PlayedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TimeMs")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("QuizScores");
                 });
 
             modelBuilder.Entity("PortfolioApi.Models.User", b =>

@@ -14,13 +14,20 @@ const icons = {
   readAloud: 'M4 9.5 V14.5 H7.5 L12.5 18.5 V5.5 L7.5 9.5 Z M16 9 A4 4 0 0 1 16 15 M18.5 6.5 A8 8 0 0 1 18.5 17.5',
   hideImages: 'M4 5 H20 V19 H4 Z M4 16 L9 11 L13 15 L15.5 12.5 L20 17 M3 21.5 L21 2.5',
   largeCursor: 'M6 3 L18.5 13.5 H12.8 L16 20 L13.2 21.3 L10.2 14.8 L6 18.5 Z',
-  reset: 'M4.5 5 V10 H9.5 M4.8 10 A8 8 0 1 1 4.5 14.5'
+  reset: 'M4.5 5 V10 H9.5 M4.8 10 A8 8 0 1 1 4.5 14.5',
+  // For the quiz: the clock and the sound as they are now, with a slash through them when off.
+  clock: 'M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M12 7 V12 H16.5',
+  noClock: 'M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M12 7 V12 H16.5 M3 3 L21 21',
+  sound: 'M4 9.5 V14.5 H7.5 L12.5 18.5 V5.5 L7.5 9.5 Z M16 9 A4 4 0 0 1 16 15 M18.5 6.5 A8 8 0 0 1 18.5 17.5',
+  noSound: 'M4 9.5 V14.5 H7.5 L12.5 18.5 V5.5 L7.5 9.5 Z M16 9 A4 4 0 0 1 16 15 M3 3 L21 21',
+  pause: 'M6.5 5 H9.5 V19 H6.5 Z M14.5 5 H17.5 V19 H14.5 Z',
+  play: 'M7 4.5 L19 12 L7 19.5 Z'
 };
 
 /** A decorative icon: the button around it has the name for screen readers. */
-export default function BarIcon({ name }) {
+export default function BarIcon({ name, className = 'a11y-bar__icon' }) {
   return (
-    <svg className="a11y-bar__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d={icons[name]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

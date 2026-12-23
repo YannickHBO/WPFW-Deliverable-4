@@ -17,6 +17,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
     public DbSet<BlogPostImage> BlogPostImages => Set<BlogPostImage>();
     public DbSet<ProjectImage> ProjectImages => Set<ProjectImage>();
+    public DbSet<QuizScore> QuizScores => Set<QuizScore>();
 
     /// <summary>The keys that encrypt the cookies (see Program.cs).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -33,6 +34,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             project.Property(p => p.Description).HasMaxLength(2000).IsRequired();
             project.Property(p => p.Category).HasMaxLength(50).IsRequired();
             project.Property(p => p.GitHubUrl).HasMaxLength(300);
+            project.Property(p => p.TryItUrl).HasMaxLength(300);
 
             // One project has many screenshots; deleting a project deletes its screenshots.
             project.HasMany(p => p.Images)
@@ -66,7 +68,12 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 // Private repository, so no GitHubUrl.
                 new Project { Id = 7, Title = "UI Rearrange (GW2 addon)", Category = "Game modding", Date = new DateOnly(2026, 11, 11), InProgress = true,
                     Description = "A Guild Wars 2 addon (Nexus) that lets players move, scale and hide parts of the game's HUD, adds a compact squad panel, custom boon icons and warnings. It works purely on the rendered picture via DirectX 11 draw-call hooks and Windows OCR, and never reads or writes game memory, so it stays within ArenaNet's rules.",
-                    Tags = ["C++", "DirectX 11", "ImGui"] });
+                    Tags = ["C++", "DirectX 11", "ImGui"] },
+                new Project { Id = 8, Title = "US States Quiz", Category = "Web development", Date = new DateOnly(2026, 12, 23),
+                    Description = "A simple US states quiz. I enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads. For now it's only the US states; I'll slowly expand it to other regions.",
+                    GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
+                    TryItUrl = "/play/us-states",
+                    Tags = ["React", "SVG", "ASP.NET Core"] });
         });
 
         modelBuilder.Entity<BlogPost>(post =>
@@ -177,6 +184,9 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             image.Property(i => i.Url).HasMaxLength(300).IsRequired();
             image.Property(i => i.Alt).HasMaxLength(300).IsRequired();
         });
+
+        // The leaderboard of the US states quiz (see Quiz/QuizRules.cs).
+        modelBuilder.Entity<QuizScore>(score => score.Property(s => s.Nickname).HasMaxLength(20).IsRequired());
 
         // The three roles exist as soon as the migrations have run. Fixed Ids and ConcurrencyStamps,
         // so EF Core doesn't see a "changed" role (and generate a new migration) on every build.

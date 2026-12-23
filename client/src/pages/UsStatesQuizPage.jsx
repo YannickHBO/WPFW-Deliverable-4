@@ -1,0 +1,315 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { getLeaderboard, removeFromLeaderboard, submitScore } from '../api/quiz.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import BarIcon from '../components/BarIcon.jsx';
+import useApiData from '../hooks/useApiData.js';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import HowToPlay from '../quiz/HowToPlay.jsx';
+import Leaderboard from '../quiz/Leaderboard.jsx';
+import NicknameForm from '../quiz/NicknameForm.jsx';
+import UsMap from '../quiz/UsMap.jsx';
+import { formatClock, formatTime, isArrowKey, neighbour, stateByCode } from '../quiz/quizHelpers.js';
+import { playCorrect, playWrong, unlockSound } from '../quiz/sounds.js';
+import { states } from '../quiz/usStatesMap.js';
+
+/** All 50 state codes in a new random order (Fisher-Yates). */
+function shuffledStates() {
+  const codes = states.map((state) => state.code);
+  for (let i = codes.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [codes[i], codes[j]] = [codes[j], codes[i]];
+  }
+  return codes;
+}
+
+/** Good enough for the top 10: better than number 10, or there are fewer than 10. Without a list, let them try. */
+function qualifies(result, board) {
+  if (result.correct === 0) return false;
+  if (!board || board.length < 10) return true;
+  const last = board[board.length - 1];
+  return result.correct > last.correct || (result.correct === last.correct && result.timeMs < last.timeMs);
+}
+
+/** The running clock, in whole seconds. Stands still at pausedAt while the game is paused. */
+function Clock({ startedAt, pausedAt }) {
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    if (pausedAt !== null) return undefined;
+    const timer = setInterval(() => setNow(performance.now()), 1000);
+    return () => clearInterval(timer);
+  }, [pausedAt]);
+  return formatClock((pausedAt ?? now) - startedAt);
+}
+
+/**
+ * The line under the map after an answer. The next state is only for screen readers: everyone else sees it above
+ * the map.
+ */
+function feedbackText(pick, next) {
+  if (!pick) return '';
+  const answer = pick.correct
+    ? `Correct: ${stateByCode[pick.target].name}.`
+    : `That was ${stateByCode[pick.code].name}. ${stateByCode[pick.target].name} is striped.`;
+  return (
+    <>
+      {answer}
+      {next && <span className="is-visually-hidden"> Next: {stateByCode[next].name}.</span>}
+    </>
+  );
+}
+
+/**
+ * /play/us-states: a state is named above the map and the player clicks it. One try per state; the clock runs from
+ * Start to the last state. The whole game runs in the browser; only a result with a name goes to the API. A made-up
+ * result could be sent that way too: an Editor or Admin removes it from the leaderboard.
+ */
+export default function UsStatesQuizPage() {
+  useDocumentTitle('US States Quiz');
+  const { canEdit } = useAuth();
+  const leaderboard = useApiData(getLeaderboard);
+
+  const [phase, setPhase] = useState('idle'); // idle | playing | finished
+  const [order, setOrder] = useState([]); // the 50 state codes in the order they are asked
+  const [answers, setAnswers] = useState([]); // the clicked state per asked state, in order
+  const [lastPick, setLastPick] = useState(null); // { code, target, correct }
+  const [startedAt, setStartedAt] = useState(0);
+  const [pausedAt, setPausedAt] = useState(null); // when the pause began; null while the clock runs
+  const [result, setResult] = useState(null);
+  const [namedId, setNamedId] = useState(null);
+  const [cursor, setCursor] = useState(null);
+  const [showClock, setShowClock] = useState(true);
+  const [soundOn, setSoundOn] = useState(true);
+
+  const mapRef = useRef(null);
+  const resultRef = useRef(null);
+  const resumeRef = useRef(null);
+
+  const target = phase === 'playing' ? order[answers.length] : null;
+  const resolved = useMemo(
+    () => Object.fromEntries(answers.map((code, i) => [order[i], code === order[i] ? 'correct' : 'missed'])),
+    [answers, order]
+  );
+  const correctSoFar = Object.values(resolved).filter((value) => value === 'correct').length;
+
+  // Keyboard players go straight to the map; after the game, to the result.
+  useEffect(() => {
+    if (phase === 'playing') mapRef.current.focus({ preventScroll: true });
+    if (phase === 'finished') resultRef.current?.focus();
+  }, [phase]);
+
+  // A pause hides the map. If the keyboard was on it, it goes to Resume instead of back to the top of the page.
+  const isPlaying = phase === 'playing';
+  const isPaused = isPlaying && pausedAt !== null;
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (isPaused && (focused === mapRef.current || focused === document.body)) {
+      resumeRef.current?.focus({ preventScroll: true });
+    }
+  }, [isPaused]);
+
+  /** Start, Restart during a game and Play again: a new order, an empty map and the clock from zero. */
+  function start() {
+    unlockSound(); // Inside the click: browsers only allow sound after one.
+    setOrder(shuffledStates());
+    setAnswers([]);
+    setLastPick(null);
+    setResult(null);
+    setNamedId(null);
+    setStartedAt(performance.now());
+    setPausedAt(null);
+    setPhase('playing');
+  }
+
+  /**
+   * Pause stops the clock and hides the map, so a pause can't be used to look for the state. Resume moves the start
+   * forward by the length of the pause: the time of the game leaves the pause out.
+   */
+  function pause() {
+    setPausedAt((paused) => paused ?? performance.now()); // A second pause keeps the moment of the first.
+  }
+
+  // Another tab, another app or a locked phone pauses the game, so the clock doesn't run on in the background.
+  // Coming back doesn't resume by itself: the player presses Resume when ready.
+  useEffect(() => {
+    if (phase !== 'playing') return undefined;
+    const pauseWhenHidden = () => {
+      if (document.visibilityState === 'hidden') pause();
+    };
+    document.addEventListener('visibilitychange', pauseWhenHidden);
+    return () => document.removeEventListener('visibilitychange', pauseWhenHidden);
+  }, [phase]);
+
+  function resume({ focusMap = false } = {}) {
+    setStartedAt((start) => start + (performance.now() - pausedAt));
+    setPausedAt(null);
+    // The Resume button on the map disappears with the pause: then the keyboard goes to the map.
+    if (focusMap) requestAnimationFrame(() => mapRef.current?.focus({ preventScroll: true }));
+  }
+
+  function pick(code) {
+    // A state that has already been asked is never the answer anymore: a click on it doesn't count.
+    if (phase !== 'playing' || pausedAt !== null || resolved[code]) return;
+    const next = [...answers, code];
+    const correct = code === target;
+    setAnswers(next);
+    setLastPick({ code, target, correct });
+    if (soundOn) (correct ? playCorrect : playWrong)();
+    if (next.length === order.length) {
+      const correctCount = next.filter((answer, i) => answer === order[i]).length;
+      setResult({ correct: correctCount, total: order.length, timeMs: Math.round(performance.now() - startedAt) });
+      setPhase('finished');
+    }
+  }
+
+  function handleMapKey(event) {
+    if (pausedAt !== null) return;
+    if (isArrowKey(event.key)) {
+      event.preventDefault(); // The page doesn't scroll.
+      setCursor((current) => (current ? neighbour(current, event.key) : 'KS')); // Kansas: the middle of the map.
+    } else if ((event.key === 'Enter' || event.key === ' ') && cursor) {
+      event.preventDefault();
+      pick(cursor);
+    }
+  }
+
+  async function saveName(nickname) {
+    const entry = await submitScore({ nickname, correct: result.correct, timeMs: result.timeMs });
+    setNamedId(entry.id);
+    leaderboard.reload();
+  }
+
+  async function removeEntry(entry) {
+    await removeFromLeaderboard(entry.id);
+    leaderboard.reload();
+  }
+
+  const wrongPick = lastPick && !lastPick.correct ? lastPick.code : null;
+
+  return (
+    <main className="page-content quiz-page">
+      <h1>US States Quiz</h1>
+      <p className="page-intro">
+        All 50 states on one map, as fast as you can.
+      </p>
+
+      {/* How to play, the game, then the leaderboard: the order on a phone. A wide screen puts the leaderboard
+          left of the map, under How to play (styles.css). */}
+      <div className="quiz">
+        <aside className="quiz__help-area" aria-label="How to play">
+          <HowToPlay keysId="quiz-keys" />
+        </aside>
+
+        <section className="quiz__game" aria-label="Game">
+          <div className="quiz__bar">
+            <p className="quiz__prompt">
+              {isPlaying ? <>Find <strong>{stateByCode[target].name}</strong></> : '50 states, one at a time.'}
+            </p>
+            <button type="button" className={isPlaying ? 'button button--secondary' : 'button'} onClick={start}>
+              {{ playing: 'Restart', finished: 'Play again' }[phase] ?? 'Start'}
+            </button>
+          </div>
+          <div className="quiz__controls">
+            {isPlaying && (
+              <>
+                {/* "12/50" on screen; screen readers get the words. */}
+                <span>
+                  <span className="is-visually-hidden">State {answers.length + 1} of {order.length}</span>
+                  <span aria-hidden="true">{answers.length + 1}/{order.length}</span>
+                </span>
+                <span>{correctSoFar} correct</span>
+                {showClock && (
+                  <span className="quiz__clock"><Clock key={startedAt} startedAt={startedAt} pausedAt={pausedAt} /></span>
+                )}
+              </>
+            )}
+            <span className="quiz__toggles">
+              {/* Pause and play: the usual media buttons, which show what a click does. */}
+              {isPlaying && (
+                <button type="button" className="quiz__toggle" onClick={() => (isPaused ? resume() : pause())}>
+                  <BarIcon name={isPaused ? 'play' : 'pause'} className="quiz__toggle-icon" />
+                  <span className="quiz__toggle-label">{isPaused ? 'Resume' : 'Pause'}</span>
+                </button>
+              )}
+              {isPlaying && (
+                <button type="button" className="quiz__toggle" onClick={() => setShowClock(!showClock)}>
+                  <BarIcon name={showClock ? 'clock' : 'noClock'} className="quiz__toggle-icon" />
+                  <span className="quiz__toggle-label">{showClock ? 'Hide clock' : 'Show clock'}</span>
+                </button>
+              )}
+              <button type="button" className="quiz__toggle" onClick={() => setSoundOn(!soundOn)}>
+                <BarIcon name={soundOn ? 'sound' : 'noSound'} className="quiz__toggle-icon" />
+                <span className="quiz__toggle-label">{soundOn ? 'Mute' : 'Unmute'}</span>
+              </button>
+            </span>
+          </div>
+
+          <div className={`quiz__map${isPaused ? ' is-paused' : ''}`}>
+            <UsMap
+              mapRef={mapRef}
+              resolved={resolved}
+              cursor={isPlaying ? cursor : null}
+              wrongPick={isPlaying ? wrongPick : null}
+              playing={isPlaying}
+              onPick={pick}
+              onKeyDown={handleMapKey}
+              describedBy="quiz-keys"
+            />
+            {isPaused && (
+              <div className="quiz__paused">
+                <p>Paused</p>
+                <button ref={resumeRef} type="button" className="button" onClick={() => resume({ focusMap: true })}>
+                  Resume
+                </button>
+              </div>
+            )}
+          </div>
+          <p className="quiz__rotate-hint">Turn your phone sideways for a bigger map.</p>
+
+          {/* While paused, the panel on the map says so; this line only tells screen readers. */}
+          <p className="quiz__feedback" role="status">
+            {isPaused ? (
+              <span className="is-visually-hidden">Paused. The clock has stopped.</span>
+            ) : (
+              isPlaying && feedbackText(lastPick, target)
+            )}
+          </p>
+
+          {phase === 'finished' && result && (
+            <div className="quiz-result">
+              <h2 ref={resultRef} tabIndex={-1}>
+                {result.correct === result.total
+                  ? `All ${result.total} states in ${formatTime(result.timeMs)}`
+                  : `${result.correct}/${result.total} states`}
+              </h2>
+              {result.correct < result.total && <p>Time: {formatTime(result.timeMs)}</p>}
+              {namedId ? (
+                <p>You're in the top 10.</p>
+              ) : qualifies(result, leaderboard.data) ? (
+                <>
+                  <p>Top 10!</p>
+                  <NicknameForm onSave={saveName} />
+                </>
+              ) : (
+                <p>Not in the top 10 this time.</p>
+              )}
+            </div>
+          )}
+
+          <p className="quiz__credit">
+            Map: <a className="text-link" href="https://commons.wikimedia.org/wiki/File:Blank_US_Map_(states_only).svg"
+              target="_blank" rel="noreferrer">Wikimedia<span className="is-visually-hidden"> (opens in a new tab)</span></a>, public domain.
+          </p>
+        </section>
+
+        <aside className="quiz__board-area" aria-label="Leaderboard">
+          <Leaderboard leaderboard={leaderboard} highlightId={namedId} onRemove={canEdit ? removeEntry : undefined} />
+        </aside>
+      </div>
+
+      <p className="detail-page__back">
+        <Link to="/projects" className="text-link">Back to all projects</Link>
+      </p>
+    </main>
+  );
+}
