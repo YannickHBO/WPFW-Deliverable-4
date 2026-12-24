@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatDistance, formatDuration } from '../activities/activityFormat.js';
+import RunningNav from '../activities/RunningNav.jsx';
 import { applyCorrections, getCorrectionCandidates, setCorrectedDistance } from '../api/activities.js';
 import EditorOnly from '../auth/EditorOnly.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
@@ -18,6 +19,7 @@ export default function ActivityCorrectionsPage() {
   return (
     <main className="page-content form-page activity-tools">
       <h1>Distance corrections</h1>
+      <RunningNav />
       <EditorOnly>
         <Corrections />
       </EditorOnly>

@@ -127,7 +127,6 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
             SetPlanDayOutcome.Saved => NoContent(),
             SetPlanDayOutcome.NotARun => Problem(statusCode: StatusCodes.Status400BadRequest, title: "Only runs go on a plan day."),
             SetPlanDayOutcome.NoPlanDay => Problem(statusCode: StatusCodes.Status400BadRequest, title: "The plan has no day on this date."),
-            SetPlanDayOutcome.RestDay => Problem(statusCode: StatusCodes.Status400BadRequest, title: "Rest days take no runs."),
             _ => NotFound()
         };
     }

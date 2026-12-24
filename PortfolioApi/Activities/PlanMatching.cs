@@ -32,8 +32,9 @@ public static class PlanMatching
 
     /// <summary>
     /// A plan day for each run that isn't on one yet: the runs of one date go together (warm-up, workout, cool-down),
-    /// to a day of the same date, or the day before or after when it is the same kind of run. Rest days take no runs,
-    /// and a day that already has runs of another date is taken. The best matches go first.
+    /// to a day of the same date, or the day before or after when it is the same kind of run. Rest days are never
+    /// suggested (I can still put a run there myself), and a day that already has runs of another date is taken. The
+    /// best matches go first.
     /// </summary>
     /// <param name="unassigned">Runs without a plan day.</param>
     /// <param name="assigned">The runs already on one of these days, with their PlanDayId.</param>
@@ -75,13 +76,17 @@ public static class PlanMatching
         return suggestions;
     }
 
+    /// <summary>A plan day with a run type: its runs are one session. A run on a rest day is graded on its own.</summary>
+    public static bool IsRunDay(PlanDay? day) => day is not null && day.RunType != TrainingPlanRules.Rest;
+
     /// <summary>
     /// The grade of the runs of one plan day together, against the day's run type and session; or of one run without a
     /// plan day, against its own purpose. The runs need their streams loaded.
     /// </summary>
     public static RunGrade? Grade(IReadOnlyCollection<Activity> runs, PlanDay? day, string? purpose, HeartRateOptions heartRate)
     {
-        if (runs.Count == 0 || RunTypes.Find(day?.RunType ?? purpose) is not { } type) return null;
-        return RunGrading.Grade(RunSession.From(runs), type, heartRate, day is null ? null : GradeTarget.FromPlanDay(day));
+        var runDay = IsRunDay(day) ? day : null;
+        if (runs.Count == 0 || RunTypes.Find(runDay?.RunType ?? purpose) is not { } type) return null;
+        return RunGrading.Grade(RunSession.From(runs), type, heartRate, runDay is null ? null : GradeTarget.FromPlanDay(runDay));
     }
 }

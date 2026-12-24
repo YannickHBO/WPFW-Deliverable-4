@@ -1,13 +1,8 @@
 import { getGitHubActivity } from '../api/github.js';
+import { formatDate, formatDayDate, formatWeekday } from '../format.js';
 import useApiData from '../hooks/useApiData.js';
 
 const profileUrl = 'https://github.com/YannickHBO';
-
-/** Formats an API date ("2026-11-16") for the calendar, without timezone shifts. */
-function formatDay(isoDate, options) {
-  const [year, month, day] = isoDate.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('en-US', options);
-}
 
 /** Colour step of a day: 0 for nothing, otherwise 1 to 4 relative to the busiest day. */
 const levelOf = (count, busiest) => (count === 0 ? 0 : Math.ceil((count / busiest) * 4));
@@ -28,7 +23,7 @@ function ActivityCalendar({ days }) {
           </th>
           {weeks[0].map((day) => (
             <th scope="col" key={day.date}>
-              {formatDay(day.date, { weekday: 'short' })}
+              {formatWeekday(day.date)}
             </th>
           ))}
         </tr>
@@ -36,12 +31,12 @@ function ActivityCalendar({ days }) {
       <tbody>
         {weeks.map((week) => (
           <tr key={week[0].date}>
-            <th scope="row">{formatDay(week[0].date, { month: 'short', day: 'numeric' })}</th>
+            <th scope="row">{formatDate(week[0].date)}</th>
             {week.map((day) => (
               <td
                 key={day.date}
                 className={`activity-day activity-day--${levelOf(day.count, busiest)}`}
-                title={`${formatDay(day.date, { weekday: 'long', month: 'long', day: 'numeric' })}: ${day.count} contributions`}
+                title={`${formatDayDate(day.date)}: ${day.count} contributions`}
               >
                 {day.count}
               </td>

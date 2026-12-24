@@ -177,11 +177,10 @@ public class ActivityService(
             var day = start is null ? null
                 : await db.PlanDays.SingleOrDefaultAsync(d => d.TrainingPlanId == planId && d.DayIndex == index);
             if (day is null) return SetPlanDayOutcome.NoPlanDay;
-            if (day.RunType == TrainingPlanRules.Rest) return SetPlanDayOutcome.RestDay;
 
-            // The purpose stays when the run leaves the day again, or the plan is deleted.
+            // The purpose stays when the run leaves the day again, or the plan is deleted. A rest day has none to give.
             activity.PlanDayId = day.Id;
-            activity.Purpose = day.RunType;
+            if (PlanMatching.IsRunDay(day)) activity.Purpose = day.RunType;
         }
         await db.SaveChangesAsync();
         return SetPlanDayOutcome.Saved;
@@ -211,8 +210,9 @@ public class ActivityService(
             ? ActivityAnalysis.Splits(columns, activity.ElapsedSeconds, activity.DistanceM)
             : [];
         var zones = columns?.HeartRate is not null ? ActivityAnalysis.ZoneTimes(columns, heartRate.Value) : [];
-        // On a plan day, the day's runs are graded together: visitors only get the published ones.
-        var session = activity.PlanDayId is { } dayId
+        // On a plan day, the day's runs are graded together: visitors only get the published ones. On a rest day each
+        // run counts on its own.
+        var session = PlanMatching.IsRunDay(activity.PlanDay) && activity.PlanDayId is { } dayId
             ? await db.Activities
                 .AsNoTracking()
                 .Include(a => a.Stream)

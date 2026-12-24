@@ -16,8 +16,9 @@ public class TrainingPlansTests
     private const string Plans = "/api/plans";
     private static readonly DateOnly Monday = new(2026, 2, 23);
 
-    private static object Line(string week, string day, string type, string? session = null, double? kmMin = null, double? kmMax = null) =>
-        new { week, day, type, session, kmMin, kmMax };
+    private static object Line(string week, string day, string type, string? session = null, double? kmMin = null,
+        double? kmMax = null, string? block = null) =>
+        new { week, day, type, session, kmMin, kmMax, block };
 
     /// <summary>Week 2, week 1 and the race week, a few days each, deliberately out of order.</summary>
     private static object[] Lines() =>
@@ -176,5 +177,63 @@ public class TrainingPlansTests
         }
         Assert.Equal((1, false), await factory.WithDbAsync(async db =>
             (await db.TrainingPlans.CountAsync(), await db.TrainingPlans.AnyAsync(p => p.IsPublished))));
+    }
+
+    // ---------- Blocks ----------
+
+    private static async Task<string> ProblemsAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        return string.Join('\n', (await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ValidationProblemDetails>())!
+            .Errors.SelectMany(e => e.Value));
+    }
+
+    [Fact]
+    public async Task Blocks_GoToEveryDay_AndVisitorsSeeThem()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var id = (await CreateAsync(editor, new
+        {
+            name = "Spring",
+            startDate = Monday,
+            days = new[]
+            {
+                Line("2", "Tue", "lactate_threshold", block: "Build"), Line("2", "Sun", "long", block: " Build "),
+                Line("1", "Sun", "long", block: "Taper"), Line("race", "Sun", "race", block: "Taper")
+            }
+        })).Id;
+        await PublishAsync(editor, id);
+        var anonymous = factory.CreateBrowserClient();
+
+        // Act
+        var plan = (await anonymous.GetFromJsonAsync<TrainingPlanDto>($"{Plans}/{id}", Json.Options))!;
+
+        // Assert
+        Assert.Equal(["Build", "Build", "Taper", "Taper"], plan.Days.Select(d => d.Block));
+    }
+
+    [Fact]
+    public async Task Blocks_EveryWeekInOne_AndEveryBlockInOnePiece()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        object Plan(params object[] days) => new { name = "Spring", startDate = Monday, days };
+
+        // Act
+        var missing = await ProblemsAsync(await editor.PostAsJsonAsync(Plans,
+            Plan(Line("2", "Tue", "recovery", block: "Build"), Line("1", "Tue", "recovery"))));
+        var twoInAWeek = await ProblemsAsync(await editor.PostAsJsonAsync(Plans,
+            Plan(Line("2", "Tue", "recovery", block: "Build"), Line("2", "Wed", "recovery", block: "Peak"))));
+        var split = await ProblemsAsync(await editor.PostAsJsonAsync(Plans,
+            Plan(Line("3", "Tue", "recovery", block: "Build"), Line("2", "Tue", "recovery", block: "Peak"),
+                Line("1", "Tue", "recovery", block: "Build"))));
+
+        // Assert
+        Assert.Contains("Week 1 has no block.", missing);
+        Assert.Contains("Week 2 is in more than one block.", twoInAWeek);
+        Assert.Contains("The block \"Build\" is split up.", split);
     }
 }

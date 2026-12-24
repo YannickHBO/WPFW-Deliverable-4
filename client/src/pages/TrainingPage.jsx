@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PlanCalendar from '../activities/PlanCalendar.jsx';
+import RunningNav from '../activities/RunningNav.jsx';
 import PublishSwitch from '../activities/PublishSwitch.jsx';
 import { setPlanDay } from '../api/activities.js';
 import { acceptSuggestions, deletePlan, getPlan, getPlans, updatePlan } from '../api/plans.js';
@@ -37,6 +38,7 @@ export default function TrainingPage() {
   return (
     <main className="page-content training-page">
       <h1>Training</h1>
+      <RunningNav />
       <p className="page-intro">A marathon plan from Pete Pfitzinger's Advanced Marathoning.</p>
 
       {list.length > 1 && (

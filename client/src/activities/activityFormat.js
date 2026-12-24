@@ -57,14 +57,23 @@ const runTypeCodes = {
 
 export const runTypeCode = (code) => runTypeCodes[code] ?? code;
 
-/** How hard a day is, for the calendar's shading: 0 rest, 1 easy, 2 long, 3 workout, 4 race. */
-export function runTypeLevel(code) {
-  if (['recovery', 'recovery_speed', 'general_aerobic', 'general_aerobic_speed'].includes(code)) return 1;
-  if (['medium_long', 'long'].includes(code)) return 2;
-  if (['marathon_pace', 'lactate_threshold', 'vo2max', 'dress_rehearsal'].includes(code)) return 3;
-  if (['tune_up_race', 'race'].includes(code)) return 4;
-  return 0;
-}
+const runTypeFamilies = {
+  recovery: 'recovery',
+  recovery_speed: 'recovery',
+  general_aerobic: 'aerobic',
+  general_aerobic_speed: 'aerobic',
+  medium_long: 'long',
+  long: 'long',
+  marathon_pace: 'marathon',
+  dress_rehearsal: 'marathon',
+  lactate_threshold: 'threshold',
+  vo2max: 'vo2max',
+  tune_up_race: 'race',
+  race: 'race'
+};
+
+/** The calendar's colour for a run type: run types that train the same thing share one. */
+export const runTypeFamily = (code) => runTypeFamilies[code] ?? 'rest';
 
 /** 8810 as "8.81 km". */
 export const formatDistance = (metres) => `${(metres / 1000).toFixed(2)} km`;

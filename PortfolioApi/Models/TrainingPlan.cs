@@ -46,4 +46,10 @@ public class PlanDay
     public double? KmMin { get; set; }
 
     public double? KmMax { get; set; }
+
+    /// <summary>
+    /// The block of weeks this day is in, as the book splits the plan ("Endurance"): the calendar shows one block at
+    /// a time. Null when the file has no blocks; then the calendar shows the whole plan.
+    /// </summary>
+    public string? Block { get; set; }
 }

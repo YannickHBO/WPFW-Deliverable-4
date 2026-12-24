@@ -1,13 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import {
-  activityTitle, dayPartName, formatDuration, formatKilometres, formatSpeed, isOnFoot, runTypeName, sportName
-} from '../activities/activityFormat.js';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import ActivityLog from '../activities/ActivityLog.jsx';
+import { sportName } from '../activities/activityFormat.js';
+import RunningNav from '../activities/RunningNav.jsx';
 import { getActivities, publishAll } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { formatDate } from '../format.js';
 
 const PAGE_SIZE = 30;
 
@@ -32,6 +31,7 @@ export default function ActivitiesPage() {
   const [status, setStatus] = useState('loading');
   const [attempt, setAttempt] = useState(0);
   const [more, setMore] = useState({ busy: false, error: '' });
+  const loading = useRef(false); // The log can ask twice before "busy" has reached it.
 
   // canEdit: an editor sees more, so the list changes when signing in or out.
   useEffect(() => {
@@ -48,7 +48,9 @@ export default function ActivitiesPage() {
     return () => controller.abort();
   }, [sport, year, attempt, canEdit]);
 
-  async function loadMore() {
+  const loadMore = useCallback(async () => {
+    if (loading.current || !list) return;
+    loading.current = true;
     setMore({ busy: true, error: '' });
     try {
       const next = await getActivities(undefined, { sport, year, skip: list.items.length, take: PAGE_SIZE });
@@ -56,8 +58,10 @@ export default function ActivitiesPage() {
       setMore({ busy: false, error: '' });
     } catch (error) {
       setMore({ busy: false, error: error.message });
+    } finally {
+      loading.current = false;
     }
-  }
+  }, [list, sport, year]);
 
   function setFilter(name, value) {
     const next = new URLSearchParams(params);
@@ -69,10 +73,8 @@ export default function ActivitiesPage() {
   return (
     <main className="page-content activities-page">
       <h1>Activities</h1>
-      <p className="page-intro">
-        My runs, walks and hikes, straight from my Garmin watch.{' '}
-        <Link to="/training" className="text-link">Training plan</Link>
-      </p>
+      <RunningNav />
+      <p className="page-intro">My runs, walks and hikes, straight from my Garmin watch.</p>
 
       {list && (
         <form className="activity-filter" onSubmit={(event) => event.preventDefault()}>
@@ -105,58 +107,20 @@ export default function ActivitiesPage() {
               <PublishAll count={list.unpublishedCount} sport={sport} year={year} onDone={() => setAttempt((n) => n + 1)} />
             )}
           </div>
-          <ol className="activity-list">
-            {list.items.map((activity) => (
-              <ActivityRow key={activity.id} activity={activity} canEdit={canEdit} />
-            ))}
-          </ol>
-          {list.items.length < list.totalCount && (
-            <div className="activity-list__more">
-              <button type="button" className="button" onClick={loadMore} disabled={more.busy}>
-                {more.busy ? 'Loading...' : `Show more (${list.totalCount - list.items.length} left)`}
-              </button>
-              {more.error && <p className="form-message is-error" role="alert">{more.error}</p>}
-            </div>
+          {list.totalCount > 0 && (
+            <ActivityLog
+              items={list.items}
+              totalCount={list.totalCount}
+              canEdit={canEdit}
+              onMore={loadMore}
+              busy={more.busy}
+              error={more.error}
+              resetKey={`${sport}|${year}|${attempt}`}
+            />
           )}
         </>
       )}
     </main>
-  );
-}
-
-function ActivityRow({ activity, canEdit }) {
-  const pace = formatSpeed(activity.sport, activity.distanceM, activity.timerSeconds);
-  return (
-    <li className="activity-row content-card">
-      <h2 className="activity-row__title">
-        <Link to={`/activities/${activity.id}`} className="text-link">{activityTitle(activity)}</Link>
-      </h2>
-      <p className="activity-row__when">
-        {formatDate(activity.date)} · {dayPartName(activity.dayPart)}
-        {activity.title && ` · ${sportName(activity.sport, activity.subSport)}`}
-        {activity.purpose && ` · ${runTypeName(activity.purpose)}`}
-        {canEdit && !activity.isPublished && <span className="activity-flag">Not published</span>}
-        {canEdit && activity.isPublished && !activity.isPublic && <span className="activity-flag">Not public</span>}
-      </p>
-      <dl className="activity-stats">
-        <div>
-          <dt>Distance</dt>
-          <dd>{activity.distanceM ? formatKilometres(activity.distanceM) : '–'}</dd>
-        </div>
-        <div>
-          <dt>Time</dt>
-          <dd>{formatDuration(activity.timerSeconds)}</dd>
-        </div>
-        <div>
-          <dt>{isOnFoot(activity.sport) ? 'Pace' : 'Speed'}</dt>
-          <dd>{pace ?? '–'}</dd>
-        </div>
-        <div>
-          <dt>Heart rate</dt>
-          <dd>{activity.avgHr ? `${activity.avgHr} bpm` : '–'}</dd>
-        </div>
-      </dl>
-    </li>
   );
 }
 

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDistance, sportName } from '../activities/activityFormat.js';
+import RunningNav from '../activities/RunningNav.jsx';
 import { uploadActivity } from '../api/activities.js';
 import EditorOnly from '../auth/EditorOnly.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
@@ -12,6 +13,7 @@ export default function UploadActivitiesPage() {
   return (
     <main className="page-content form-page activity-tools">
       <h1>Upload activities</h1>
+      <RunningNav />
       <EditorOnly>
         <Uploader />
       </EditorOnly>
@@ -45,7 +47,41 @@ function describe(activity) {
   return parts.join(', ');
 }
 
-const outcomeLabels = { stored: 'Stored', duplicate: 'Skipped', refused: 'Refused' };
+const outcomeLabels = { stored: 'stored', duplicate: 'skipped', refused: 'refused' };
+
+/**
+ * The results as a terminal: a fixed height, scrolling by. It follows the newest line, until I scroll up to read;
+ * scrolling back to the bottom follows again. Screen readers get the summary once, at the end, instead of every line.
+ */
+function UploadLog({ results, total, running }) {
+  const log = useRef(null);
+  const follow = useRef(true);
+  const width = String(total).length;
+
+  useEffect(() => {
+    if (follow.current && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [results.length, running]);
+
+  function scrolled() {
+    const element = log.current;
+    follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 24;
+  }
+
+  return (
+    <div ref={log} className="upload-log" tabIndex={0} aria-label="Upload log" onScroll={scrolled}>
+      <div className="upload-log__line upload-log__prompt">$ upload {total} {total === 1 ? 'file' : 'files'}</div>
+      {results.map((result, index) => (
+        <div key={index} className={`upload-log__line is-${result.outcome}`}>
+          <span className="upload-log__count">[{String(index + 1).padStart(width)}/{total}]</span>{' '}
+          {result.name}{' '}
+          <span className="upload-log__outcome">{outcomeLabels[result.outcome].padEnd(7)}</span>{' '}
+          {result.text}
+        </div>
+      ))}
+      {running && <div className="upload-log__line"><span className="upload-log__cursor" aria-hidden="true" /></div>}
+    </div>
+  );
+}
 
 function Uploader() {
   const [files, setFiles] = useState([]);
@@ -91,7 +127,7 @@ function Uploader() {
   }
 
   const count = (outcome) => results.filter((r) => r.outcome === outcome).length;
-  const summary = `${count('stored')} stored, ${count('duplicate')} skipped (uploaded before), ${count('refused')} refused.`;
+  const summary = `Done: ${count('stored')} stored, ${count('duplicate')} skipped (uploaded before), ${count('refused')} refused.`;
 
   return (
     <>
@@ -128,13 +164,10 @@ function Uploader() {
 
       {(running || results.length > 0) && (
         <section className="upload-results" aria-labelledby="upload-results-title">
-          <h2 id="upload-results-title">Results</h2>
-          <label className="upload-results__progress">
-            {running ? `Uploading ${results.length + 1} of ${files.length}...` : `Done: ${results.length} of ${files.length}.`}
-            <progress value={results.length} max={files.length} />
-          </label>
+          <h2 id="upload-results-title" className="is-visually-hidden">Results</h2>
+          <UploadLog results={results} total={files.length} running={running} />
           {/* Announced once, at the end: a message per file would drown out everything else. */}
-          <p role="status">{running ? '' : summary}</p>
+          <p role="status" className="upload-results__summary">{running ? '' : summary}</p>
           {!running && count('stored') > 0 && (
             <p>
               Treadmill runs recorded with GPS on still need their real distance:{' '}
@@ -142,26 +175,6 @@ function Uploader() {
             </p>
           )}
 
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">File</th>
-                  <th scope="col">Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((result, index) => (
-                  <tr key={index} className={`upload-results__row is-${result.outcome}`}>
-                    <td>{result.name}</td>
-                    <td>
-                      <strong>{outcomeLabels[result.outcome]}</strong>: {result.text}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </section>
       )}
     </>

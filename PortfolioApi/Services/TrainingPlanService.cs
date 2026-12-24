@@ -37,18 +37,21 @@ public class TrainingPlanService(PortfolioDbContext db, IOptions<HeartRateOption
                 d.RunType,
                 asEditor ? d.Session : null,
                 asEditor ? d.KmMin : null,
-                asEditor ? d.KmMax : null))
+                asEditor ? d.KmMax : null,
+                d.Block))
             .ToList();
         var (assigned, unassigned) = await RunsAsync(plan, withStreams: true, asEditor);
         var suggestions = asEditor ? Suggest(plan, assigned, unassigned) : [];
+        // A run day's runs share one grade; a run on a rest day, or without a day, has its own.
         var verdicts = assigned
+            .Where(a => PlanMatching.IsRunDay(a.PlanDay))
             .GroupBy(a => a.PlanDayId!.Value)
             .SelectMany(g =>
             {
                 var verdict = PlanMatching.Grade(g.ToList(), g.First().PlanDay, null, heartRate.Value)?.Verdict;
                 return g.Select(a => (a.Id, verdict));
             })
-            .Concat(unassigned.Select(a => (a.Id,
+            .Concat(assigned.Where(a => !PlanMatching.IsRunDay(a.PlanDay)).Concat(unassigned).Select(a => (a.Id,
                 PlanMatching.Grade([a], null, RunTypes.PurposeOf(a, heartRate.Value), heartRate.Value)?.Verdict)))
             .ToDictionary(v => v.Id, v => v.Item2);
 

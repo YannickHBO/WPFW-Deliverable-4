@@ -44,7 +44,8 @@ public interface IActivityService
     Task<SetPurposeOutcome> SetPurposeAsync(int id, string? purpose);
 
     /// <summary>
-    /// Puts a run on a plan day (its run type becomes the run's purpose), or with a null plan takes it off its day.
+    /// Puts a run on a plan day (its run type becomes the run's purpose; a rest day leaves it), or with a null plan
+    /// takes it off its day.
     /// </summary>
     Task<SetPlanDayOutcome> SetPlanDayAsync(int id, int? planId, DateOnly? date);
 
@@ -71,9 +72,7 @@ public enum SetPlanDayOutcome
     /// <summary>Only runs go on a plan day.</summary>
     NotARun,
     /// <summary>The plan doesn't exist or has no day on this date.</summary>
-    NoPlanDay,
-    /// <summary>Rest days take no runs: a run on one is an extra run.</summary>
-    RestDay
+    NoPlanDay
 }
 
 public enum ActivityUploadOutcome

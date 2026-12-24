@@ -2946,16 +2946,46 @@ button.badge {
     cursor: pointer;
 }
 
-/* ---- Activities: the editor pages (upload, distance corrections) ---- */
-/* The pages for an Editor or Admin, under "Signed in as" in the menu. */
-.nav-account__links {
-    display: grid;
-    gap: 8px;
-    margin: 0 0 12px;
+/* ---- Activities: the running project's own menu, on every page of it ---- */
+/* The shown page framed and bold; an editor's tools after a little gap. */
+.running-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: -8px 0 16px;
     padding: 0;
     list-style: none;
 }
 
+.running-nav a {
+    display: inline-block;
+    padding: 4px 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.running-nav a:hover {
+    text-decoration: underline;
+}
+
+.running-nav a[aria-current="page"] {
+    border-color: currentColor;
+    font-weight: 700;
+}
+
+.running-nav a:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.running-nav__tools {
+    margin-left: 16px;
+}
+
+/* ---- Activities: the editor pages (upload, distance corrections) ---- */
 /* Wider than the other forms: the tables need the room. The full width, because a page centred with auto margins
    would otherwise grow with a wide table instead of letting the table scroll. */
 .activity-tools {
@@ -3012,30 +3042,58 @@ body.theme-dark .data-table th {
     color: #cbd5e1;
 }
 
-/* The file names of the export are long and have no spaces. */
-.upload-results .data-table td:first-child {
+/* The upload results as a terminal, dark in both themes: a fixed height, the lines scrolling by. The word per line
+   (stored, skipped, refused) carries the result; the colour only helps. */
+.upload-log {
+    height: 320px;
+    overflow: auto;
+    margin: 12px 0;
+    padding: 12px 14px;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    background: #0b0f14;
+    color: #d1d5db;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    text-align: left;
+}
+
+.upload-log:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.upload-log__line {
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-.upload-results__progress {
-    display: grid;
-    gap: 6px;
-    margin-bottom: 8px;
+.upload-log__prompt { color: #7dd3fc; }
+.upload-log__count { color: #94a3b8; }
+.upload-log__line.is-stored .upload-log__outcome { color: #4ade80; }
+.upload-log__line.is-duplicate { color: #94a3b8; }
+.upload-log__line.is-refused { color: #fca5a5; }
+.upload-log__line.is-refused .upload-log__outcome { font-weight: 700; }
+
+.upload-log__cursor {
+    display: inline-block;
+    width: 0.6em;
+    height: 1.1em;
+    vertical-align: text-bottom;
+    background: #d1d5db;
+    animation: upload-log-blink 1s steps(1) infinite;
+}
+
+@keyframes upload-log-blink {
+    50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .upload-log__cursor { animation: none; }
+}
+
+.upload-results__summary {
     font-weight: 700;
-}
-
-.upload-results__progress progress {
-    width: 100%;
-    height: 12px;
-}
-
-/* A refused file stands out by its word and a line, not only by colour. */
-.upload-results__row.is-refused td {
-    border-left: 4px solid #b91c1c;
-}
-
-.upload-results__row.is-refused td + td {
-    border-left: 0;
 }
 
 /* Times, distances and the field with Save stay on one line; on a narrow screen the table scrolls instead. */
@@ -3189,36 +3247,158 @@ body.theme-dark .activity-filter select {
     font-weight: 700;
 }
 
-.activity-list {
-    display: grid;
-    gap: 14px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+/* The activities as a logbook, in the same terminal as the upload log: a pane of fixed height that scrolls by itself,
+   the column names staying on top, a line per month. Dark in both themes. */
+.activity-log {
+    height: min(560px, 70vh);
+    overflow: auto;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    background: #0b0f14;
+    color: #d1d5db;
+    font-size: 0.85rem;
+    text-align: left;
 }
 
-.activity-row.content-card {
-    padding: 16px 20px;
+.activity-log:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
 }
 
-.content-card .activity-row__title {
-    margin: 0;
-    font-size: 1.15rem;
+.activity-log__table {
+    width: 100%;
+    border-collapse: collapse;
 }
 
-.activity-row__when,
+.activity-log__table th,
+.activity-log__table td {
+    height: 30px;
+    padding: 0 10px;
+    white-space: nowrap;
+}
+
+.activity-log__table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    /* A line drawn inside: a border would make the header taller than the month line's offset below it. */
+    box-shadow: inset 0 -1px 0 #334155;
+    background: #0b0f14;
+    color: #94a3b8;
+    font-weight: 700;
+    text-align: left;
+}
+
+.activity-log__table .is-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The month stays under the column names until the next month pushes it away. */
+.activity-log__month th {
+    position: sticky;
+    top: 29px;
+    z-index: 1;
+    background: #111820;
+    color: #7dd3fc;
+    font-weight: 700;
+    text-align: left;
+}
+
+.activity-log__table tbody tr:not(.activity-log__month):hover {
+    background: #161f2a;
+}
+
+.activity-log__date {
+    color: #94a3b8;
+}
+
+.activity-log__name {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.activity-log__name a {
+    color: #f3f4f6;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.activity-log__name a:hover,
+.activity-log__name a:focus-visible {
+    text-decoration: underline;
+}
+
+.activity-log__name a:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 2px;
+}
+
+.activity-log .is-estimated {
+    color: #94a3b8;
+}
+
+.activity-log abbr {
+    text-decoration: none;
+}
+
+/* For an editor: what visitors don't see is dimmed, and says so. */
+.activity-log tr.is-hidden td {
+    color: #94a3b8;
+}
+
+.activity-log tr.is-hidden .activity-log__name a {
+    color: #cbd5e1;
+    font-weight: 400;
+}
+
+.activity-log__flag {
+    color: #fbbf24;
+    font-size: 0.75rem;
+}
+
+.activity-log__more button {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: #7dd3fc;
+    font: inherit;
+    cursor: pointer;
+}
+
+.activity-log__more button:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.activity-log__more button:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 2px;
+}
+
+.activity-log__error {
+    color: #fca5a5;
+}
+
+/* On a phone: date, activity, km and time; the rest is on the activity's page. */
+@media (max-width: 520px) {
+    .activity-log__type,
+    .activity-log__wide { display: none; }
+    .activity-log__table th,
+    .activity-log__table td { padding: 0 6px; }
+}
+
 .activity-page__when {
     margin: 4px 0 10px;
     font-size: 0.9rem;
 }
 
-.content-card .activity-row__when,
 .activity-page__when,
 .activity-page__note {
     color: #475569;
 }
 
-body.theme-dark .content-card .activity-row__when,
 body.theme-dark .activity-page__when,
 body.theme-dark .activity-page__note {
     color: #aab8c7;
@@ -3240,28 +3420,11 @@ body.theme-dark .activity-page__note {
     margin-left: 0;
 }
 
-.activity-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 28px;
-    margin: 0;
-}
-
-.activity-stats dt,
 .stat-tile dt {
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-}
-
-.activity-stats dd {
-    margin: 0;
-    font-weight: 700;
-}
-
-.activity-list__more {
-    margin-top: 20px;
 }
 
 .activity-page article {
@@ -3771,29 +3934,35 @@ body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__thumb { ba
 }
 
 /* ---- Training: the plan as a calendar ---- */
-/* How hard a day is, one blue from light to dark (checked as an ordinal ramp against the page in both themes). The
-   short name in the cell carries the meaning; the shading only groups. */
+/* A colour per kind of run, from easy to race: recovery neutral, general aerobic blue, (medium-)long aqua, and the
+   workouts in orange that gets stronger from marathon pace to VO2max; races in the text colour. Checked every pair
+   against every other in both themes (normal and colour-blind vision), as any two days can sit side by side. The
+   short name in the cell carries the meaning as well. Each colour has the ink with the most contrast. */
 .training-page {
     width: 100%;
     max-width: 880px;
-    --plan-1: #84b9f3; --plan-1-ink: #0f172a;
-    --plan-2: #338ced; --plan-2-ink: #0f172a;
-    --plan-3: #1b64be; --plan-3-ink: #ffffff;
-    --plan-4: #0e3d7e; --plan-4-ink: #ffffff;
+    --plan-recovery: #ffffff; --plan-recovery-ink: #0f172a;
+    --plan-aerobic: #2370cd; --plan-aerobic-ink: #ffffff;
+    --plan-long: #00b894; --plan-long-ink: #0f172a;
+    --plan-marathon: #fbc3a3; --plan-marathon-ink: #0f172a;
+    --plan-threshold: #f47230; --plan-threshold-ink: #0f172a;
+    --plan-vo2max: #a8400c; --plan-vo2max-ink: #ffffff;
+    --plan-race: #0f172a; --plan-race-ink: #ffffff;
     --plan-rest: #cbd5e1;
     --plan-muted: #475569;
-    --plan-chip: #ffffff; --plan-chip-ink: #0f172a;
 }
 
-/* Dark mode runs the other way: harder is lighter. */
+/* Dark mode turns the orange around (harder is lighter) and the neutrals with it. */
 body.theme-dark .training-page {
-    --plan-1: #1757ac; --plan-1-ink: #ffffff;
-    --plan-2: #338ced; --plan-2-ink: #0f172a;
-    --plan-3: #6aabf1; --plan-3-ink: #0f172a;
-    --plan-4: #b6d5f8; --plan-4-ink: #0f172a;
+    --plan-recovery: #475569; --plan-recovery-ink: #ffffff;
+    --plan-aerobic: #338ced; --plan-aerobic-ink: #0f172a;
+    --plan-long: #00a888; --plan-long-ink: #0f172a;
+    --plan-marathon: #8a3a12; --plan-marathon-ink: #ffffff;
+    --plan-threshold: #e76624; --plan-threshold-ink: #0f172a;
+    --plan-vo2max: #fcb08a; --plan-vo2max-ink: #0f172a;
+    --plan-race: #f8fafc; --plan-race-ink: #0f172a;
     --plan-rest: #394653;
     --plan-muted: #aab8c7;
-    --plan-chip: #111820; --plan-chip-ink: #e5e7eb;
 }
 
 .training-plan {
@@ -3820,6 +3989,41 @@ body.theme-dark .training-page {
 
 .training-plan__tools .publish-switch-row {
     margin: 0;
+}
+
+/* The blocks of the plan, one shown at a time: the shown one framed and bold, the others plain. */
+.plan-blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.plan-blocks__button {
+    min-height: 36px;
+    padding: 2px 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--plan-muted);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.plan-blocks__button[aria-pressed="true"] {
+    border-color: currentColor;
+    color: inherit;
+    font-weight: 700;
+}
+
+.plan-blocks__button:hover {
+    color: inherit;
+}
+
+.plan-blocks__button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
 }
 
 .plan-calendar__table {
@@ -3900,8 +4104,8 @@ body.theme-dark .training-page {
     overflow-wrap: anywhere;
 }
 
-/* The runs on a day: a chip on the page's own colour, so the grade's colours read the same on every shade. A run
-   without a plan day (an extra run) has a dashed edge. */
+/* The runs on a day: the grade's icon and the distance, in the cell's own colours, no box around them. A run without
+   a plan day (an extra run) has a "+" in front. */
 .plan-day__runs {
     display: flex;
     flex-wrap: wrap;
@@ -3912,23 +4116,25 @@ body.theme-dark .training-page {
 .plan-run {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    padding: 1px 6px 1px 2px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: var(--plan-chip);
-    color: var(--plan-chip-ink);
-    font-size: 0.72rem;
+    gap: 4px;
+    padding: 1px 3px;
+    border-radius: 4px;
+    font-size: 0.78rem;
     font-weight: 700;
     line-height: 1.3;
+    font-variant-numeric: tabular-nums;
 }
 
 .plan-run.is-extra {
-    border: 1px dashed var(--plan-muted);
+    font-weight: 400;
 }
 
 .plan-run[draggable="true"] {
     cursor: grab;
+}
+
+.plan-run[draggable="true"]:hover {
+    box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .plan-run .run-verdict-disc {
@@ -3938,13 +4144,6 @@ body.theme-dark .training-page {
 .plan-day.is-drop-target {
     outline: 3px dashed var(--focus);
     outline-offset: -3px;
-}
-
-.plan-legend__extra {
-    width: 18px;
-    border: 1px dashed var(--plan-muted);
-    border-radius: 999px;
-    background: var(--plan-chip);
 }
 
 .plan-day-runs {
@@ -3980,10 +4179,20 @@ body.theme-dark .training-page {
     text-decoration: underline;
 }
 
-.plan-level-1 { border-color: transparent; background: var(--plan-1); color: var(--plan-1-ink); }
-.plan-level-2 { border-color: transparent; background: var(--plan-2); color: var(--plan-2-ink); }
-.plan-level-3 { border-color: transparent; background: var(--plan-3); color: var(--plan-3-ink); }
-.plan-level-4 { border-color: transparent; background: var(--plan-4); color: var(--plan-4-ink); }
+.plan-type-recovery { background: var(--plan-recovery); color: var(--plan-recovery-ink); }
+.plan-type-aerobic { border-color: transparent; background: var(--plan-aerobic); color: var(--plan-aerobic-ink); }
+.plan-type-long { border-color: transparent; background: var(--plan-long); color: var(--plan-long-ink); }
+.plan-type-marathon { border-color: transparent; background: var(--plan-marathon); color: var(--plan-marathon-ink); }
+.plan-type-threshold { border-color: transparent; background: var(--plan-threshold); color: var(--plan-threshold-ink); }
+.plan-type-vo2max { border-color: transparent; background: var(--plan-vo2max); color: var(--plan-vo2max-ink); }
+.plan-type-race { border-color: transparent; background: var(--plan-race); color: var(--plan-race-ink); }
+body.theme-dark .plan-type-recovery { border-color: transparent; }
+
+/* The grade's colours are green, yellow and red: on a coloured day they get a ring in the day's text colour. */
+.plan-day .plan-run .run-verdict__disc {
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
 
 /* Today: a frame in the text colour, inside the cell so the grid doesn't move. Selected: a thicker one. */
 .plan-day.is-today {
@@ -4067,21 +4276,25 @@ body.theme-dark .training-page {
     .plan-day__date { padding: 2px 3px 0; }
     /* On a phone only the grade's disc: the distance is on the run's page. */
     .plan-day__runs { padding: 0 2px 3px; }
-    .plan-run { padding: 1px; }
+    .plan-run { padding: 0; }
     .plan-run > span[aria-hidden="true"] { display: none; }
 }
 
 /* Black, white and yellow only: rest black, easy black in a frame, long white, workouts and races yellow. The global
    rules paint every element black, so the cells and everything in them need their own colours. */
-.a11y-high-contrast #root .plan-level-1,
-.a11y-high-contrast #root .plan-level-1 * { background: #000000 !important; color: #ffffff !important; }
-.a11y-high-contrast #root .plan-day.plan-level-1 { border: 2px solid #ffffff !important; }
-.a11y-high-contrast #root .plan-level-2,
-.a11y-high-contrast #root .plan-level-2 * { background: #ffffff !important; color: #000000 !important; }
-.a11y-high-contrast #root .plan-level-3,
-.a11y-high-contrast #root .plan-level-3 *,
-.a11y-high-contrast #root .plan-level-4,
-.a11y-high-contrast #root .plan-level-4 * { background: #ffd800 !important; color: #000000 !important; }
+.a11y-high-contrast #root :is(.plan-type-recovery, .plan-type-aerobic),
+.a11y-high-contrast #root :is(.plan-type-recovery, .plan-type-aerobic) * {
+    background: #000000 !important;
+    color: #ffffff !important;
+}
+.a11y-high-contrast #root .plan-day:is(.plan-type-recovery, .plan-type-aerobic) { border: 2px solid #ffffff !important; }
+.a11y-high-contrast #root .plan-type-long,
+.a11y-high-contrast #root .plan-type-long * { background: #ffffff !important; color: #000000 !important; }
+.a11y-high-contrast #root :is(.plan-type-marathon, .plan-type-threshold, .plan-type-vo2max, .plan-type-race),
+.a11y-high-contrast #root :is(.plan-type-marathon, .plan-type-threshold, .plan-type-vo2max, .plan-type-race) * {
+    background: #ffd800 !important;
+    color: #000000 !important;
+}
 .a11y-high-contrast #root .plan-day__button { border: 0 !important; }
 .a11y-high-contrast #root .plan-day.is-today { box-shadow: inset 0 0 0 3px currentColor !important; }
 .a11y-high-contrast #root .plan-day.is-selected { box-shadow: inset 0 0 0 5px currentColor !important; }
@@ -4091,9 +4304,11 @@ body.theme-dark .training-page {
 .a11y-high-contrast #root .plan-day .plan-day__button,
 .a11y-high-contrast #root .plan-day .plan-day__button *,
 .a11y-high-contrast #root .plan-day .plan-day__runs { background: transparent !important; }
-/* The run chips stay black with a white edge on every shade; the grade's disc is yellow, as on the run's page. */
-.a11y-high-contrast #root .plan-day .plan-run,
-.a11y-high-contrast #root .plan-day .plan-run * { background: #000000 !important; color: #ffffff !important; }
-.a11y-high-contrast #root .plan-day .plan-run { border: 1px solid #ffffff !important; }
-.a11y-high-contrast #root .plan-day .plan-run.is-extra,
-.a11y-high-contrast #root .plan-legend__extra { border: 1px dashed #ffffff !important; }
+/* The runs take the cell's colours; the grade's disc has its ring from above, so it shows on a yellow cell too. */
+.a11y-high-contrast #root .plan-day .plan-day__runs,
+.a11y-high-contrast #root .plan-day .plan-run { background: transparent !important; }
+
+/* Recovery is white in the light theme: its swatch needs the cell's frame. */
+.plan-legend__swatch.plan-type-recovery {
+    border: 1px solid var(--plan-rest);
+}

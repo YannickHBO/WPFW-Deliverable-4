@@ -17,10 +17,7 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { formatDate } from '../format.js';
-
-/** "2026-02-24" as "Tue", in local time so the date doesn't move. */
-const formatWeekday = (iso) => new Date(`${iso}T00:00`).toLocaleDateString('en-US', { weekday: 'short' });
+import { formatDate, formatWeekday } from '../format.js';
 
 const effortNames = {
   400: '400 m', 1000: '1 km', 1609: '1 mile', 5000: '5 km', 10000: '10 km', 21097: 'Half marathon', 42195: 'Marathon'

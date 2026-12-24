@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import RunningNav from '../activities/RunningNav.jsx';
 import { createPlan } from '../api/plans.js';
 import EditorOnly from '../auth/EditorOnly.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
@@ -28,8 +29,8 @@ function splitCsvLine(line) {
 }
 
 /**
- * The plan file: a first line with the column names (week, day, type, session, km_min, km_max), then one line per
- * day. The API checks the values; this only reads them.
+ * The plan file: a first line with the column names (week, day, type, session, km_min, km_max, and optionally
+ * block), then one line per day. The API checks the values; this only reads them.
  * @returns {{days?: object[], error?: string}}
  */
 function parsePlan(text) {
@@ -51,7 +52,8 @@ function parsePlan(text) {
       type: value('type'),
       session: value('session') || null,
       kmMin: km('km_min'),
-      kmMax: km('km_max')
+      kmMax: km('km_max'),
+      block: value('block') || null
     };
     if (Number.isNaN(day.kmMin) || Number.isNaN(day.kmMax)) {
       return { error: `Line ${index + 2}: the distances are numbers in km.` };
@@ -67,6 +69,7 @@ export default function NewTrainingPlanPage() {
   return (
     <main className="page-content form-page">
       <h1>New plan</h1>
+      <RunningNav />
       <EditorOnly>
         <NewPlanForm />
       </EditorOnly>

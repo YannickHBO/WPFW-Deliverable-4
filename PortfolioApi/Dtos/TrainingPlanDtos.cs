@@ -10,7 +10,8 @@ public record TrainingPlanSummaryDto(int Id, string Name, DateOnly StartDate, Da
 /// <summary>One day of a plan. Session and distance are the book's: only editors get them, visitors get null.</summary>
 /// <param name="Week">The book's week, counting down to the race; 0 is the race week.</param>
 /// <param name="RunType">One of RunTypes.All, or "rest".</param>
-public record PlanDayDto(DateOnly Date, int Week, string RunType, string? Session, double? KmMin, double? KmMax);
+/// <param name="Block">The block of weeks the day is in ("Endurance"); null when the plan has no blocks.</param>
+public record PlanDayDto(DateOnly Date, int Week, string RunType, string? Session, double? KmMin, double? KmMax, string? Block);
 
 /// <param name="Days">In date order.</param>
 /// <param name="Runs">
@@ -39,7 +40,7 @@ public record PlanRunDto(
 /// <param name="Assigned">How many runs were put on their suggested day.</param>
 public record AssignResultDto(int Assigned);
 
-/// <summary>One line of the plan file: week,day,type,session,km_min,km_max.</summary>
+/// <summary>One line of the plan file: week,day,type,session,km_min,km_max and optionally block.</summary>
 /// <param name="Week">"17" to "1", or "race".</param>
 /// <param name="Day">"Mon" to "Sun".</param>
 /// <param name="Type">One of RunTypes.All, or "rest".</param>
@@ -49,7 +50,8 @@ public record PlanDayLineDto(
     [Required, StringLength(RunTypes.MaxCodeLength)] string? Type,
     [StringLength(TrainingPlanRules.MaxSessionLength)] string? Session,
     [Range(0, TrainingPlanRules.MaxKm)] double? KmMin,
-    [Range(0, TrainingPlanRules.MaxKm)] double? KmMax);
+    [Range(0, TrainingPlanRules.MaxKm)] double? KmMax,
+    [StringLength(TrainingPlanRules.MaxBlockLength)] string? Block = null);
 
 /// <summary>Request body for POST /api/plans: the plan file, read by the page, with a name and a start date.</summary>
 public record CreateTrainingPlanDto(

@@ -1,19 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatDuration, formatKilometres, runTypeCode, runTypeLevel, runTypeName } from './activityFormat.js';
+import { formatDate, formatDayDate } from '../format.js';
+import { formatDuration, formatKilometres, runTypeCode, runTypeFamily, runTypeName } from './activityFormat.js';
 import { Verdict, VerdictDisc, verdictLabel } from './RunGrade.jsx';
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const dragType = 'application/x-plan-runs';
 
-// The key under the calendar: the short names by how hard the day is, as the shading shows it.
-const legend = [
-  [1, ['recovery', 'general_aerobic']],
-  [2, ['medium_long', 'long']],
-  [3, ['marathon_pace', 'lactate_threshold', 'vo2max', 'dress_rehearsal']],
-  [4, ['tune_up_race', 'race']]
-];
+// The key under the calendar, from easy to race.
+const legend = ['recovery', 'general_aerobic', 'medium_long', 'long', 'marathon_pace', 'dress_rehearsal',
+  'lactate_threshold', 'vo2max', 'tune_up_race', 'race'];
 
 /** "2026-02-23" as a local date, without time zones moving it a day. */
 function toDate(iso) {
@@ -22,8 +19,6 @@ function toDate(iso) {
 }
 
 const daysBetween = (from, to) => Math.round((toDate(to) - toDate(from)) / 86_400_000);
-const shortDate = (iso) => toDate(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-const longDate = (iso) => toDate(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const weekName = (week) => (week === 0 ? 'Race week' : `Week ${week}`);
 const weekday = (iso) => weekdays[(toDate(iso).getDay() + 6) % 7];
 
@@ -46,13 +41,15 @@ function amount(runs) {
 }
 
 /**
- * The runs as chips per cell: the runs of a plan day together (one session, one grade) on that day; runs without a
- * day on the date they were run, together per date and suggestion.
+ * The runs per cell: the runs of a plan day together (one session, one grade) on that day; runs on a rest day one by
+ * one (each has its own grade); runs without a day on the date they were run, together per date and suggestion.
  */
-function groupRuns(runs) {
+function groupRuns(runs, restDates) {
   const groups = new Map();
   for (const run of runs) {
-    const key = run.planDate ? `day:${run.planDate}` : `extra:${run.date}:${run.suggestedDate ?? ''}`;
+    const key = !run.planDate ? `extra:${run.date}:${run.suggestedDate ?? ''}`
+      : restDates.has(run.planDate) ? `rest:${run.id}`
+        : `day:${run.planDate}`;
     if (!groups.has(key)) groups.set(key, { key, cell: run.planDate ?? run.date, isExtra: !run.planDate, runs: [] });
     groups.get(key).runs.push(run);
   }
@@ -66,16 +63,24 @@ function groupRuns(runs) {
   return byCell;
 }
 
+/** The block to open on: the one with today in it while the plan runs, otherwise the first. */
+function startBlock(plan, blocks, today) {
+  if (blocks.length === 0) return null;
+  return plan.days.find((day) => day.date === today)?.block ?? blocks[0];
+}
+
 /**
- * A plan as weeks of Monday to Sunday, counting down to the race, with the run type per day and the runs on it. An
- * editor selects a day to read the session and move its runs, or drags runs onto another day; visitors never get the
- * session from the API.
+ * A plan as weeks of Monday to Sunday, counting down to the race, with the run type per day and the runs on it. A
+ * plan with blocks shows one block at a time, as the book does. An editor selects a day to read the session and move
+ * its runs, or drags runs onto another day; visitors never get the session from the API.
  * @param onAssign for editors: (runIds, planDate or null) => Promise, puts runs on a day or takes them off
  */
 export default function PlanCalendar({ plan, canEdit, onAssign }) {
+  const today = todayIso();
+  const blocks = useMemo(() => [...new Set(plan.days.map((day) => day.block).filter(Boolean))], [plan.days]);
+  const [block, setBlock] = useState(() => startBlock(plan, blocks, today));
   const [selected, setSelected] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
-  const today = todayIso();
 
   // Week rows from the start date; a day the file doesn't have stays empty.
   const weeks = useMemo(() => {
@@ -85,18 +90,31 @@ export default function PlanCalendar({ plan, canEdit, onAssign }) {
       const row = rows[Math.floor(offset / 7)];
       row.days[offset % 7] = day;
       row.week = day.week;
+      row.block = day.block;
     }
     return rows;
   }, [plan]);
-  const runsByCell = useMemo(() => groupRuns(plan.runs), [plan.runs]);
+  const runsByCell = useMemo(
+    () => groupRuns(plan.runs, new Set(plan.days.filter((day) => day.runType === 'rest').map((day) => day.date))),
+    [plan.runs, plan.days]
+  );
+  const shown = block ? weeks.filter((row) => row.block === block) : weeks;
+  const shownDays = shown.flatMap((row) => row.days.filter(Boolean));
+  const shownDates = new Set(shownDays.map((day) => day.date));
 
-  // A day "with speed" is the base run plus strides: the key names the base run and explains "+S" once.
-  const used = new Set(plan.days.map((day) => day.runType.replace(/_speed$/, '')));
-  const withSpeed = plan.days.some((day) => day.runType.endsWith('_speed'));
+  // The key names what this block has. A day "with speed" is the base run plus strides: "+S" is explained once.
+  const used = new Set(shownDays.map((day) => day.runType.replace(/_speed$/, '')));
+  const withSpeed = shownDays.some((day) => day.runType.endsWith('_speed'));
+  const hasExtra = plan.runs.some((run) => !run.planDate && shownDates.has(run.date));
   const chosen = plan.days.find((day) => day.date === selected);
 
+  function showBlock(name) {
+    setBlock(name);
+    setSelected(null);
+  }
+
   function dropProps(day) {
-    if (!canEdit || day === null || day.runType === 'rest') return {};
+    if (!canEdit || day === null) return {};
     return {
       onDragOver: (event) => {
         if (!event.dataTransfer.types.includes(dragType)) return;
@@ -115,9 +133,21 @@ export default function PlanCalendar({ plan, canEdit, onAssign }) {
 
   return (
     <div className="plan-calendar">
+      {blocks.length > 1 && (
+        <div className="plan-blocks" role="group" aria-label="Block">
+          {blocks.map((name) => (
+            <button key={name} type="button" className="plan-blocks__button" aria-pressed={name === block}
+              onClick={() => showBlock(name)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="table-scroll">
         <table className="plan-calendar__table">
-          <caption className="is-visually-hidden">{plan.summary.name}: the run type per day, week by week up to the race, with the runs and their grades.</caption>
+          <caption className="is-visually-hidden">
+            {plan.summary.name}{block ? `, ${block}` : ''}: the run type per day, week by week up to the race, with the runs and their grades.
+          </caption>
           <thead>
             <tr>
               <th scope="col"><span className="is-visually-hidden">Week</span></th>
@@ -127,7 +157,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign }) {
             </tr>
           </thead>
           <tbody>
-            {weeks.map((row) => {
+            {shown.map((row) => {
               const monday = toDate(plan.summary.startDate);
               monday.setDate(monday.getDate() + row.index * 7);
               return (
@@ -163,21 +193,21 @@ export default function PlanCalendar({ plan, canEdit, onAssign }) {
       </div>
 
       <dl className="plan-legend">
-        {legend.flatMap(([level, codes]) => codes.filter((code) => used.has(code)).map((code) => (
+        {legend.filter((code) => used.has(code)).map((code) => (
           <div key={code}>
-            <dt><span className={`plan-legend__swatch plan-level-${level}`} aria-hidden="true" />{runTypeCode(code)}</dt>
+            <dt><span className={`plan-legend__swatch plan-type-${runTypeFamily(code)}`} aria-hidden="true" />{runTypeCode(code)}</dt>
             <dd>{runTypeName(code)}</dd>
           </div>
-        )))}
+        ))}
         {withSpeed && (
           <div>
             <dt>+S</dt>
             <dd>with strides or hill sprints</dd>
           </div>
         )}
-        {plan.runs.some((run) => !run.planDate) && (
+        {hasExtra && (
           <div>
-            <dt><span className="plan-legend__swatch plan-legend__extra" aria-hidden="true" /></dt>
+            <dt>+</dt>
             <dd>extra run</dd>
           </div>
         )}
@@ -188,7 +218,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign }) {
           {chosen && (
             <>
               <p className="plan-day-detail__when">
-                {longDate(chosen.date)} · {weekName(chosen.week)}
+                {formatDayDate(chosen.date)} · {weekName(chosen.week)}
                 {distance(chosen) && ` · ${distance(chosen)}`}
               </p>
               <p>{chosen.session ?? runTypeName(chosen.runType)}</p>
@@ -202,19 +232,19 @@ export default function PlanCalendar({ plan, canEdit, onAssign }) {
 }
 
 function PlanDayCell({ day, dayOfMonth, groups, canEdit, isToday, isSelected, isDropTarget, onSelect, dropProps }) {
-  const level = day ? runTypeLevel(day.runType) : 0;
+  const family = day ? runTypeFamily(day.runType) : 'rest';
   const label = (
     <>
       <span className="plan-day__date" aria-hidden="true">{dayOfMonth}</span>
       {day && (
         <>
           <span className="plan-day__type" aria-hidden="true">{runTypeCode(day.runType)}</span>
-          <span className="is-visually-hidden">{shortDate(day.date)}: {runTypeName(day.runType)}{isToday ? ', today' : ''}</span>
+          <span className="is-visually-hidden">{formatDate(day.date)}: {runTypeName(day.runType)}{isToday ? ', today' : ''}</span>
         </>
       )}
     </>
   );
-  const classes = ['plan-day', `plan-level-${level}`, isToday && 'is-today', isSelected && 'is-selected',
+  const classes = ['plan-day', `plan-type-${family}`, isToday && 'is-today', isSelected && 'is-selected',
     isDropTarget && 'is-drop-target'];
 
   return (
@@ -231,7 +261,10 @@ function PlanDayCell({ day, dayOfMonth, groups, canEdit, isToday, isSelected, is
   );
 }
 
-/** The runs of one day (or one extra run) as a disc with the distance. Editors drag it onto another day. */
+/**
+ * The runs of one day (or one extra run) as the grade's icon with the distance, in the cell's own colours; an extra
+ * run has a "+" in front. Editors drag it onto another day.
+ */
 function RunChip({ group, canEdit, onSelect }) {
   const count = group.runs.length > 1 ? `${group.runs.length} runs` : 'Run';
   const unit = hasDistance(group.runs) ? ' km' : ' minutes';
@@ -248,7 +281,7 @@ function RunChip({ group, canEdit, onSelect }) {
   return (
     <span className={`plan-run${group.isExtra ? ' is-extra' : ''}`} {...editorProps}>
       {group.verdict && <VerdictDisc verdict={group.verdict} size={12} />}
-      <span aria-hidden="true">{amount(group.runs)}</span>
+      <span aria-hidden="true">{group.isExtra && '+'}{amount(group.runs)}</span>
       <span className="is-visually-hidden">{what}{group.verdict ? `: ${verdictLabel(group.verdict)}` : ''}.</span>
     </span>
   );
@@ -260,8 +293,9 @@ function RunChip({ group, canEdit, onSelect }) {
  */
 function DayRuns({ plan, date, onAssign }) {
   const runs = plan.runs.filter((run) => run.planDate === date || (!run.planDate && run.date === date));
-  const days = plan.days.filter((day) => day.runType !== 'rest');
-  const dayLabel = (day) => `${day.week === 0 ? 'Race' : `W${day.week}`} ${weekday(day.date)} · ${runTypeCode(day.runType)}`;
+  const days = plan.days;
+  const dayLabel = (day) =>
+    `${day.week === 0 ? 'Race' : `W${day.week}`} ${weekday(day.date)} · ${runTypeCode(day.runType) || runTypeName(day.runType)}`;
   if (runs.length === 0) return null;
 
   return (
@@ -274,7 +308,7 @@ function DayRuns({ plan, date, onAssign }) {
             <Link to={`/activities/${run.id}`} className="text-link">
               {run.distanceM !== null ? formatKilometres(run.distanceM) : formatDuration(run.timerSeconds)}
             </Link>
-            {run.planDate && run.date !== run.planDate && <span className="plan-day-runs__note">{shortDate(run.date)}</span>}
+            {run.planDate && run.date !== run.planDate && <span className="plan-day-runs__note">{formatDate(run.date)}</span>}
             {!run.isPublished && <span className="activity-flag">Not published</span>}
             <label htmlFor={`plan-run-${run.id}`} className="is-visually-hidden">Plan day</label>
             <select
@@ -290,7 +324,7 @@ function DayRuns({ plan, date, onAssign }) {
               <button
                 type="button"
                 className="button button--secondary"
-                aria-label={`Put on ${longDate(suggested.date)}`}
+                aria-label={`Put on ${formatDayDate(suggested.date)}`}
                 onClick={() => onAssign([run.id], suggested.date)}
               >
                 {weekday(suggested.date)}

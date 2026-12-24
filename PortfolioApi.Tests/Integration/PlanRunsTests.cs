@@ -174,7 +174,7 @@ public class PlanRunsTests
     }
 
     [Fact]
-    public async Task SetPlanDay_RestDaysAndDatesOutsideThePlan_AreRefused()
+    public async Task SetPlanDay_DatesOutsideThePlan_AreRefused()
     {
         // Arrange
         using var factory = new PortfolioApiFactory();
@@ -183,7 +183,6 @@ public class PlanRunsTests
         var week = await ArrangeWeekAsync(factory);
 
         // Act
-        var rest = await SetDayAsync(editor, week.Extra, plan, Monday);
         var outside = await SetDayAsync(editor, week.Extra, plan, Monday.AddDays(-7));
         var half = await SetDayAsync(editor, week.Extra, plan, null);
         var guest = await (await factory.CreateClientAsync(RoleNames.Guest)).PutAsJsonAsync(
@@ -191,8 +190,31 @@ public class PlanRunsTests
 
         // Assert
         Assert.Equal(
-            [HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.Forbidden],
-            new[] { rest.StatusCode, outside.StatusCode, half.StatusCode, guest.StatusCode });
+            [HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.Forbidden],
+            new[] { outside.StatusCode, half.StatusCode, guest.StatusCode });
+    }
+
+    [Fact]
+    public async Task SetPlanDay_ARestDay_TakesRuns_EachKeepingItsOwnPurposeAndGrade()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var plan = await CreatePlanAsync(editor);
+        var week = await ArrangeWeekAsync(factory);
+
+        // Act: Tuesday's warm-up and threshold run moved to Monday, a rest day.
+        var warmUp = await SetDayAsync(editor, week.WarmUp, plan, Monday);
+        var workout = await SetDayAsync(editor, week.Workout, plan, Monday);
+        var runs = (await GetPlanAsync(editor, plan)).Runs.ToDictionary(r => r.Id);
+        var detail = (await editor.GetFromJsonAsync<ActivityDetailDto>($"{Activities}/{week.Workout}", Json.Options))!;
+
+        // Assert: graded one by one on their own (guessed) purpose, not as one session.
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (warmUp.StatusCode, workout.StatusCode));
+        Assert.Equal((Monday, "recovery", "on_target"), (runs[week.WarmUp].PlanDate, runs[week.WarmUp].Purpose, runs[week.WarmUp].Verdict));
+        Assert.Equal((Monday, "lactate_threshold"), (runs[week.Workout].PlanDate, runs[week.Workout].Purpose));
+        Assert.Equal((1, true), (detail.Grade!.RunCount, detail.Summary.PurposeIsEstimated));
+        Assert.Equal(new PlanLinkDto(plan, Monday, 1), detail.Plan);
     }
 
     [Fact]
