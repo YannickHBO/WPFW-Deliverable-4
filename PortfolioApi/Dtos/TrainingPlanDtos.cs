@@ -16,7 +16,9 @@ public record TrainingPlanSummaryDto(int Id, string Name, DateOnly StartDate, Da
 /// <param name="Week">The book's week, counting down to the race; 0 is the race week.</param>
 /// <param name="RunType">One of RunTypes.All, or "rest".</param>
 /// <param name="Block">The block of weeks the day is in ("Endurance"); null when the plan has no blocks.</param>
-public record PlanDayDto(DateOnly Date, int Week, string RunType, string? Session, double? KmMin, double? KmMax, string? Block);
+/// <param name="Note">My own note on the day; editors only.</param>
+public record PlanDayDto(DateOnly Date, int Week, string RunType, string? Session, double? KmMin, double? KmMax, string? Block,
+    string? Note = null);
 
 /// <param name="Days">In date order.</param>
 /// <param name="Runs">
@@ -82,6 +84,9 @@ public record CreateTrainingPlanDto(
     [Required, StringLength(TrainingPlanRules.MaxNameLength, MinimumLength = 1)] string? Name,
     [Required] DateOnly? StartDate,
     [Required, MinLength(1), MaxLength(TrainingPlanRules.MaxDays)] List<PlanDayLineDto>? Days);
+
+/// <summary>Request body for PUT /api/plans/{id}/days/{date}/note. Empty: no note.</summary>
+public record DayNoteDto([StringLength(TrainingPlanRules.MaxNoteLength)] string? Note);
 
 /// <summary>Request body for PUT /api/plans/{id}. A new start date moves the whole plan.</summary>
 public record UpdateTrainingPlanDto(

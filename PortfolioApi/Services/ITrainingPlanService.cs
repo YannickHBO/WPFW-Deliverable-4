@@ -24,6 +24,10 @@ public interface ITrainingPlanService
     /// <returns>False when there is no plan with this id.</returns>
     Task<bool> DeleteAsync(int id);
 
+    /// <summary>My note on one day of the plan; empty removes it.</summary>
+    /// <returns>False when the plan has no day on this date.</returns>
+    Task<bool> SetDayNoteAsync(int id, DateOnly date, string? note);
+
     /// <summary>Puts every run without a day on the day suggested for it (see PlanMatching.Suggest).</summary>
     /// <returns>How many runs were put on a day; null when there is no plan with this id.</returns>
     Task<int?> AcceptSuggestionsAsync(int id);

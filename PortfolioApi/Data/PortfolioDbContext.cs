@@ -257,6 +257,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             day.Property(d => d.RunType).HasMaxLength(RunTypes.MaxCodeLength).IsUnicode(false).IsRequired();
             day.Property(d => d.Session).HasMaxLength(TrainingPlanRules.MaxSessionLength);
             day.Property(d => d.Block).HasMaxLength(TrainingPlanRules.MaxBlockLength);
+            day.Property(d => d.Note).HasMaxLength(TrainingPlanRules.MaxNoteLength);
             day.HasIndex(d => new { d.TrainingPlanId, d.DayIndex }).IsUnique();
         });
 

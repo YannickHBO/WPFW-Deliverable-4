@@ -7,6 +7,15 @@ export const eventName = (kind) => names[kind] ?? kind;
 /** The events that cover this date ("2026-05-12"); ISO dates compare as text. */
 export const eventsOn = (events, date) => events.filter((event) => event.from <= date && date <= event.to);
 
+/** A day with a note of my own: a page with two lines, in the same style as the events. Decorative too. */
+export function NoteIcon() {
+  return (
+    <svg className="event-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+      <path d="M2.5 1.2h7v9.6h-7zM4.3 4.2h3.4M4.3 6.6h3.4" />
+    </svg>
+  );
+}
+
 /**
  * An event's kind as a line icon in the text colour: like the grade marks, it can't clash with the days' colours.
  * Decorative: the name is always written out next to it, or in hidden text.

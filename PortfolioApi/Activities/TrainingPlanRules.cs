@@ -19,6 +19,9 @@ public static class TrainingPlanRules
 
     public const int MaxDays = MaxWeeks * 7;
 
+    /// <summary>A day's note: a few sentences.</summary>
+    public const int MaxNoteLength = 500;
+
     /// <summary>"Threshold and endurance" is 23 characters.</summary>
     public const int MaxBlockLength = 40;
 

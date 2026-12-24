@@ -671,6 +671,10 @@ namespace PortfolioApi.Migrations
                     b.Property<double?>("KmMin")
                         .HasColumnType("float");
 
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("RunType")
                         .IsRequired()
                         .HasMaxLength(40)

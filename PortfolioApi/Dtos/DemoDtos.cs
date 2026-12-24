@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using PortfolioApi.Activities;
 using PortfolioApi.Demo;
 
 namespace PortfolioApi.Dtos;
@@ -13,10 +14,15 @@ public record DemoMoveDto([Required] int? RunId, DateOnly? Date);
 /// <param name="Moves">In the order they were made.</param>
 /// <param name="Events">All of the demo's events; their ids are their place in this list, from 1.</param>
 /// <param name="Uploads">The sample files uploaded so far.</param>
+/// <param name="Notes">A note per plan day; the last one for a date counts.</param>
 public record DemoStateDto(
     [MaxLength(DemoService.MaxMoves)] List<DemoMoveDto>? Moves,
     [MaxLength(DemoService.MaxEvents)] List<SaveTrainingEventDto>? Events,
-    [MaxLength(DemoService.MaxUploads)] List<string>? Uploads);
+    [MaxLength(DemoService.MaxUploads)] List<string>? Uploads,
+    [MaxLength(DemoService.MaxNotes)] List<DemoNoteDto>? Notes = null);
+
+/// <summary>A note on a day of the demo plan.</summary>
+public record DemoNoteDto([Required] DateOnly? Date, [StringLength(TrainingPlanRules.MaxNoteLength)] string? Note);
 
 /// <summary>Request body for POST /api/demo/upload: one of the sample files, by name.</summary>
 public record DemoUploadDto([Required] DemoStateDto? State, [Required, StringLength(100)] string? File);

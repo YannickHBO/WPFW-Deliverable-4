@@ -73,6 +73,17 @@ public class TrainingPlansController(ITrainingPlanService planService, IAuthoriz
     public async Task<IActionResult> Delete(int id) =>
         await planService.DeleteAsync(id) ? NoContent() : NotFound();
 
+    /// <summary>My own note on one day; empty removes it. Private: visitors never get it.</summary>
+    [HttpPut("{id:int}/days/{date}/note")]
+    [Authorize(Policy = Policies.CanEditContent)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetDayNote(int id, DateOnly date, DayNoteDto dto) =>
+        await planService.SetDayNoteAsync(id, date, dto.Note) ? NoContent() : NotFound();
+
     /// <summary>Puts every run without a day on the day suggested for it.</summary>
     [HttpPost("{id:int}/accept-suggestions")]
     [Authorize(Policy = Policies.CanEditContent)]

@@ -3,7 +3,7 @@ import { formatDate, formatDayDate } from '../format.js';
 import { ActivityView } from '../pages/ActivityPage.jsx';
 import { formatDuration, formatKilometres, runTypeCode, runTypeName } from './activityFormat.js';
 import { useDataSource } from './dataSource.js';
-import { EventIcon, eventKinds, eventName, eventsOn } from './EventIcon.jsx';
+import { EventIcon, eventKinds, eventName, eventsOn, NoteIcon } from './EventIcon.jsx';
 import { BandChart, RunHeartRate } from './HeartRateCharts.jsx';
 import PublishSwitch from './PublishSwitch.jsx';
 import { explainGrade, Verdict } from './RunGrade.jsx';
@@ -97,6 +97,7 @@ function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged }) {
       <p className="plan-dialog__meta">{details}</p>
       <p className="plan-dialog__type">{runTypeName(day.runType)}</p>
       {canEdit && day.session && <p>{day.session}</p>}
+      {canEdit && <DayNote plan={plan} day={day} onChanged={onChanged} />}
       <DayEvents events={eventsOn(plan.events, day.date)} date={day.date} canEdit={canEdit} onChanged={onChanged} />
 
       {session.length > 0 && (
@@ -122,6 +123,63 @@ function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged }) {
       )}
 
       <BandChart bands={bandsOn(plan, day.date)} shown={new Set([day.runType, ...others.map((run) => run.purpose)])} />
+    </div>
+  );
+}
+
+/** My own note on the day (how it went, why I stopped): shown as written, Note to add one, Edit to change it. */
+function DayNote({ plan, day, onChanged }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState('');
+  const [state, setState] = useState({ busy: false, error: '' });
+  const { setDayNote } = useDataSource();
+  const id = `day-note-${day.date}`;
+
+  function edit() {
+    setText(day.note ?? '');
+    setState({ busy: false, error: '' });
+    setEditing(true);
+  }
+
+  async function save(submit) {
+    submit.preventDefault();
+    setState({ busy: true, error: '' });
+    try {
+      await setDayNote(plan.summary.id, day.date, text.trim() || null);
+      await onChanged();
+      setEditing(false);
+    } catch (failure) {
+      const messages = Object.values(failure.errors ?? {}).flat();
+      setState({ busy: false, error: messages[0] ?? failure.message });
+    }
+  }
+
+  if (editing) {
+    return (
+      <form className="day-note day-note--editing" onSubmit={save}>
+        <div className="form-field">
+          <label htmlFor={id} className="is-visually-hidden">Note</label>
+          <textarea id={id} maxLength={500} rows={3} value={text} autoFocus
+            onChange={(change) => setText(change.target.value)} />
+        </div>
+        <div className="event-form__buttons">
+          <button type="submit" className="button" disabled={state.busy}>Save</button>
+          <button type="button" className="button button--secondary" onClick={() => setEditing(false)}>Cancel</button>
+        </div>
+        {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
+      </form>
+    );
+  }
+
+  return day.note ? (
+    <div className="day-note">
+      <NoteIcon />
+      <p className="day-note__text">{day.note}</p>
+      <button type="button" className="button button--secondary" onClick={edit}>Edit</button>
+    </div>
+  ) : (
+    <div className="day-note">
+      <button type="button" className="button button--secondary" onClick={edit}>Note</button>
     </div>
   );
 }

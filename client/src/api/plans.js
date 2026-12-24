@@ -37,6 +37,10 @@ export const updatePlan = (id, changes) =>
 
 export const deletePlan = (id) => apiRequest(`/plans/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
+/** My own note on a plan day; empty removes it. Visitors never get notes. */
+export const setDayNote = (id, date, note) =>
+  apiRequest(`/plans/${encodeURIComponent(id)}/days/${encodeURIComponent(date)}/note`, { method: 'PUT', body: { note } });
+
 /** Puts every run without a day on its suggested day. @returns {Promise<{assigned:number}>} */
 export const acceptSuggestions = (id) =>
   apiRequest(`/plans/${encodeURIComponent(id)}/accept-suggestions`, { method: 'POST' });

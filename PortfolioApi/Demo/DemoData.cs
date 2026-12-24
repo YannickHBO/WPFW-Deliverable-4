@@ -109,6 +109,13 @@ public static class DemoData
         new("illness", new DateOnly(2026, 9, 18), new DateOnly(2026, 9, 20), "A cold", true)
     ];
 
+    /// <summary>The day notes at the start: how two of the harder days went.</summary>
+    public static IReadOnlyList<DemoNoteDto> Notes { get; } =
+    [
+        new(new DateOnly(2026, 9, 17), "Too warm. Held marathon pace for 25 minutes, then eased off."),
+        new(new DateOnly(2026, 9, 20), "Still a bit ill. Stopped at 12 km.")
+    ];
+
     /// <summary>A run's FIT file. The seed makes every run its own, and the same on every server start.</summary>
     public static byte[] File(Run run) =>
         Activity(Points(run.Parts, outdoors: !run.Treadmill, seed: run.LocalStart.DayOfYear * 100 + run.LocalStart.Hour),

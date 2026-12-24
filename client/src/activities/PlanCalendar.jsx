@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { formatDate } from '../format.js';
 import { runTypeCode, runTypeFamily, runTypeName } from './activityFormat.js';
-import { EventIcon, eventKinds, eventName, eventsOn } from './EventIcon.jsx';
+import { EventIcon, eventKinds, eventName, eventsOn, NoteIcon } from './EventIcon.jsx';
 import { VerdictMark, verdictLabel } from './RunGrade.jsx';
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -76,8 +76,11 @@ function startBlock(plan, blocks, today) {
  * @param openDate the day that is open, framed in the calendar
  * @param tray the runs without a plan day in a row above the calendar instead of on their date (the demo): dragged
  *   from there onto a day, and back to take them off
+ * @param hintTray the tray stands out: the demo's next step is to drag a run from it
+ * @param trayAction a button at the end of the tray (Assign)
  */
-export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpenDay, tray = false }) {
+export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpenDay, tray = false, hintTray = false,
+  trayAction = null }) {
   const today = todayIso();
   const blocks = useMemo(() => [...new Set(plan.days.map((day) => day.block).filter(Boolean))], [plan.days]);
   const [block, setBlock] = useState(() => startBlock(plan, blocks, today));
@@ -111,6 +114,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
   const used = new Set(shownDays.map((day) => day.runType.replace(/_speed$/, '')));
   const withSpeed = shownDays.some((day) => day.runType.endsWith('_speed'));
   const shownKinds = new Set(shownDays.flatMap((day) => eventsOn(plan.events, day.date).map((event) => event.kind)));
+  const hasNotes = shownDays.some((day) => day.note);
 
   /** A day (or the tray: date null) that takes dragged runs. */
   function dropProps(date) {
@@ -144,12 +148,16 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
         </div>
       )}
       {tray && (
-        <div className={`plan-tray${dropTarget === 'tray' ? ' is-drop-target' : ''}`} {...(canEdit ? dropProps(null) : {})}>
+        <div
+          className={['plan-tray', dropTarget === 'tray' && 'is-drop-target', hintTray && 'is-hinted'].filter(Boolean).join(' ')}
+          {...(canEdit ? dropProps(null) : {})}
+        >
           <span className="plan-tray__label">Not on a day</span>
           {waiting.map((group) => (
             <RunChip key={group.key} group={group} date={group.runs[0].date} canEdit={canEdit}
               onSelect={() => onOpenDay(group.runs[0].date)} />
           ))}
+          {trayAction && <span className="plan-tray__action">{trayAction}</span>}
         </div>
       )}
       <div className="table-scroll">
@@ -205,40 +213,50 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
         </table>
       </div>
 
-      <dl className="plan-legend">
-        {legend.filter((code) => used.has(code)).map((code) => (
-          <div key={code}>
-            <dt><span className={`plan-legend__swatch plan-type-${runTypeFamily(code)}`} aria-hidden="true" />{runTypeCode(code)}</dt>
-            <dd>{runTypeName(code)}</dd>
-          </div>
-        ))}
-        {withSpeed && (
-          <div>
-            <dt>+S</dt>
-            <dd>with strides or hill sprints</dd>
-          </div>
+      {/* The key folds away: the codes and marks are learned once, and the day's panel names everything. */}
+      <details className="plan-key">
+        <summary>Key</summary>
+        <dl className="plan-legend">
+          {legend.filter((code) => used.has(code)).map((code) => (
+            <div key={code}>
+              <dt><span className={`plan-legend__swatch plan-type-${runTypeFamily(code)}`} aria-hidden="true" />{runTypeCode(code)}</dt>
+              <dd>{runTypeName(code)}</dd>
+            </div>
+          ))}
+          {withSpeed && (
+            <div>
+              <dt>+S</dt>
+              <dd>with strides or hill sprints</dd>
+            </div>
+          )}
+        </dl>
+        {shownDays.some((day) => runsByCell.has(day.date)) && (
+          <dl className="plan-legend">
+            {grades.map(([verdict, label]) => (
+              <div key={verdict}>
+                <dt><VerdictMark verdict={verdict} /><span className="is-visually-hidden">{verdictLabel(verdict)}</span></dt>
+                <dd>{label}</dd>
+              </div>
+            ))}
+          </dl>
         )}
-      </dl>
-      {shownDays.some((day) => runsByCell.has(day.date)) && (
-        <dl className="plan-legend">
-          {grades.map(([verdict, label]) => (
-            <div key={verdict}>
-              <dt><VerdictMark verdict={verdict} /><span className="is-visually-hidden">{verdictLabel(verdict)}</span></dt>
-              <dd>{label}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {shownKinds.size > 0 && (
-        <dl className="plan-legend">
-          {eventKinds.filter((kind) => shownKinds.has(kind)).map((kind) => (
-            <div key={kind}>
-              <dt><EventIcon kind={kind} /></dt>
-              <dd>{eventName(kind)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+        {(shownKinds.size > 0 || hasNotes) && (
+          <dl className="plan-legend">
+            {eventKinds.filter((kind) => shownKinds.has(kind)).map((kind) => (
+              <div key={kind}>
+                <dt><EventIcon kind={kind} /></dt>
+                <dd>{eventName(kind)}</dd>
+              </div>
+            ))}
+            {hasNotes && (
+              <div>
+                <dt><NoteIcon /></dt>
+                <dd>Note</dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </details>
     </div>
   );
 }
@@ -255,13 +273,14 @@ function PlanDayCell({ day, dayOfMonth, groups, events, canEdit, isToday, isSele
           <span className="is-visually-hidden">
             {formatDate(day.date)}: {runTypeName(day.runType)}{isToday ? ', today' : ''}
             {kinds.map((kind) => `, ${eventName(kind).toLowerCase()}`).join('')}
+            {day.note ? ', note' : ''}
           </span>
         </>
       )}
     </>
   );
   const classes = ['plan-day', `plan-type-${family}`, isToday && 'is-today', isSelected && 'is-selected',
-    isDropTarget && 'is-drop-target', kinds.length > 0 && 'has-events'];
+    isDropTarget && 'is-drop-target', (kinds.length > 0 || day?.note) && 'has-events'];
 
   return (
     <td className={classes.filter(Boolean).join(' ')} {...dropProps}>
@@ -273,9 +292,10 @@ function PlanDayCell({ day, dayOfMonth, groups, events, canEdit, isToday, isSele
           {groups.map((group) => <RunChip key={group.key} group={group} canEdit={canEdit} onSelect={onSelect} />)}
         </span>
       )}
-      {kinds.length > 0 && (
+      {(kinds.length > 0 || day?.note) && (
         <span className="plan-day__events">
           {kinds.map((kind) => <EventIcon key={kind} kind={kind} />)}
+          {day?.note && <NoteIcon />}
         </span>
       )}
     </td>

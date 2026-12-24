@@ -3956,6 +3956,10 @@ body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__thumb { ba
     --plan-race: #0f172a; --plan-race-ink: #ffffff;
     --plan-rest: #cbd5e1;
     --plan-muted: #475569;
+    /* What matters most on the page (the score, the demo's next step), from the logo's cyan. */
+    --plan-accent: #0e7490;
+    /* Supporting text (labels, the key, notes) in a sans-serif, so the numbers and names in the typewriter font stand out. */
+    --plan-sans: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
 /* Dark mode turns the orange around (harder is lighter) and the neutrals with it. */
@@ -3969,6 +3973,7 @@ body.theme-dark .training-page {
     --plan-race: #f8fafc; --plan-race-ink: #0f172a;
     --plan-rest: #394653;
     --plan-muted: #aab8c7;
+    --plan-accent: #67e8f9;
 }
 
 .training-plan {
@@ -3997,42 +4002,102 @@ body.theme-dark .training-page {
     margin: 0;
 }
 
-/* The demo: one line that says so, with Reset next to it. The upload below the calendar, its terminal a bit lower. */
-.demo-bar {
+/* The demo's bar: a tag, the progress as dots, and the next thing to try in large type. */
+.demo-card {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 16px;
-    margin: 0 0 16px;
+    margin: 0 0 24px;
+    padding: 12px 16px;
+    border: 1px solid var(--plan-accent);
+    border-radius: 10px;
+    text-align: left;
+}
+
+.demo-card__tag {
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--plan-accent);
+    color: #0f172a;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body:not(.theme-dark) .demo-card__tag {
+    color: #ffffff;
+}
+
+.demo-card__note {
     color: var(--plan-muted);
-    font-size: 0.9rem;
+    font-family: var(--plan-sans);
+    font-size: 0.75rem;
+}
+
+.demo-card__dots {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 0 auto;
+    padding: 0;
+    list-style: none;
+}
+
+.demo-card__dots li {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--plan-accent);
+    border-radius: 50%;
+}
+
+.demo-card__dots li.is-done {
+    background: var(--plan-accent);
+}
+
+.demo-card__step {
+    flex: 1 1 100%;
+    order: 1;
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.demo-card__link {
+    color: inherit;
+    text-underline-offset: 4px;
+}
+
+.demo-card__reset {
+    padding: 2px 6px;
+    border: 0;
+    background: none;
+    color: var(--plan-muted);
+    font: inherit;
+    font-family: var(--plan-sans);
+    font-size: 0.8rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.demo-card__reset:hover {
+    color: inherit;
+}
+
+/* What the next step points at. */
+.plan-tray.is-hinted,
+.button.is-hinted {
+    outline: 2px solid var(--plan-accent);
+    outline-offset: 2px;
+    box-shadow: 0 0 18px -4px var(--plan-accent);
 }
 
 .demo-upload {
     text-align: left;
 }
 
-/* What to try: a mark each, ticked once done. */
-.demo-steps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
-    margin: 0 0 20px;
-    padding: 0;
-    list-style: none;
-    font-size: 0.9rem;
-}
 
-.demo-steps li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--plan-muted);
-}
-
-.demo-steps li.is-done {
-    color: inherit;
-}
 
 .demo-upload .upload-log {
     height: 180px;
@@ -4200,9 +4265,19 @@ body.theme-dark .training-page {
     font-size: 0.8rem;
 }
 
+.plan-tray__action {
+    margin-left: auto;
+}
+
+.plan-tray__action .button {
+    padding: 4px 12px;
+    font-size: 0.85rem;
+}
+
 .plan-tray__label {
     margin-right: 4px;
     color: var(--plan-muted);
+    font-family: var(--plan-sans);
     font-size: 0.8rem;
 }
 
@@ -4278,12 +4353,42 @@ body.theme-dark .plan-type-recovery { border-color: transparent; }
     box-shadow: inset 0 0 0 4px currentColor;
 }
 
+/* The key, folded away under the calendar. */
+.plan-key {
+    margin: 10px 0 0;
+    font-family: var(--plan-sans);
+}
+
+.plan-key summary {
+    display: inline-block;
+    color: var(--plan-muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.plan-key summary::-webkit-details-marker {
+    display: none;
+}
+
+.plan-key summary::before {
+    content: "▸ ";
+}
+
+.plan-key[open] summary::before {
+    content: "▾ ";
+}
+
+.plan-key summary:hover {
+    color: inherit;
+}
+
 .plan-legend {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 18px;
-    margin: 10px 0 0;
-    font-size: 0.85rem;
+    margin: 8px 0 0;
+    font-size: 0.8rem;
 }
 
 .plan-legend > div {
@@ -4703,6 +4808,53 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
     margin: 12px 0 4px;
 }
 
+/* ---- My own note on a day: the text in sans next to its icon, Edit beside it ---- */
+.day-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 10px;
+    margin: 12px 0 4px;
+}
+
+.day-note > .event-icon {
+    flex: none;
+    margin-top: 4px;
+}
+
+.day-note__text {
+    flex: 1 1 200px;
+    margin: 0;
+    font-family: var(--plan-sans);
+    font-size: 0.95rem;
+    white-space: pre-line;
+}
+
+.day-note .button {
+    min-height: 0;
+    padding: 4px 12px;
+}
+
+.day-note--editing {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.day-note .form-field {
+    margin: 0;
+}
+
+.day-note textarea {
+    width: 100%;
+    font-family: var(--plan-sans);
+    font-size: 0.95rem;
+    resize: vertical;
+}
+
+.day-note .form-message {
+    margin: 0;
+}
+
 .plan-events__list {
     margin: 0 0 8px;
     padding: 0;
@@ -4772,13 +4924,13 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
     flex-basis: 100%;
 }
 
-/* ---- A finished plan's score ---- */
+/* ---- A finished plan's score: the number large in the accent, its two parts as bars, the counts small ---- */
 .plan-score {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 28px;
-    margin: 4px 0 16px;
+    gap: 12px 32px;
+    margin: 8px 0 20px;
 }
 
 .plan-score__value {
@@ -4790,51 +4942,99 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
 }
 
 .plan-score__number {
-    font-size: 2.4rem;
+    color: var(--plan-accent);
+    font-size: 3.2rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
 .plan-score__label {
-    margin-top: 4px;
+    margin-top: 6px;
     color: var(--plan-muted);
-    font-size: 0.8rem;
+    font-family: var(--plan-sans);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .plan-score__parts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 24px;
+    display: grid;
+    gap: 8px;
     margin: 0;
 }
 
-.plan-score__parts dt {
+.plan-meter {
+    display: grid;
+    grid-template-columns: 80px auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.plan-meter dt {
     color: var(--plan-muted);
+    font-family: var(--plan-sans);
     font-size: 0.8rem;
 }
 
-.plan-score__parts dd {
+.plan-meter dd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0;
-    font-weight: 700;
+}
+
+.plan-meter__bar {
+    position: relative;
+    width: 140px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--plan-rest);
+    overflow: hidden;
+}
+
+.plan-meter__bar > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 4px;
+    background: var(--plan-accent);
+}
+
+.plan-meter strong {
+    min-width: 3.2em;
     font-variant-numeric: tabular-nums;
 }
 
-.plan-score__parts dd span {
+.plan-meter__detail {
     color: var(--plan-muted);
-    font-weight: 400;
+    font-family: var(--plan-sans);
+    font-size: 0.75rem;
 }
 
 .plan-score__notes {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 12px;
+    gap: 6px 14px;
     margin: 0;
+}
+
+.plan-score__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--plan-sans);
+    font-size: 0.8rem;
 }
 
 .plan-score__compared {
     color: var(--plan-muted);
-    font-size: 0.9rem;
+    font-family: var(--plan-sans);
+    font-size: 0.8rem;
+}
+
+@media (max-width: 520px) {
+    .plan-meter__bar { width: 90px; }
+    .plan-meter { grid-template-columns: 68px auto; }
 }
 
 .event-form select {

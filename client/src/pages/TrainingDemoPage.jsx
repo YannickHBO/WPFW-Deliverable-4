@@ -4,7 +4,6 @@ import PlanCalendar from '../activities/PlanCalendar.jsx';
 import PlanDayDialog from '../activities/PlanDayDialog.jsx';
 import PlanScore from '../activities/PlanScore.jsx';
 import RunningNav from '../activities/RunningNav.jsx';
-import { VerdictMark } from '../activities/RunGrade.jsx';
 import UploadLog, { describe, explain } from '../activities/UploadLog.jsx';
 import useOpenDay from '../activities/useOpenDay.js';
 import { getDemoPlan, getDemoRun, getDemoStart, getDemoStreams, uploadDemoSample } from '../api/demo.js';
@@ -16,8 +15,13 @@ import { formatDate } from '../format.js';
 // What the visitor changed, for this tab only: the server keeps nothing.
 const STORAGE_KEY = 'training-demo';
 
-/** What a visitor can try, ticked off once done (also kept for this tab). */
-const steps = [['move', 'Move a run'], ['open', 'Open a day'], ['event', 'Add an event'], ['upload', 'Upload']];
+/** What a visitor can try, one at a time, ticked off once done (also kept for this tab). */
+const steps = [
+  ['move', 'Drag a run onto a day'],
+  ['open', 'Open a day to see its grade'],
+  ['event', 'Add an event to a day'],
+  ['upload', 'Upload the sample files']
+];
 const STEPS_KEY = 'training-demo-steps';
 
 function useSteps() {
@@ -35,17 +39,29 @@ function useSteps() {
   return { done, mark, clear: () => setDone(new Set()) };
 }
 
-function Steps({ done }) {
+/**
+ * The demo's bar: that it is one, how far the visitor got (a dot per step), and only the next thing to try, large.
+ * The upload step is a link down to the upload.
+ */
+function NextStep({ next, done, onReset }) {
   return (
-    <ol className="demo-steps" aria-label="Things to try">
-      {steps.map(([key, label]) => (
-        <li key={key} className={done.has(key) ? 'is-done' : undefined}>
-          <VerdictMark verdict={done.has(key) ? 'on_target' : 'not_judged'} />
-          {label}
-          {done.has(key) && <span className="is-visually-hidden">, done</span>}
-        </li>
-      ))}
-    </ol>
+    <div className="demo-card">
+      <span className="demo-card__tag">Demo</span>
+      <span className="demo-card__note">Made-up data · nothing is saved</span>
+      <ol className="demo-card__dots" aria-label={`Tried ${done.size} of ${steps.length}`}>
+        {steps.map(([key, label]) => (
+          <li key={key} className={done.has(key) ? 'is-done' : undefined}>
+            <span className="is-visually-hidden">{label}{done.has(key) ? ', done' : ''}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="demo-card__step" aria-live="polite">
+        {!next && 'All tried. Reset to start over.'}
+        {next?.[0] === 'upload' && <a href="#demo-upload-title" className="demo-card__link">{next[1]} ↓</a>}
+        {next && next[0] !== 'upload' && next[1]}
+      </p>
+      <button type="button" className="demo-card__reset" onClick={onReset}>Reset</button>
+    </div>
   );
 }
 
@@ -158,6 +174,11 @@ function Demo({ start }) {
     })),
     deleteEvent: (id) => commit((current) => ({
       ...current, events: current.events.filter((_, index) => index !== id - 1)
+    })),
+    // One note per day: a new one replaces it, an empty one removes it.
+    setDayNote: (planId, date, note) => commit((current) => ({
+      ...current,
+      notes: [...(current.notes ?? []).filter((entry) => entry.date !== date), ...(note ? [{ date, note }] : [])]
     }))
   }), [state, commit, mark]);
 
@@ -190,22 +211,25 @@ function Demo({ start }) {
   if (status !== 'success') return <LoadMessage status={status} what="demo" onRetry={() => setAttempt((n) => n + 1)} />;
   const summary = plan.summary;
   const suggested = plan.runs.filter((run) => run.suggestedDate);
+  const next = steps.find(([key]) => !done.has(key));
 
   return (
     <DataSource.Provider value={source}>
-      <p className="demo-bar">
-        <span>Demo · made-up data · nothing is saved</span>
-        <button type="button" className="button button--secondary" onClick={reset}>Reset</button>
-      </p>
-      <Steps done={done} />
+      <NextStep next={next} done={done} onReset={reset} />
 
       <section className="training-plan" aria-labelledby="plan-title">
         <h2 id="plan-title">{summary.name}</h2>
         <p className="training-plan__dates">
           {formatDate(summary.startDate)} – {formatDate(summary.endDate)} · {summary.weekCount} weeks
         </p>
-        {suggested.length > 0 && (
-          <div className="training-plan__tools">
+        {summary.score && <PlanScore summary={summary} plans={[]} />}
+        {error && <p className="form-message is-error" role="alert">{error}</p>}
+        <PlanCalendar
+          plan={plan}
+          canEdit
+          tray
+          hintTray={next?.[0] === 'move'}
+          trayAction={suggested.length > 0 && (
             <button
               type="button"
               className="button button--secondary"
@@ -213,11 +237,11 @@ function Demo({ start }) {
             >
               Assign {suggested.length}
             </button>
-          </div>
-        )}
-        {summary.score && <PlanScore summary={summary} plans={[]} />}
-        {error && <p className="form-message is-error" role="alert">{error}</p>}
-        <PlanCalendar plan={plan} canEdit tray onAssign={assign} openDate={opened.day} onOpenDay={opened.openDay} />
+          )}
+          onAssign={assign}
+          openDate={opened.day}
+          onOpenDay={opened.openDay}
+        />
         {opened.day && (
           <PlanDayDialog
             plan={plan}
@@ -233,7 +257,8 @@ function Demo({ start }) {
         )}
       </section>
 
-      <SampleUpload samples={start.samples} latest={latest} commit={commit} onDone={() => mark('upload')} />
+      <SampleUpload samples={start.samples} latest={latest} commit={commit} hint={next?.[0] === 'upload'}
+        onDone={() => mark('upload')} />
     </DataSource.Provider>
   );
 }
@@ -242,7 +267,7 @@ function Demo({ start }) {
  * The upload terminal with the demo's own files: each goes through the real upload (FIT reading, privacy zone,
  * duplicates) on the server, on top of what was uploaded before. The new runs then wait for their day in the plan.
  */
-function SampleUpload({ samples, latest, commit, onDone }) {
+function SampleUpload({ samples, latest, commit, hint, onDone }) {
   const [results, setResults] = useState([]);
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState('');
@@ -279,13 +304,13 @@ function SampleUpload({ samples, latest, commit, onDone }) {
   return (
     <section className="activity-section demo-upload" aria-labelledby="demo-upload-title">
       <h2 id="demo-upload-title">Upload</h2>
-      <button type="button" className="button" disabled={running} onClick={uploadAll}>
+      <button type="button" className={`button${hint ? ' is-hinted' : ''}`} disabled={running} onClick={uploadAll}>
         Upload {samples.length} files
       </button>
       {(running || results.length > 0) && (
         <>
           <UploadLog results={results} names={samples} running={running} />
-          <p role="status" className="upload-results__summary">
+          <p role="status" className="is-visually-hidden">
             {running ? '' : `Done: ${count('stored')} stored, ${count('duplicate')} skipped, ${count('refused')} refused.`}
           </p>
         </>

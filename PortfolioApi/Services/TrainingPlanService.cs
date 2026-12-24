@@ -51,7 +51,8 @@ public class TrainingPlanService(PortfolioDbContext db, IHeartRateService heartR
                 asEditor ? d.Session : null,
                 asEditor ? d.KmMin : null,
                 asEditor ? d.KmMax : null,
-                d.Block))
+                d.Block,
+                asEditor ? d.Note : null))
             .ToList();
         var (assigned, unassigned) = await RunsAsync(plan, withStreams: true, asEditor);
         // Every run with the heart rate of its own date: the resting heart rate drops over a plan.
@@ -215,6 +216,16 @@ public class TrainingPlanService(PortfolioDbContext db, IHeartRateService heartR
                 .SetProperty(p => p.Name, name.Trim())
                 .SetProperty(p => p.StartDate, startDate)
                 .SetProperty(p => p.IsPublished, isPublished)) > 0;
+
+    public async Task<bool> SetDayNoteAsync(int id, DateOnly date, string? note)
+    {
+        var start = await db.TrainingPlans.Where(p => p.Id == id).Select(p => (DateOnly?)p.StartDate).SingleOrDefaultAsync();
+        if (start is null) return false;
+        var text = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        return await db.PlanDays
+            .Where(d => d.TrainingPlanId == id && d.DayIndex == date.DayNumber - start.Value.DayNumber)
+            .ExecuteUpdateAsync(set => set.SetProperty(d => d.Note, text)) > 0;
+    }
 
     public async Task<bool> DeleteAsync(int id) =>
         // The days go along with it (cascade, see PortfolioDbContext).

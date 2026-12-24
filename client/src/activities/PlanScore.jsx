@@ -1,6 +1,20 @@
-import { eventName } from './EventIcon.jsx';
+import { EventIcon, eventName } from './EventIcon.jsx';
 
-const ofTotal = (part, whole) => `${part} of ${whole}`;
+/** One part of the score as a bar: the percentage to read at a glance, the numbers behind it small. */
+function Meter({ label, percent, detail }) {
+  return (
+    <div className="plan-meter">
+      <dt>{label}</dt>
+      <dd>
+        <span className="plan-meter__bar" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, percent ?? 0)}%` }} />
+        </span>
+        <strong>{percent === null ? '–' : `${percent}%`}</strong>
+        <span className="plan-meter__detail">{detail}</span>
+      </dd>
+    </div>
+  );
+}
 
 /**
  * A finished plan's score: the share of the distance I ran times how well the sessions went, and the score to beat
@@ -22,21 +36,22 @@ export default function PlanScore({ summary, plans }) {
         <span className="plan-score__label">Score</span>
       </p>
       <dl className="plan-score__parts">
-        <div>
-          <dt>Distance</dt>
-          <dd>{score.distancePercent}% <span>({ofTotal(Math.round(score.doneKm), `${Math.round(score.plannedKm)} km`)})</span></dd>
-        </div>
-        <div>
-          <dt>On target</dt>
-          <dd>
-            {score.graded > 0 ? `${score.onTargetPercent}%` : '–'}{' '}
-            <span>({ofTotal(score.onTarget, score.graded)}{score.partly > 0 ? `, ${score.partly} partly` : ''})</span>
-          </dd>
-        </div>
+        <Meter
+          label="Distance"
+          percent={score.distancePercent}
+          detail={`${Math.round(score.doneKm)} / ${Math.round(score.plannedKm)} km`}
+        />
+        <Meter
+          label="On target"
+          percent={score.graded > 0 ? score.onTargetPercent : null}
+          detail={`${score.onTarget} / ${score.graded}${score.partly > 0 ? ` · ${score.partly} partly` : ''}`}
+        />
       </dl>
       {(score.tags.length > 0 || compared) && (
         <p className="plan-score__notes">
-          {score.tags.map((tag) => <span key={tag} className="activity-flag">{eventName(tag)}</span>)}
+          {score.tags.map((tag) => (
+            <span key={tag} className="plan-score__tag"><EventIcon kind={tag} /> {eventName(tag)}</span>
+          ))}
           {compared && <span className="plan-score__compared">{compared}</span>}
         </p>
       )}

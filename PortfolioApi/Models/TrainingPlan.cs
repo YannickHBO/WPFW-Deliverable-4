@@ -52,4 +52,7 @@ public class PlanDay
     /// a time. Null when the file has no blocks; then the calendar shows the whole plan.
     /// </summary>
     public string? Block { get; set; }
+
+    /// <summary>My own note on the day ("legs heavy after the long run"). Private: only editors get it.</summary>
+    public string? Note { get; set; }
 }

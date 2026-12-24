@@ -40,13 +40,14 @@ public sealed class DemoService(TimeProvider time) : IDemoService, IDisposable
     public const int MaxMoves = 300;
     public const int MaxEvents = 20;
     public const int MaxUploads = 10;
+    public const int MaxNotes = 60;
 
     // Built on the first request (the runs are written as FIT files and uploaded), then copied for every request.
     private readonly Lazy<Task<SqliteConnection>> template = new(() => BuildTemplateAsync(time));
     private readonly SemaphoreSlim copying = new(1, 1);
 
     public DemoStartDto Start() => new(
-        new DemoStateDto([], DemoData.Events.ToList(), []),
+        new DemoStateDto([], DemoData.Events.ToList(), [], DemoData.Notes.ToList()),
         DemoData.Samples.Select(s => s.Name).ToList());
 
     public async Task<TrainingPlanDto> PlanAsync(DemoStateDto state)
@@ -103,6 +104,10 @@ public sealed class DemoService(TimeProvider time) : IDemoService, IDisposable
         foreach (var e in state.Events ?? [])
         {
             await sandbox.Events.CreateAsync(e.Kind!, e.From!.Value, e.To ?? e.From.Value, e.Note, e.IsPublished ?? false);
+        }
+        foreach (var note in state.Notes ?? [])
+        {
+            await sandbox.Plans.SetDayNoteAsync(sandbox.PlanId, note.Date!.Value, note.Note);
         }
         return sandbox;
     }
