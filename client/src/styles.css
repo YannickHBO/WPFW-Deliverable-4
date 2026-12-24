@@ -3221,7 +3221,8 @@ body.theme-dark .plan-dialog {
     font-weight: 700;
 }
 
-.activity-filter select {
+.activity-filter select,
+.event-form select {
     min-width: 10em;
     min-height: 44px;
     padding: 8px 10px;
@@ -3233,12 +3234,14 @@ body.theme-dark .plan-dialog {
     font-weight: 400;
 }
 
-.activity-filter select:focus-visible {
+.activity-filter select:focus-visible,
+.event-form select:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
 }
 
-body.theme-dark .activity-filter select {
+body.theme-dark .activity-filter select,
+body.theme-dark .event-form select {
     border-color: #94a3b8;
     background: #1f2933;
     color: #f3f4f6;
@@ -3994,6 +3997,47 @@ body.theme-dark .training-page {
     margin: 0;
 }
 
+/* The demo: one line that says so, with Reset next to it. The upload below the calendar, its terminal a bit lower. */
+.demo-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin: 0 0 16px;
+    color: var(--plan-muted);
+    font-size: 0.9rem;
+}
+
+.demo-upload {
+    text-align: left;
+}
+
+/* What to try: a mark each, ticked once done. */
+.demo-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 0 0 20px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+}
+
+.demo-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--plan-muted);
+}
+
+.demo-steps li.is-done {
+    color: inherit;
+}
+
+.demo-upload .upload-log {
+    height: 180px;
+}
+
 /* The blocks of the plan, one shown at a time: the shown one framed and bold, the others plain. */
 .plan-blocks {
     display: flex;
@@ -4103,22 +4147,31 @@ body.theme-dark .training-page {
     overflow-wrap: anywhere;
 }
 
-/* The runs on a day: only the grade's icon, top right across from the date. The numbers are in the day's panel. */
+/* The runs on a day: a pill each under the run type, with the distance and the grade's mark, in the day's colours. */
 .plan-day__runs {
-    position: absolute;
-    top: 2px;
-    right: 2px;
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 1px;
-    max-width: calc(100% - 20px);
+    gap: 3px;
+    padding: 0 4px 5px;
+}
+
+/* Room for the event icons at the bottom right. */
+.plan-day.has-events .plan-day__runs {
+    padding-right: 18px;
 }
 
 .plan-run {
     display: inline-flex;
-    padding: 2px;
-    border-radius: 50%;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+    padding: 1px 6px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
     cursor: pointer;
 }
 
@@ -4128,6 +4181,34 @@ body.theme-dark .training-page {
 
 .plan-run[draggable="true"]:hover {
     box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* The demo's runs without a plan day: a row above the calendar that runs are dragged from, and back to. */
+.plan-tray {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-height: 40px;
+    margin: 0 0 10px;
+    padding: 6px 10px;
+    border: 1px solid var(--plan-rest);
+    border-radius: 6px;
+}
+
+.plan-tray .plan-run {
+    font-size: 0.8rem;
+}
+
+.plan-tray__label {
+    margin-right: 4px;
+    color: var(--plan-muted);
+    font-size: 0.8rem;
+}
+
+.plan-tray.is-drop-target {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
 }
 
 /* The grade as a mark in the text colour (of the day, or of the key): green, yellow and red would clash with the
@@ -4334,17 +4415,15 @@ body.theme-dark .plan-dialog {
     flex: none;
 }
 
-.training-page__new {
-    margin-top: 32px;
-    text-align: left;
-}
-
 @media (max-width: 520px) {
     .plan-calendar__table thead th:first-child { width: 34px; }
     .plan-day__type { font-size: 0.7rem; padding: 2px 3px 4px; }
     .plan-day__date { padding: 2px 3px 0; }
-    .plan-day__runs { top: 1px; right: 1px; max-width: calc(100% - 14px); }
-    .plan-run { padding: 1px; }
+    .plan-day__runs { padding: 0 2px 4px; }
+    .plan-day.has-events .plan-day__runs { padding-right: 14px; }
+    /* Too narrow for the distance: the pill keeps the grade's mark, the panel has the km. */
+    .plan-day .plan-run { padding: 1px 3px; }
+    .plan-day .plan-run__amount { display: none; }
     .plan-dialog { padding: 0 16px 24px; }
 }
 
@@ -4594,4 +4673,210 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
 
 .heart-rate-form .form-message {
     flex-basis: 100%;
+}
+
+/* ---- Events on the training calendar (a holiday, an injury) ---- */
+/* An icon in the text colour, bottom right in the day: like the grade marks, it can't clash with the days' colours. */
+.event-icon {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.event-icon__bold {
+    stroke-width: 2.4;
+}
+
+.plan-day__events {
+    position: absolute;
+    right: 4px;
+    bottom: 3px;
+    display: flex;
+    gap: 2px;
+    pointer-events: none;
+}
+
+.plan-events {
+    margin: 12px 0 4px;
+}
+
+.plan-events__list {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.plan-events__list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-bottom: 8px;
+}
+
+.plan-events__kind {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-weight: 700;
+}
+
+.plan-events__dates,
+.plan-events__note {
+    color: var(--plan-muted);
+    font-size: 0.9rem;
+}
+
+.plan-events__tools {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.plan-events__tools .publish-switch-row {
+    margin: 0;
+}
+
+.plan-events .button {
+    min-height: 0;
+    padding: 4px 12px;
+}
+
+.event-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 12px;
+    flex-basis: 100%;
+}
+
+.event-form .form-field {
+    flex: 0 1 150px;
+    margin: 0;
+}
+
+.event-form .event-form__note {
+    flex: 1 1 200px;
+}
+
+.event-form__buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.event-form .form-message {
+    flex-basis: 100%;
+}
+
+/* ---- A finished plan's score ---- */
+.plan-score {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 28px;
+    margin: 4px 0 16px;
+}
+
+.plan-score__value {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    line-height: 1;
+}
+
+.plan-score__number {
+    font-size: 2.4rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.plan-score__label {
+    margin-top: 4px;
+    color: var(--plan-muted);
+    font-size: 0.8rem;
+}
+
+.plan-score__parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 0;
+}
+
+.plan-score__parts dt {
+    color: var(--plan-muted);
+    font-size: 0.8rem;
+}
+
+.plan-score__parts dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.plan-score__parts dd span {
+    color: var(--plan-muted);
+    font-weight: 400;
+}
+
+.plan-score__notes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0;
+}
+
+.plan-score__compared {
+    color: var(--plan-muted);
+    font-size: 0.9rem;
+}
+
+.event-form select {
+    width: 100%;
+    min-width: 0;
+}
+
+/* ---- All plans ---- */
+.training-page__try {
+    margin: 0 0 8px;
+    text-align: left;
+}
+
+/* One line per plan: on a narrow screen the table scrolls sideways instead of growing tall. */
+.plans-table td,
+.plans-table th[scope="row"] {
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.plans-table__dates {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.plans-table .activity-flag {
+    margin-left: 8px;
+}
+
+.plans-table__score {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.plans-table__score strong {
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.plans-table__best,
+.plans-table__none {
+    color: var(--plan-muted);
+    font-size: 0.85rem;
 }

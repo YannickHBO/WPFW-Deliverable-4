@@ -17,12 +17,12 @@ public class PlanRunsTests
 {
     private const string Plans = "/api/plans";
     private const string Activities = "/api/activities";
-    private static readonly DateOnly Monday = new(2026, 2, 23);
+    internal static readonly DateOnly Monday = new(2026, 2, 23);
     private static readonly DateOnly Tuesday = Monday.AddDays(1);
     private static readonly DateOnly Thursday = Monday.AddDays(3);
 
     /// <summary>One week and the race: Mon rest, Tue threshold, Wed rest, Thu easy, Sun long.</summary>
-    private static async Task<int> CreatePlanAsync(HttpClient editor)
+    internal static async Task<int> CreatePlanAsync(HttpClient editor)
     {
         object Line(string week, string day, string type, string? session = null, double? kmMin = null, double? kmMax = null) =>
             new { week, day, type, session, kmMin, kmMax };
@@ -45,7 +45,7 @@ public class PlanRunsTests
     }
 
     /// <summary>A run at 4 m/s, one heart rate per part: (minutes, bpm). Dutch winter time, so the local date is the UTC date.</summary>
-    private static Activity Run(DateOnly date, int hour, bool published, params (int Minutes, int Bpm)[] parts)
+    internal static Activity Run(DateOnly date, int hour, bool published, params (int Minutes, int Bpm)[] parts)
     {
         var points = new List<TrackPoint>();
         var seconds = 0;

@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatDistance, sportName } from '../activities/activityFormat.js';
 import RunningNav from '../activities/RunningNav.jsx';
+import UploadLog, { describe, explain } from '../activities/UploadLog.jsx';
 import { uploadActivity } from '../api/activities.js';
 import EditorOnly from '../auth/EditorOnly.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { formatDate } from '../format.js';
 
 /** /activities/upload: one or many FIT files, sent one at a time, with the result per file. */
 export default function UploadActivitiesPage() {
@@ -18,68 +17,6 @@ export default function UploadActivitiesPage() {
         <Uploader />
       </EditorOnly>
     </main>
-  );
-}
-
-/** What one answer of the API means. `stop`: the files after it would fail for the same reason. */
-function explain(error) {
-  switch (error.status) {
-    case 409:
-      return { outcome: 'duplicate', text: 'Uploaded before' };
-    case 400:
-    case 413:
-      return { outcome: 'refused', text: error.title ?? error.message };
-    case 429:
-    case 503:
-      return { outcome: 'refused', text: error.title ?? error.message, stop: true };
-    default: // 0 (no connection), 401, 403
-      return { outcome: 'refused', text: error.message, stop: true };
-  }
-}
-
-function describe(activity) {
-  const parts = [`${sportName(activity.sport, activity.subSport)} on ${formatDate(activity.startTime)}`];
-  if (activity.isIndoor) parts.push('indoors, without positions');
-  else {
-    parts.push(formatDistance(activity.distanceM));
-    if (!activity.hasRoute) parts.push('no route left after the privacy zone');
-  }
-  return parts.join(', ');
-}
-
-const outcomeLabels = { stored: 'stored', duplicate: 'skipped', refused: 'refused' };
-
-/**
- * The results as a terminal: a fixed height, scrolling by. It follows the newest line, until I scroll up to read;
- * scrolling back to the bottom follows again. Screen readers get the summary once, at the end, instead of every line.
- */
-function UploadLog({ results, total, running }) {
-  const log = useRef(null);
-  const follow = useRef(true);
-  const width = String(total).length;
-
-  useEffect(() => {
-    if (follow.current && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [results.length, running]);
-
-  function scrolled() {
-    const element = log.current;
-    follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 24;
-  }
-
-  return (
-    <div ref={log} className="upload-log" tabIndex={0} aria-label="Upload log" onScroll={scrolled}>
-      <div className="upload-log__line upload-log__prompt">$ upload {total} {total === 1 ? 'file' : 'files'}</div>
-      {results.map((result, index) => (
-        <div key={index} className={`upload-log__line is-${result.outcome}`}>
-          <span className="upload-log__count">[{String(index + 1).padStart(width)}/{total}]</span>{' '}
-          {result.name}{' '}
-          <span className="upload-log__outcome">{outcomeLabels[result.outcome].padEnd(7)}</span>{' '}
-          {result.text}
-        </div>
-      ))}
-      {running && <div className="upload-log__line"><span className="upload-log__cursor" aria-hidden="true" /></div>}
-    </div>
   );
 }
 
@@ -165,7 +102,7 @@ function Uploader() {
       {(running || results.length > 0) && (
         <section className="upload-results" aria-labelledby="upload-results-title">
           <h2 id="upload-results-title" className="is-visually-hidden">Results</h2>
-          <UploadLog results={results} total={files.length} running={running} />
+          <UploadLog results={results} names={files.map((file) => file.name)} running={running} />
           {/* Announced once, at the end: a message per file would drown out everything else. */}
           <p role="status" className="upload-results__summary">{running ? '' : summary}</p>
           {!running && count('stored') > 0 && (

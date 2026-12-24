@@ -9,8 +9,9 @@ import RouteMap from '../activities/RouteMap.jsx';
 import RunGrade from '../activities/RunGrade.jsx';
 import StreamCharts from '../activities/StreamCharts.jsx';
 import { buildSeries } from '../activities/streamSeries.js';
+import { useDataSource } from '../activities/dataSource.js';
 import ZoneBar from '../activities/ZoneBar.jsx';
-import { deleteActivity, getActivity, getActivityStreams, setPurpose, updateActivity } from '../api/activities.js';
+import { deleteActivity, getActivity, setPurpose, updateActivity } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
@@ -48,13 +49,15 @@ export default function ActivityPage() {
 
 /** One activity inside another page (the training calendar's panel): no back link, no link to the plan. */
 export function ActivityView({ activityId }) {
-  const { data: activity, status, reload } = useApiData(getActivity, activityId);
+  const { data: activity, status, reload } = useApiData(useDataSource().getActivity, activityId);
   if (status === 'success') return <ActivityDetail activity={activity} inPlan />;
   return <LoadMessage status={status} what="activity" onRetry={reload} />;
 }
 
 function ActivityDetail({ activity, inPlan = false }) {
-  const { canEdit } = useAuth();
+  // The demo's runs are made up: nothing there edits a real activity.
+  const { demo } = useDataSource();
+  const canEdit = useAuth().canEdit && !demo;
   // What an editor changed here, on top of what the API sent: no reload, so the message after saving stays.
   const [changes, setChanges] = useState({});
   const summary = useMemo(() => ({ ...activity.summary, ...changes }), [activity.summary, changes]);
@@ -138,7 +141,7 @@ function ActivityDetail({ activity, inPlan = false }) {
 
 /** The map and the charts, which share one cursor. Loaded after the rest: they need the measurements. */
 function Measurements({ summary }) {
-  const { data: streams, status, reload } = useApiData(getActivityStreams, summary.id);
+  const { data: streams, status, reload } = useApiData(useDataSource().getActivityStreams, summary.id);
   const [hover, setHover] = useState(null);
   const data = useMemo(() => (streams ? buildSeries(streams, summary) : null), [streams, summary]);
 

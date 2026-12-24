@@ -5,7 +5,8 @@ import { useAuth } from '../auth/AuthContext.jsx';
 // here, in the same row, instead of in the account menu.
 const pages = [
   { to: '/activities', label: 'Activities', end: true },
-  { to: '/training', label: 'Training' }
+  { to: '/training', label: 'Training', end: true },
+  { to: '/training/plans', label: 'Plans' }
 ];
 const tools = [
   { to: '/activities/upload', label: 'Upload' },

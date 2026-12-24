@@ -27,9 +27,11 @@ const ActivityPage = lazy(() => import('./pages/ActivityPage.jsx'));
 const UploadActivitiesPage = lazy(() => import('./pages/UploadActivitiesPage.jsx'));
 const ActivityCorrectionsPage = lazy(() => import('./pages/ActivityCorrectionsPage.jsx'));
 const HeartRatePage = lazy(() => import('./pages/HeartRatePage.jsx'));
+const PlansPage = lazy(() => import('./pages/PlansPage.jsx'));
 // The marathon plan I follow, as a calendar, and the editor page to import one.
 const TrainingPage = lazy(() => import('./pages/TrainingPage.jsx'));
 const NewTrainingPlanPage = lazy(() => import('./pages/NewTrainingPlanPage.jsx'));
+const TrainingDemoPage = lazy(() => import('./pages/TrainingDemoPage.jsx'));
 
 const loadingPage = (
   <main className="page-content">
@@ -84,6 +86,14 @@ export default function App() {
         <Route
           path="training"
           element={<Suspense fallback={loadingPage}><TrainingPage /></Suspense>}
+        />
+        <Route
+          path="training/plans"
+          element={<Suspense fallback={loadingPage}><PlansPage /></Suspense>}
+        />
+        <Route
+          path="training/demo"
+          element={<Suspense fallback={loadingPage}><TrainingDemoPage /></Suspense>}
         />
         <Route
           path="training/new"

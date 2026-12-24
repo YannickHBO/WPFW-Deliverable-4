@@ -7,7 +7,8 @@ using PortfolioApi.Models;
 namespace PortfolioApi.Services;
 
 /// <summary>My training plans: the book's sessions only leave the API for editors.</summary>
-public class TrainingPlanService(PortfolioDbContext db, IHeartRateService heartRates) : ITrainingPlanService
+public class TrainingPlanService(PortfolioDbContext db, IHeartRateService heartRates, ITrainingEventService events,
+    TimeProvider time) : ITrainingPlanService
 {
     public async Task<IReadOnlyList<TrainingPlanSummaryDto>> ListAsync(bool asEditor)
     {
@@ -17,7 +18,20 @@ public class TrainingPlanService(PortfolioDbContext db, IHeartRateService heartR
             .OrderByDescending(p => p.StartDate)
             .Select(p => new { p.Id, p.Name, p.StartDate, p.IsPublished, LastDay = p.Days.Max(d => (int?)d.DayIndex) ?? 0 })
             .ToListAsync();
-        return plans.Select(p => Summary(p.Id, p.Name, p.StartDate, p.IsPublished, p.LastDay)).ToList();
+
+        // Every finished plan with its score, to compare them: the one to beat. Visitors only get published plans.
+        var summaries = new List<TrainingPlanSummaryDto>();
+        foreach (var p in plans)
+        {
+            PlanScore? score = null;
+            if (IsFinished(p.StartDate.AddDays(p.LastDay)))
+            {
+                var plan = await db.TrainingPlans.AsNoTracking().Include(x => x.Days).SingleAsync(x => x.Id == p.Id);
+                score = await ScoreAsync(plan, asEditor);
+            }
+            summaries.Add(Summary(p.Id, p.Name, p.StartDate, p.IsPublished, p.LastDay, score));
+        }
+        return summaries;
     }
 
     public async Task<TrainingPlanDto?> GetAsync(int id, bool asEditor)
@@ -72,16 +86,52 @@ public class TrainingPlanService(PortfolioDbContext db, IHeartRateService heartR
 
         // The bands from the plan's start, and again from every heart-rate change during the plan.
         var lastDay = plan.Days.Max(d => (int?)d.DayIndex) ?? 0;
+        var endDate = plan.StartDate.AddDays(lastDay);
         var bandSets = heartRate.Periods
             .Select(p => p.From)
-            .Where(from => from > plan.StartDate && from <= plan.StartDate.AddDays(lastDay))
+            .Where(from => from > plan.StartDate && from <= endDate)
             .Prepend(plan.StartDate)
             .Select(from => new HeartRateBandSetDto(from, Bands(heartRate.For(from))))
             .ToList();
 
-        return new TrainingPlanDto(Summary(plan.Id, plan.Name, plan.StartDate, plan.IsPublished, lastDay),
-            days, runs, bandSets);
+        // Editors already have every run and grade; visitors only got the published runs, and the score counts all.
+        PlanScore? score = !IsFinished(endDate) ? null
+            : asEditor ? await ScoreAsync(plan, assigned, a => grades[a.Id], asEditor: true)
+            : await ScoreAsync(plan, asEditor: false);
+        return new TrainingPlanDto(Summary(plan.Id, plan.Name, plan.StartDate, plan.IsPublished, lastDay, score),
+            days, runs, bandSets, await events.BetweenAsync(plan.StartDate, endDate, asEditor));
     }
+
+    /// <summary>A plan is over the day after race day.</summary>
+    private bool IsFinished(DateOnly endDate) => endDate < DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+
+    /// <summary>
+    /// The score of a finished plan, from all its runs, also unpublished ones: publishing the plan publishes its score.
+    /// The tags come from the events visitors may see, so an unpublished injury stays private.
+    /// </summary>
+    private async Task<PlanScore> ScoreAsync(TrainingPlan plan, bool asEditor)
+    {
+        var (assigned, _) = await RunsAsync(plan, withStreams: true, asEditor: true);
+        var heartRate = await heartRates.HistoryAsync();
+        return await ScoreAsync(plan, assigned, a => SessionGrade(assigned, a, heartRate), asEditor);
+    }
+
+    /// <param name="gradeOf">The grade a run shares with its run day.</param>
+    private async Task<PlanScore> ScoreAsync(TrainingPlan plan, List<Activity> assigned, Func<Activity, RunGrade?> gradeOf,
+        bool asEditor)
+    {
+        var sessions = assigned
+            .Where(a => PlanMatching.IsRunDay(a.PlanDay))
+            .GroupBy(a => a.PlanDayId!.Value)
+            .ToDictionary(g => g.Key, g => (g.Sum(a => ActivityAnalysis.Distance(a) ?? 0) / 1000, gradeOf(g.First())));
+        var endDate = plan.StartDate.AddDays(plan.Days.Max(d => (int?)d.DayIndex) ?? 0);
+        var during = await events.BetweenAsync(plan.StartDate, endDate, asEditor);
+        return PlanScoring.Score(plan.Days, sessions, during.Select(e => e.Kind));
+    }
+
+    /// <summary>The grade of the run day this run is on, all its runs together.</summary>
+    private static RunGrade? SessionGrade(List<Activity> assigned, Activity run, HeartRateHistory heartRate) =>
+        PlanMatching.Grade(assigned.Where(a => a.PlanDayId == run.PlanDayId).ToList(), run.PlanDay, null, heartRate.For(run));
 
     public async Task<int?> AcceptSuggestionsAsync(int id)
     {
@@ -155,7 +205,7 @@ public class TrainingPlanService(PortfolioDbContext db, IHeartRateService heartR
         };
         db.TrainingPlans.Add(plan);
         await db.SaveChangesAsync();
-        return (Summary(plan.Id, plan.Name, plan.StartDate, plan.IsPublished, days.Max(d => d.DayIndex)), []);
+        return (Summary(plan.Id, plan.Name, plan.StartDate, plan.IsPublished, days.Max(d => d.DayIndex), null), []);
     }
 
     public async Task<bool> UpdateAsync(int id, string name, DateOnly startDate, bool isPublished) =>
@@ -170,6 +220,7 @@ public class TrainingPlanService(PortfolioDbContext db, IHeartRateService heartR
         // The days go along with it (cascade, see PortfolioDbContext).
         await db.TrainingPlans.Where(p => p.Id == id).ExecuteDeleteAsync() > 0;
 
-    private static TrainingPlanSummaryDto Summary(int id, string name, DateOnly start, bool isPublished, int lastDay) =>
-        new(id, name, start, start.AddDays(lastDay), lastDay / 7 + 1, isPublished);
+    private static TrainingPlanSummaryDto Summary(int id, string name, DateOnly start, bool isPublished, int lastDay,
+        PlanScore? score) =>
+        new(id, name, start, start.AddDays(lastDay), lastDay / 7 + 1, isPublished, score);
 }

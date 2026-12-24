@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { formatDate } from '../format.js';
 import { runTypeCode, runTypeFamily, runTypeName } from './activityFormat.js';
+import { EventIcon, eventKinds, eventName, eventsOn } from './EventIcon.jsx';
 import { VerdictMark, verdictLabel } from './RunGrade.jsx';
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dragType = 'application/x-plan-runs';
 
 // The grades in the key, as the calendar marks them.
@@ -72,8 +74,10 @@ function startBlock(plan, blocks, today) {
  * editor, its session; editors also drag runs onto another day. Visitors never get the session from the API.
  * @param onAssign for editors: (runIds, planDate or null) => Promise, puts runs on a day or takes them off
  * @param openDate the day that is open, framed in the calendar
+ * @param tray the runs without a plan day in a row above the calendar instead of on their date (the demo): dragged
+ *   from there onto a day, and back to take them off
  */
-export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpenDay }) {
+export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpenDay, tray = false }) {
   const today = todayIso();
   const blocks = useMemo(() => [...new Set(plan.days.map((day) => day.block).filter(Boolean))], [plan.days]);
   const [block, setBlock] = useState(() => startBlock(plan, blocks, today));
@@ -92,8 +96,13 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
     return rows;
   }, [plan]);
   const runsByCell = useMemo(
-    () => groupRuns(plan.runs, new Set(plan.days.filter((day) => day.runType === 'rest').map((day) => day.date))),
-    [plan.runs, plan.days]
+    () => groupRuns(tray ? plan.runs.filter((run) => run.planDate) : plan.runs,
+      new Set(plan.days.filter((day) => day.runType === 'rest').map((day) => day.date))),
+    [plan.runs, plan.days, tray]
+  );
+  const waiting = useMemo(
+    () => (tray ? [...groupRuns(plan.runs.filter((run) => !run.planDate), new Set()).values()].flat() : []),
+    [plan.runs, tray]
   );
   const shown = block ? weeks.filter((row) => row.block === block) : weeks;
   const shownDays = shown.flatMap((row) => row.days.filter(Boolean));
@@ -101,21 +110,23 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
   // The key names what this block has. A day "with speed" is the base run plus strides: "+S" is explained once.
   const used = new Set(shownDays.map((day) => day.runType.replace(/_speed$/, '')));
   const withSpeed = shownDays.some((day) => day.runType.endsWith('_speed'));
+  const shownKinds = new Set(shownDays.flatMap((day) => eventsOn(plan.events, day.date).map((event) => event.kind)));
 
-  function dropProps(day) {
-    if (!canEdit || day === null) return {};
+  /** A day (or the tray: date null) that takes dragged runs. */
+  function dropProps(date) {
+    const target = date ?? 'tray';
     return {
       onDragOver: (event) => {
         if (!event.dataTransfer.types.includes(dragType)) return;
         event.preventDefault();
-        setDropTarget(day.date);
+        setDropTarget(target);
       },
-      onDragLeave: () => setDropTarget((current) => (current === day.date ? null : current)),
+      onDragLeave: () => setDropTarget((current) => (current === target ? null : current)),
       onDrop: (event) => {
         event.preventDefault();
         setDropTarget(null);
         const ids = JSON.parse(event.dataTransfer.getData(dragType) || '[]');
-        if (ids.length > 0) onAssign(ids, day.date);
+        if (ids.length > 0) onAssign(ids, date);
       }
     };
   }
@@ -129,6 +140,15 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
               onClick={() => setBlock(name)}>
               {name}
             </button>
+          ))}
+        </div>
+      )}
+      {tray && (
+        <div className={`plan-tray${dropTarget === 'tray' ? ' is-drop-target' : ''}`} {...(canEdit ? dropProps(null) : {})}>
+          <span className="plan-tray__label">Not on a day</span>
+          {waiting.map((group) => (
+            <RunChip key={group.key} group={group} date={group.runs[0].date} canEdit={canEdit}
+              onSelect={() => onOpenDay(group.runs[0].date)} />
           ))}
         </div>
       )}
@@ -146,7 +166,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
             </tr>
           </thead>
           <tbody>
-            {shown.map((row) => {
+            {shown.map((row, rowIndex) => {
               const monday = toDate(plan.summary.startDate);
               monday.setDate(monday.getDate() + row.index * 7);
               return (
@@ -164,14 +184,17 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
                       <PlanDayCell
                         key={index}
                         day={day}
-                        dayOfMonth={date.getDate()}
+                        // Like a paper calendar: the month on the first day shown and on every 1st.
+                        dayOfMonth={(rowIndex === 0 && index === 0) || date.getDate() === 1
+                          ? `${monthNames[date.getMonth()]} ${date.getDate()}` : date.getDate()}
                         groups={groups}
+                        events={iso ? eventsOn(plan.events, iso) : []}
                         canEdit={canEdit}
                         isToday={iso === today}
                         isSelected={day !== null && iso === openDate}
                         isDropTarget={day !== null && iso === dropTarget}
                         onSelect={day && (canEdit || groups.length > 0) ? () => onOpenDay(iso) : null}
-                        dropProps={dropProps(day)}
+                        dropProps={canEdit && day ? dropProps(day.date) : {}}
                       />
                     );
                   })}
@@ -206,11 +229,22 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
           ))}
         </dl>
       )}
+      {shownKinds.size > 0 && (
+        <dl className="plan-legend">
+          {eventKinds.filter((kind) => shownKinds.has(kind)).map((kind) => (
+            <div key={kind}>
+              <dt><EventIcon kind={kind} /></dt>
+              <dd>{eventName(kind)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }
 
-function PlanDayCell({ day, dayOfMonth, groups, canEdit, isToday, isSelected, isDropTarget, onSelect, dropProps }) {
+function PlanDayCell({ day, dayOfMonth, groups, events, canEdit, isToday, isSelected, isDropTarget, onSelect, dropProps }) {
+  const kinds = [...new Set(events.map((event) => event.kind))];
   const family = day ? runTypeFamily(day.runType) : 'rest';
   const label = (
     <>
@@ -218,13 +252,16 @@ function PlanDayCell({ day, dayOfMonth, groups, canEdit, isToday, isSelected, is
       {day && (
         <>
           <span className="plan-day__type" aria-hidden="true">{runTypeCode(day.runType)}</span>
-          <span className="is-visually-hidden">{formatDate(day.date)}: {runTypeName(day.runType)}{isToday ? ', today' : ''}</span>
+          <span className="is-visually-hidden">
+            {formatDate(day.date)}: {runTypeName(day.runType)}{isToday ? ', today' : ''}
+            {kinds.map((kind) => `, ${eventName(kind).toLowerCase()}`).join('')}
+          </span>
         </>
       )}
     </>
   );
   const classes = ['plan-day', `plan-type-${family}`, isToday && 'is-today', isSelected && 'is-selected',
-    isDropTarget && 'is-drop-target'];
+    isDropTarget && 'is-drop-target', kinds.length > 0 && 'has-events'];
 
   return (
     <td className={classes.filter(Boolean).join(' ')} {...dropProps}>
@@ -236,15 +273,21 @@ function PlanDayCell({ day, dayOfMonth, groups, canEdit, isToday, isSelected, is
           {groups.map((group) => <RunChip key={group.key} group={group} canEdit={canEdit} onSelect={onSelect} />)}
         </span>
       )}
+      {kinds.length > 0 && (
+        <span className="plan-day__events">
+          {kinds.map((kind) => <EventIcon key={kind} kind={kind} />)}
+        </span>
+      )}
     </td>
   );
 }
 
 /**
- * The runs of one day (or one run without a plan day) as only the grade's icon; the distance is in the day's panel.
+ * The runs of one day (or one run without a plan day) as a pill: the distance (or minutes) and the grade's mark.
  * Editors drag it onto another day.
+ * @param date shown in front, in the tray, where the run isn't on its date
  */
-function RunChip({ group, canEdit, onSelect }) {
+function RunChip({ group, canEdit, onSelect, date = null }) {
   const count = group.runs.length > 1 ? `${group.runs.length} runs` : 'Run';
   const unit = hasDistance(group.runs) ? ' km' : ' minutes';
   const what = `${count}, ${amount(group.runs).replace('′', '')}${unit}`;
@@ -258,8 +301,11 @@ function RunChip({ group, canEdit, onSelect }) {
 
   return (
     <span className="plan-run" onClick={onSelect ?? undefined} {...editorProps}>
-      <VerdictMark verdict={group.verdict ?? 'not_judged'} />
-      <span className="is-visually-hidden">{what}{group.verdict ? `: ${verdictLabel(group.verdict)}` : ''}.</span>
+      <span className="plan-run__amount" aria-hidden="true">{date && `${formatDate(date)} · `}{amount(group.runs)}</span>
+      <VerdictMark verdict={group.verdict ?? 'not_judged'} size={12} />
+      <span className="is-visually-hidden">
+        {date && `${formatDate(date)}: `}{what}{group.verdict ? `: ${verdictLabel(group.verdict)}` : ''}.
+      </span>
     </span>
   );
 }

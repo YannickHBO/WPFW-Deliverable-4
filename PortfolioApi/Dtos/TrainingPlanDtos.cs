@@ -5,7 +5,12 @@ namespace PortfolioApi.Dtos;
 
 /// <param name="EndDate">The last day of the plan: race day.</param>
 /// <param name="IsPublished">Visitors only get published plans.</param>
-public record TrainingPlanSummaryDto(int Id, string Name, DateOnly StartDate, DateOnly EndDate, int WeekCount, bool IsPublished);
+/// <param name="Score">
+/// Once the plan is over: how much of it I ran and how well (see PlanScoring), from all its runs. Visitors get it with
+/// the published plan, its tags only from published events.
+/// </param>
+public record TrainingPlanSummaryDto(int Id, string Name, DateOnly StartDate, DateOnly EndDate, int WeekCount, bool IsPublished,
+    PlanScore? Score = null);
 
 /// <summary>One day of a plan. Session and distance are the book's: only editors get them, visitors get null.</summary>
 /// <param name="Week">The book's week, counting down to the race; 0 is the race week.</param>
@@ -22,11 +27,13 @@ public record PlanDayDto(DateOnly Date, int Week, string RunType, string? Sessio
 /// The heart-rate band of each run type, the grades' reference: from the plan's start, and again from every date in the
 /// plan where my resting or maximum heart rate changed (see HeartRatePeriod).
 /// </param>
+/// <param name="Events">The events that overlap the plan's dates (a holiday, an injury); visitors only published ones.</param>
 public record TrainingPlanDto(
     TrainingPlanSummaryDto Summary,
     IReadOnlyList<PlanDayDto> Days,
     IReadOnlyList<PlanRunDto> Runs,
-    IReadOnlyList<HeartRateBandSetDto> BandSets);
+    IReadOnlyList<HeartRateBandSetDto> BandSets,
+    IReadOnlyList<TrainingEventDto> Events);
 
 /// <summary>The bands from a date on, until the next set.</summary>
 /// <param name="Bands">Each run type that has one, from easy to hard.</param>

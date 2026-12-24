@@ -7,6 +7,7 @@ using PortfolioApi.Activities;
 using PortfolioApi.Auth;
 using PortfolioApi.Contact;
 using PortfolioApi.Data;
+using PortfolioApi.Demo;
 using PortfolioApi.GitHub;
 using PortfolioApi.Models;
 using PortfolioApi.Quiz;
@@ -146,6 +147,17 @@ builder.Services.AddKeyedSingleton<RateLimiter>(ActivityRules.LimiterKey, (_, _)
 builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddScoped<ITrainingPlanService, TrainingPlanService>();
 builder.Services.AddScoped<IHeartRateService, HeartRateService>();
+builder.Services.AddScoped<ITrainingEventService, TrainingEventService>();
+// "Today" for the services (is a plan finished?); tests can put in their own clock.
+builder.Services.AddSingleton(TimeProvider.System);
+
+// The try-it demo of the training plan: made-up data on the real services, in a database in memory per request.
+builder.Services.AddSingleton<IDemoService, DemoService>();
+builder.Services.AddKeyedSingleton<RateLimiter>(DemoService.LimiterKey, (_, _) => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+{
+    PermitLimit = DemoService.RequestsPerMinute,
+    Window = TimeSpan.FromMinutes(1)
+}));
 
 // HTTP layer + Swagger (Swashbuckle.AspNetCore). The filter checks the CSRF token on every POST, PUT and DELETE,
 // also on routes added later. It is part of "WithViews"; this API has no views.

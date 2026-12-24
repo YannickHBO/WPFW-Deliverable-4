@@ -1,0 +1,88 @@
+import { Link } from 'react-router-dom';
+import { eventName } from '../activities/EventIcon.jsx';
+import RunningNav from '../activities/RunningNav.jsx';
+import { getPlans } from '../api/plans.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import LoadMessage from '../components/LoadMessage.jsx';
+import useApiData from '../hooks/useApiData.js';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import { formatDate } from '../format.js';
+
+function todayIso() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function status(plan, today) {
+  if (today < plan.startDate) return 'Upcoming';
+  return today <= plan.endDate ? 'Running' : 'Finished';
+}
+
+/**
+ * /training/plans: every plan I followed or will follow, newest first, each opening on the Training page, with the
+ * score of each finished one. Editors also see the unpublished plans, and add a new plan here.
+ */
+export default function PlansPage() {
+  useDocumentTitle('Plans');
+  const { canEdit } = useAuth();
+  // canEdit as the "id": an editor also gets the plans that aren't published, so the list loads again on sign-in.
+  const { data, status: loadStatus, reload } = useApiData(getPlans, canEdit);
+  const today = todayIso();
+  const plans = loadStatus === 'success' ? data : [];
+  const best = Math.max(-1, ...plans.map((plan) => plan.score?.score ?? -1));
+  const withScores = plans.some((plan) => plan.score);
+
+  return (
+    <main className="page-content training-page plans-page">
+      <h1>Plans</h1>
+      <RunningNav />
+      <p className="training-page__try">
+        {canEdit
+          ? <Link to="/training/new" className="button">New plan</Link>
+          : <Link to="/training/demo" className="button button--secondary">Try it</Link>}
+      </p>
+      <LoadMessage status={loadStatus} what="training plans" onRetry={reload} />
+      {loadStatus === 'success' && (
+        <div className="table-scroll">
+          <table className="data-table plans-table">
+            <thead>
+              <tr>
+                <th scope="col">Plan</th>
+                <th scope="col">Dates</th>
+                <th scope="col">Status</th>
+                {withScores && <th scope="col">Score</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((plan) => (
+                <tr key={plan.id}>
+                  <th scope="row">
+                    <Link to={`/training?plan=${plan.id}`} className="text-link">{plan.name}</Link>
+                  </th>
+                  <td className="plans-table__dates">{formatDate(plan.startDate)} – {formatDate(plan.endDate)}</td>
+                  <td>
+                    {status(plan, today)}
+                    {canEdit && !plan.isPublished && <span className="activity-flag">Not published</span>}
+                  </td>
+                  {withScores && <td><ScoreCell score={plan.score} isBest={plan.score?.score === best && best >= 0} /></td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </main>
+  );
+}
+
+/** The score, with the best one marked and the events that explain missed training. */
+function ScoreCell({ score, isBest }) {
+  if (!score) return <span className="plans-table__none">–</span>;
+  return (
+    <span className="plans-table__score">
+      <strong>{score.score ?? '–'}</strong>
+      {isBest && <span className="plans-table__best">best</span>}
+      {score.tags.map((tag) => <span key={tag} className="activity-flag">{eventName(tag)}</span>)}
+    </span>
+  );
+}

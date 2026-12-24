@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getActivityStreams } from '../api/activities.js';
 import { runTypeFamily, runTypeName } from './activityFormat.js';
+import { useDataSource } from './dataSource.js';
 
 const AXIS_LOW = 110;
 const range = (band) => (band.minBpm === null ? `≤ ${band.maxBpm}` : `${band.minBpm}–${band.maxBpm}`);
@@ -101,6 +101,7 @@ export function RunHeartRate({ runs, grade, runType }) {
   const [series, setSeries] = useState(null);
   const [hover, setHover] = useState(null);
   const ids = runs.map((run) => run.id).join(',');
+  const { getActivityStreams } = useDataSource();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -108,7 +109,7 @@ export function RunHeartRate({ runs, grade, runType }) {
       .then((all) => setSeries(all.map(buckets)))
       .catch((error) => { if (error.name !== 'AbortError') setSeries([]); });
     return () => controller.abort();
-  }, [ids]);
+  }, [ids, getActivityStreams]);
 
   useEffect(() => {
     const figure = figureRef.current;
