@@ -838,6 +838,18 @@ namespace PortfolioApi.Migrations
                             Tags = "[\"Python\",\"Image processing\",\"OpenType\"]",
                             Title = "Hanepoten",
                             TryItUrl = "/try/hanepoten"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Category = "Web development",
+                            Date = new DateOnly(2026, 12, 1),
+                            Description = "My own analysis of the runs from my Garmin watch, built into this site.\n\nI upload the files from the watch, and the site draws the route, pace and heart rate, splits and personal records. A privacy zone around my home cuts the start and end off every route before anything is stored.\n\nOn a training calendar I drag every run onto a day of my marathon plan. The site grades each session on heart rate (on target, partly or off target) and says why. A finished plan gets a score from the distance I ran and how well the sessions went.\n\nPress \"try it\" for a demo with a made-up plan and made-up runs: drag runs onto days, open a day and upload sample files. Nothing is saved.",
+                            GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
+                            InProgress = true,
+                            Tags = "[\"React\",\"ASP.NET Core\",\"SVG\"]",
+                            Title = "Running Analysis",
+                            TryItUrl = "/try/training"
                         });
                 });
 

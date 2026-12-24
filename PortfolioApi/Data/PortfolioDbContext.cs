@@ -89,7 +89,15 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 new Project { Id = 9, Title = "Hanepoten", Category = "Typography", Date = new DateOnly(2026, 12, 24),
                     Description = "A font made from my own handwriting. Hanepoten is Dutch for scrawly handwriting.\n\nI wrote every character on a printed template and took a photo of it. A Python program I wrote does the rest: it straightens the photo, finds the ink in every box and traces it into the outlines of a font.\n\nIn real handwriting no two letters are exactly the same, so I wrote every lowercase letter three times and the font switches between those versions as you type. Press \"try it\" to read this whole site in my handwriting.",
                     TryItUrl = "/try/hanepoten",
-                    Tags = ["Python", "Image processing", "OpenType"] });
+                    Tags = ["Python", "Image processing", "OpenType"] },
+                // "/try/training" sends an editor or admin to the real calendar, anyone else to the demo
+                // (client/src/pages/TryTrainingPage.jsx).
+                new Project { Id = 10, Title = "Running Analysis", Category = "Web development", Date = new DateOnly(2026, 12, 1),
+                    InProgress = true,
+                    Description = "My own analysis of the runs from my Garmin watch, built into this site.\n\nI upload the files from the watch, and the site draws the route, pace and heart rate, splits and personal records. A privacy zone around my home cuts the start and end off every route before anything is stored.\n\nOn a training calendar I drag every run onto a day of my marathon plan. The site grades each session on heart rate (on target, partly or off target) and says why. A finished plan gets a score from the distance I ran and how well the sessions went.\n\nPress \"try it\" for a demo with a made-up plan and made-up runs: drag runs onto days, open a day and upload sample files. Nothing is saved.",
+                    GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
+                    TryItUrl = "/try/training",
+                    Tags = ["React", "ASP.NET Core", "SVG"] });
         });
 
         modelBuilder.Entity<BlogPost>(post =>

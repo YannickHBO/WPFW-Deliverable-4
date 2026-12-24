@@ -15,6 +15,7 @@ import NewBlogPostPage from './pages/NewBlogPostPage.jsx';
 import NewProjectPage from './pages/NewProjectPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+import TryTrainingPage from './pages/TryTrainingPage.jsx';
 
 // The quiz has its own file, loaded only when someone opens it. Each map is a file of its own as well
 // (quiz/regions.js). /play/us-states, /play/europe and /play/africa; any other name gives "Page not found".
@@ -83,6 +84,7 @@ export default function App() {
           path="activities/heart-rate"
           element={<Suspense fallback={loadingPage}><HeartRatePage /></Suspense>}
         />
+        <Route path="try/training" element={<TryTrainingPage />} />
         <Route
           path="training"
           element={<Suspense fallback={loadingPage}><TrainingPage /></Suspense>}
