@@ -26,6 +26,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<BestEffort> BestEfforts => Set<BestEffort>();
     public DbSet<TrainingPlan> TrainingPlans => Set<TrainingPlan>();
     public DbSet<PlanDay> PlanDays => Set<PlanDay>();
+    public DbSet<HeartRatePeriod> HeartRatePeriods => Set<HeartRatePeriod>();
 
     /// <summary>The keys that encrypt the cookies (see Program.cs).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -257,6 +258,9 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             day.Property(d => d.Block).HasMaxLength(TrainingPlanRules.MaxBlockLength);
             day.HasIndex(d => new { d.TrainingPlanId, d.DayIndex }).IsUnique();
         });
+
+        // My heart rate from a date on: one period per date.
+        modelBuilder.Entity<HeartRatePeriod>().HasIndex(p => p.From).IsUnique();
 
         // The three roles exist as soon as the migrations have run. Fixed Ids and ConcurrencyStamps,
         // so EF Core doesn't see a "changed" role (and generate a new migration) on every build.

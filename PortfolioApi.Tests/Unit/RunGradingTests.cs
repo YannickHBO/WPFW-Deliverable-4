@@ -152,6 +152,32 @@ public class RunGradingTests
     }
 
     [Fact]
+    public void Threshold_JustUnderTheBand_CountsWithTheMargin_FurtherUnderDoesNot()
+    {
+        // Arrange: the threshold band starts at 153. 25 minutes at 151 (2 under), or at 148 (5 under).
+        var justUnder = Run((10, 130), (25, 151), (10, 130));
+        var further = Run((10, 130), (25, 148), (10, 130));
+
+        // Act
+        var withMargin = Grade("lactate_threshold", justUnder);
+        var tooEasy = Grade("lactate_threshold", further);
+
+        // Assert
+        Assert.Equal(("on_target", 3), (withMargin.Verdict, withMargin.MarginBpm));
+        Assert.Equal(("off_target", "easier"), (tooEasy.Verdict, tooEasy.Reason));
+    }
+
+    [Fact]
+    public void Easy_HasNoMargin()
+    {
+        // Act: an hour 2 under the general aerobic band (133).
+        var grade = Grade("general_aerobic", Run((60, 131)));
+
+        // Assert
+        Assert.Equal(("partly", "easier", 0), (grade.Verdict, grade.Reason, grade.MarginBpm));
+    }
+
+    [Fact]
     public void Threshold_AboveTheBand_IsPartlyHarder()
     {
         // Act

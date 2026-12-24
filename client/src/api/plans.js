@@ -14,8 +14,8 @@ export const getPlans = (signal) => apiRequest('/plans', { signal });
  * @returns {Promise<{summary:PlanSummary, days:{date:string, week:number, runType:string, session:string|null,
  *   kmMin:number|null, kmMax:number|null}[], runs:{id:number, date:string, planDate:string|null,
  *   suggestedDate:string|null, distanceM:number|null, timerSeconds:number, purpose:string, isPublished:boolean,
- *   verdict:string|null}[]}>} week 0 is the race week; session, km and suggestions only for editors; planDate null
- *   for an extra run
+ *   grade:import('./activities.js').RunGrade|null}[], bandSets:{from:string, bands:{runType:string, minBpm:number|null, maxBpm:number}[]}[]}>} week 0 is the race week; session, km and suggestions only
+ *   for editors; planDate null for an extra run. A run day's runs share one grade.
  */
 export const getPlan = (signal, id) => apiRequest(`/plans/${encodeURIComponent(id)}`, { signal });
 

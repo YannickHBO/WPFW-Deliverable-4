@@ -18,14 +18,31 @@ public record PlanDayDto(DateOnly Date, int Week, string RunType, string? Sessio
 /// The runs on the plan's days, and the runs without a day within the plan's dates (extra runs). Visitors only get
 /// published ones.
 /// </param>
-public record TrainingPlanDto(TrainingPlanSummaryDto Summary, IReadOnlyList<PlanDayDto> Days, IReadOnlyList<PlanRunDto> Runs);
+/// <param name="BandSets">
+/// The heart-rate band of each run type, the grades' reference: from the plan's start, and again from every date in the
+/// plan where my resting or maximum heart rate changed (see HeartRatePeriod).
+/// </param>
+public record TrainingPlanDto(
+    TrainingPlanSummaryDto Summary,
+    IReadOnlyList<PlanDayDto> Days,
+    IReadOnlyList<PlanRunDto> Runs,
+    IReadOnlyList<HeartRateBandSetDto> BandSets);
+
+/// <summary>The bands from a date on, until the next set.</summary>
+/// <param name="Bands">Each run type that has one, from easy to hard.</param>
+public record HeartRateBandSetDto(DateOnly From, IReadOnlyList<HeartRateBandDto> Bands);
+
+/// <summary>The band a run type is graded against, in beats per minute.</summary>
+/// <param name="MinBpm">Null for recovery runs, which have no bottom.</param>
+public record HeartRateBandDto(string RunType, int? MinBpm, int MaxBpm);
 
 /// <summary>A run on the plan's calendar.</summary>
 /// <param name="Date">When it was run (the watch's local date).</param>
 /// <param name="PlanDate">The date of the plan day it was for; null for an extra run.</param>
 /// <param name="SuggestedDate">For editors, a run without a day: the plan day it was probably for.</param>
 /// <param name="Purpose">The plan day's run type, otherwise the run's own (see RunTypes.PurposeOf).</param>
-/// <param name="Verdict">The grade of the plan day's runs together, or of an extra run on its own (see RunGrade).</param>
+/// <param name="Grade">The grade of a run day's runs together (the same for each of them), or of a run on a rest day or
+/// without a day on its own; null without heart rate.</param>
 public record PlanRunDto(
     int Id,
     DateOnly Date,
@@ -35,7 +52,7 @@ public record PlanRunDto(
     double TimerSeconds,
     string Purpose,
     bool IsPublished,
-    string? Verdict);
+    RunGrade? Grade);
 
 /// <param name="Assigned">How many runs were put on their suggested day.</param>
 public record AssignResultDto(int Assigned);

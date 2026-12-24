@@ -46,7 +46,14 @@ export default function ActivityPage() {
   );
 }
 
-function ActivityDetail({ activity }) {
+/** One activity inside another page (the training calendar's panel): no back link, no link to the plan. */
+export function ActivityView({ activityId }) {
+  const { data: activity, status, reload } = useApiData(getActivity, activityId);
+  if (status === 'success') return <ActivityDetail activity={activity} inPlan />;
+  return <LoadMessage status={status} what="activity" onRetry={reload} />;
+}
+
+function ActivityDetail({ activity, inPlan = false }) {
   const { canEdit } = useAuth();
   // What an editor changed here, on top of what the API sent: no reload, so the message after saving stays.
   const [changes, setChanges] = useState({});
@@ -103,7 +110,7 @@ function ActivityDetail({ activity }) {
           isEstimated={summary.purposeIsEstimated}
           grade={grade}
           control={canEdit && !activity.plan && <PurposeSelect summary={summary} onChanged={change} onGraded={setGrade} />}
-          plan={activity.plan && (
+          plan={activity.plan && !inPlan && (
             <Link to={`/training?plan=${activity.plan.planId}`} className="activity-flag activity-flag--link">
               {activity.plan.week === 0 ? 'Race week' : `Week ${activity.plan.week}`}, {formatWeekday(activity.plan.date)}
             </Link>

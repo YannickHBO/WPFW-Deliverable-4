@@ -14,6 +14,20 @@ const km = (metres) => (metres / 1000).toFixed(1);
 
 export const verdictLabel = (verdict) => verdicts[verdict].label;
 
+/**
+ * The grade as a mark in the text colour, without the status colour: for places that have their own colours, like the
+ * training calendar. Not graded is an empty ring.
+ */
+export function VerdictMark({ verdict, size = 14 }) {
+  return (
+    <svg className="verdict-mark" width={size} height={size} viewBox="4 4 12 12" aria-hidden="true" focusable="false">
+      {verdict === 'not_judged'
+        ? <circle cx="10" cy="10" r="4.5" />
+        : <path d={verdicts[verdict].glyph} />}
+    </svg>
+  );
+}
+
 /** "12.1 of 16–19 km." for a run well under its plan day's distance. */
 function planned(grade) {
   const range = grade.plannedKmMin === grade.plannedKmMax ? grade.plannedKmMin : `${grade.plannedKmMin}–${grade.plannedKmMax}`;
@@ -26,6 +40,9 @@ function band(grade) {
     ? `${grade.bandMaxBpm} bpm or lower`
     : `${grade.bandMinBpm}–${grade.bandMaxBpm} bpm`;
 }
+
+/** A workout's heart rate a little under its band still counts: ", or up to 3 bpm under". */
+const margin = (grade) => (grade.marginBpm > 0 && grade.bandMinBpm !== null ? `, or up to ${grade.marginBpm} bpm under` : '');
 
 /** The numbers behind the verdict, in one or two sentences. */
 export function explainGrade(grade) {
@@ -43,8 +60,8 @@ function explainHeartRate(grade) {
 
   if (grade.segmentSeconds !== null) {
     const stretch = grade.targetMetres !== null
-      ? `${km(grade.segmentMetres)} of ${km(grade.targetMetres)} km in one stretch at ${band(grade)}.`
-      : `${minutes(grade.segmentSeconds)} of ${minutes(grade.targetSeconds)} minutes in one stretch at ${band(grade)}.`;
+      ? `${km(grade.segmentMetres)} of ${km(grade.targetMetres)} km in one stretch at ${band(grade)}${margin(grade)}.`
+      : `${minutes(grade.segmentSeconds)} of ${minutes(grade.targetSeconds)} minutes in one stretch at ${band(grade)}${margin(grade)}.`;
     if (grade.reason === 'harder') return `${stretch} Mostly above the band.`;
     if (grade.reason === 'easier') return `${stretch} Mostly below the band.`;
     return stretch;

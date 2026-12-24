@@ -145,6 +145,7 @@ builder.Services.AddKeyedSingleton<RateLimiter>(ActivityRules.LimiterKey, (_, _)
 }));
 builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddScoped<ITrainingPlanService, TrainingPlanService>();
+builder.Services.AddScoped<IHeartRateService, HeartRateService>();
 
 // HTTP layer + Swagger (Swashbuckle.AspNetCore). The filter checks the CSRF token on every POST, PUT and DELETE,
 // also on routes added later. It is part of "WithViews"; this API has no views.

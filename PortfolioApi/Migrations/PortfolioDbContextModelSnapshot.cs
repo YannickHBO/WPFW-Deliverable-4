@@ -625,6 +625,31 @@ namespace PortfolioApi.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PortfolioApi.Models.HeartRatePeriod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date");
+
+                    b.Property<int>("MaxBpm")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RestBpm")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("From")
+                        .IsUnique();
+
+                    b.ToTable("HeartRatePeriods");
+                });
+
             modelBuilder.Entity("PortfolioApi.Models.PlanDay", b =>
                 {
                     b.Property<int>("Id")

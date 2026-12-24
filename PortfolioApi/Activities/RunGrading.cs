@@ -21,6 +21,10 @@ namespace PortfolioApi.Activities;
 /// <param name="DistanceM">All runs of the session together; null when one has no known distance.</param>
 /// <param name="PlannedKmMin">The distance the plan day asked for (km); null without a plan day.</param>
 /// <param name="RunCount">The runs graded together: a plan day's warm-up, workout and cool-down can be three files.</param>
+/// <param name="MarginBpm">
+/// For a workout: how far under the band's bottom still counts as in it (the heart rate's climb into the band, a cool
+/// day); 0 for other runs.
+/// </param>
 public sealed record RunGrade(
     string Verdict,
     string Reason,
@@ -38,7 +42,8 @@ public sealed record RunGrade(
     double? DistanceM = null,
     double? PlannedKmMin = null,
     double? PlannedKmMax = null,
-    int RunCount = 1);
+    int RunCount = 1,
+    int MarginBpm = 0);
 
 /// <summary>
 /// Grades a run against the heart-rate band of its purpose (see RunTypes), and against its plan day's session when it
@@ -70,6 +75,12 @@ public static class RunGrading
     /// <summary>A dip out of the band this short doesn't end a workout's stretch: a drink, a turn, a hill.</summary>
     private const double MaxDipSeconds = 60;
 
+    /// <summary>
+    /// A workout's heart rate this far under the band's bottom still counts as in the band. Pfitzinger gives the bands
+    /// as a guide that the day moves (heat, cold, fatigue), and the heart rate needs minutes to climb into the band.
+    /// </summary>
+    public const int WorkoutMarginBpm = 3;
+
     /// <summary>A run well under the plan day's distance is at best partly done, whatever its heart rate.</summary>
     private const double ShortRunShare = 0.8;
 
@@ -100,8 +111,6 @@ public static class RunGrading
         var samples = Samples(session.Columns);
         if (samples.Sum(s => s.Duration) < MinCountedSeconds) return NotJudged("no_heart_rate", min, max);
 
-        bool InBand(double bpm) => (min is null || bpm >= min) && bpm <= max;
-
         if (type.Kind == GradeKind.Easy)
         {
             var end = samples[^1].Time + samples[^1].Duration;
@@ -125,11 +134,14 @@ public static class RunGrading
                 totals.Below, totals.InBand, totals.Above, null, null);
         }
 
-        // A workout: the longest stretch in the band, and the longest at or above its bottom (run too hard). The plan
-        // day says how long, in minutes or in kilometres; kilometres need a distance along the way (or a treadmill's
-        // average speed), otherwise the type's minutes count.
-        var segment = LongestStretch(samples, InBand);
-        var hard = LongestStretch(samples, bpm => min is null || bpm >= min);
+        // A workout: the longest stretch in the band (with the margin under it), and the longest at or above that
+        // (run too hard). The plan day says how long, in minutes or in kilometres; kilometres need a distance along
+        // the way (or a treadmill's average speed), otherwise the type's minutes count.
+        var bottom = min - WorkoutMarginBpm;
+        bool InWorkoutBand(double bpm) => (bottom is null || bpm >= bottom) && bpm <= max;
+        totals = Split(samples, bottom, max);
+        var segment = LongestStretch(samples, InWorkoutBand);
+        var hard = LongestStretch(samples, bpm => bottom is null || bpm >= bottom);
         var segmentMetres = session.MetresBetween(segment.Start, segment.End);
         var hardMetres = session.MetresBetween(hard.Start, hard.End);
         var inKm = target?.Km is not null && segmentMetres is not null && hardMetres is not null;
@@ -155,7 +167,7 @@ public static class RunGrading
                 : "too_short");
         return new RunGrade(workoutVerdict, workoutReason, min, max, 0, countedAll,
             totals.Below, totals.InBand, totals.Above, Math.Round(segment.Length), inKm ? null : goal,
-            inKm ? Math.Round(reached) : null, inKm ? goal : null);
+            inKm ? Math.Round(reached) : null, inKm ? goal : null, MarginBpm: WorkoutMarginBpm);
     }
 
     private static RunGrade NotJudged(string reason, int? min, int? max) =>

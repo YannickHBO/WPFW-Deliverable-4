@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import PlanCalendar from '../activities/PlanCalendar.jsx';
+import PlanDayDialog from '../activities/PlanDayDialog.jsx';
 import RunningNav from '../activities/RunningNav.jsx';
 import PublishSwitch from '../activities/PublishSwitch.jsx';
 import { setPlanDay } from '../api/activities.js';
@@ -68,8 +69,47 @@ export default function TrainingPage() {
   );
 }
 
+/**
+ * The open day and run are in the address (?day=…&run=…), so the browser's Back closes them too. Each step opened from
+ * the calendar remembers how deep it is, so Close goes back past all of them; an address opened as it is gets replaced.
+ */
+function useOpenDay(planId) {
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const depth = useLocation().state?.planDepth ?? 0;
+
+  function open(day, run) {
+    const next = new URLSearchParams(params);
+    next.set('plan', planId);
+    next.set('day', day);
+    if (run) next.set('run', run); else next.delete('run');
+    setParams(next, { state: { planDepth: depth + 1 } });
+  }
+
+  function close() {
+    if (depth > 0) {
+      navigate(-depth);
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.delete('day');
+    next.delete('run');
+    setParams(next, { replace: true });
+  }
+
+  return {
+    day: params.get('day'),
+    run: params.get('run'),
+    openDay: (day) => open(day, null),
+    openRun: (run) => open(params.get('day'), run),
+    back: () => (depth > 1 ? navigate(-1) : open(params.get('day'), null)),
+    close
+  };
+}
+
 function Plan({ id, canEdit, onChanged, onDeleted }) {
   const { data, status, reload } = useApiData(getPlan, id);
+  const opened = useOpenDay(id);
   // After a change the plan is fetched again in the background: the calendar stays, with its selected day.
   const [fresh, setFresh] = useState(null);
   const [error, setError] = useState('');
@@ -126,7 +166,20 @@ function Plan({ id, canEdit, onChanged, onDeleted }) {
         </div>
       )}
       {error && <p className="form-message is-error" role="alert">{error}</p>}
-      <PlanCalendar plan={plan} canEdit={canEdit} onAssign={assign} />
+      <PlanCalendar plan={plan} canEdit={canEdit} onAssign={assign} openDate={opened.day} onOpenDay={opened.openDay} />
+      {opened.day && (
+        <PlanDayDialog
+          plan={plan}
+          date={opened.day}
+          runId={opened.run}
+          canEdit={canEdit}
+          onAssign={assign}
+          onOpenRun={opened.openRun}
+          onBack={() => { opened.back(); refresh(); }}
+          // A run may have been changed in the panel (its purpose, published): the calendar asks again.
+          onClose={() => { opened.close(); if (opened.run) refresh(); }}
+        />
+      )}
       {canEdit && (
         <PlanEditor
           summary={summary}

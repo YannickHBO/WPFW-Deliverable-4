@@ -53,8 +53,9 @@ export function getActivities(signal, { sport, year, skip = 0, take = 30 } = {})
  *   reason:'in_band'|'easier'|'harder'|'too_short'|'no_heart_rate'|'intervals'|'race',
  *   bandMinBpm:number|null, bandMaxBpm:number|null, skippedSeconds:number, countedSeconds:number,
  *   belowSeconds:number, inBandSeconds:number, aboveSeconds:number, segmentSeconds:number|null,
- *   targetSeconds:number|null}} RunGrade
+ *   targetSeconds:number|null, marginBpm:number}} RunGrade
  *   segmentSeconds and targetSeconds: only for workouts (marathon pace, threshold, dress rehearsal)
+ *   marginBpm: for workouts, how far under the band still counts (0 otherwise)
  */
 export const getActivity = (signal, id) => apiRequest(`/activities/${encodeURIComponent(id)}`, { signal });
 

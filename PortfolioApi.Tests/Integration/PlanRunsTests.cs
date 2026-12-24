@@ -103,6 +103,37 @@ public class PlanRunsTests
         editor.PutAsJsonAsync($"{Activities}/{run}/plan-day", new { planId = plan, date });
 
     [Fact]
+    public async Task HeartRateChange_CountsFromItsDate_ForTheGradesAndTheBands()
+    {
+        // Arrange: an hour at 131 bpm on Thursday's general aerobic day, just under its band (133-149 at rest 49).
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var plan = await CreatePlanAsync(editor);
+        var run = Run(Thursday, 7, true, (60, 131));
+        await factory.WithDbAsync(async db =>
+        {
+            db.Activities.Add(run);
+            return await db.SaveChangesAsync();
+        });
+        await SetDayAsync(editor, run.Id, plan, Thursday);
+        var before = (await GetPlanAsync(editor, plan)).Runs.Single(r => r.Id == run.Id).Grade!;
+        var wednesday = Thursday.AddDays(-1);
+
+        // Act: fitter from Wednesday on, with a resting heart rate of 40.
+        var set = await editor.PutAsJsonAsync($"/api/heart-rate/{wednesday:yyyy-MM-dd}", new { restBpm = 40, maxBpm = 184 });
+        var after = await GetPlanAsync(editor, plan);
+
+        // Assert: the band moved down to 129-147, so the run is in it.
+        Assert.Equal(HttpStatusCode.NoContent, set.StatusCode);
+        Assert.Equal(("partly", 133), (before.Verdict, before.BandMinBpm));
+        var graded = after.Runs.Single(r => r.Id == run.Id).Grade!;
+        Assert.Equal(("on_target", 129), (graded.Verdict, graded.BandMinBpm));
+        Assert.Equal([Monday, wednesday], after.BandSets.Select(s => s.From));
+        Assert.Contains(new HeartRateBandDto("general_aerobic", 133, 149), after.BandSets[0].Bands);
+        Assert.Contains(new HeartRateBandDto("general_aerobic", 129, 147), after.BandSets[1].Bands);
+    }
+
+    [Fact]
     public async Task Plan_ForEditors_SuggestsADayForEachRun_ButNotForTheExtraRunOnARestDay()
     {
         // Arrange
@@ -142,8 +173,11 @@ public class PlanRunsTests
         Assert.Equal(Tuesday, runs[week.WarmUp].PlanDate);
         Assert.Equal(Thursday, runs[week.Easy].PlanDate);
         Assert.Null(runs[week.Extra].PlanDate);
-        Assert.Equal(("lactate_threshold", "on_target"), (runs[week.WarmUp].Purpose, runs[week.WarmUp].Verdict));
-        Assert.Equal(("recovery", "on_target"), (runs[week.Extra].Purpose, runs[week.Extra].Verdict)); // Its own guess.
+        Assert.Equal(("lactate_threshold", "on_target"), (runs[week.WarmUp].Purpose, runs[week.WarmUp].Grade!.Verdict));
+        Assert.Equal(("recovery", "on_target"), (runs[week.Extra].Purpose, runs[week.Extra].Grade!.Verdict)); // Its own guess.
+        // The runs of a day share the session's grade, with the numbers behind it.
+        Assert.Equal(runs[week.WarmUp].Grade, runs[week.Workout].Grade);
+        Assert.Equal((2, 1200.0), (runs[week.Workout].Grade!.RunCount, runs[week.Workout].Grade!.TargetSeconds));
 
         Assert.Equal(new PlanLinkDto(plan, Tuesday, 1), workout.Plan);
         Assert.Equal((2, 1200.0, "on_target"), (workout.Grade!.RunCount, workout.Grade.TargetSeconds, workout.Grade.Verdict));
@@ -211,7 +245,7 @@ public class PlanRunsTests
 
         // Assert: graded one by one on their own (guessed) purpose, not as one session.
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (warmUp.StatusCode, workout.StatusCode));
-        Assert.Equal((Monday, "recovery", "on_target"), (runs[week.WarmUp].PlanDate, runs[week.WarmUp].Purpose, runs[week.WarmUp].Verdict));
+        Assert.Equal((Monday, "recovery", "on_target"), (runs[week.WarmUp].PlanDate, runs[week.WarmUp].Purpose, runs[week.WarmUp].Grade!.Verdict));
         Assert.Equal((Monday, "lactate_threshold"), (runs[week.Workout].PlanDate, runs[week.Workout].Purpose));
         Assert.Equal((1, true), (detail.Grade!.RunCount, detail.Summary.PurposeIsEstimated));
         Assert.Equal(new PlanLinkDto(plan, Monday, 1), detail.Plan);

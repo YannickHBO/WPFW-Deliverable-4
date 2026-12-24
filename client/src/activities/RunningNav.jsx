@@ -9,7 +9,8 @@ const pages = [
 ];
 const tools = [
   { to: '/activities/upload', label: 'Upload' },
-  { to: '/activities/corrections', label: 'Corrections' }
+  { to: '/activities/corrections', label: 'Corrections' },
+  { to: '/activities/heart-rate', label: 'Heart rate' }
 ];
 
 export default function RunningNav() {

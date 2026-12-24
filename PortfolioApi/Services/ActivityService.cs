@@ -18,7 +18,7 @@ namespace PortfolioApi.Services;
 public class ActivityService(
     PortfolioDbContext db,
     IOptions<PrivacyZoneOptions> privacyZone,
-    IOptions<HeartRateOptions> heartRate,
+    IHeartRateService heartRates,
     [FromKeyedServices(ActivityRules.LimiterKey)] RateLimiter limiter) : IActivityService
 {
     public async Task<ActivityUploadResult> UploadAsync(byte[] file)
@@ -123,9 +123,10 @@ public class ActivityService(
             .Where(a => asEditor || ActivityRules.IsPublic(a.Sport, a.IsPublished))
             .ToList();
         var matching = Matching(visible, sport, year);
+        var heartRate = await heartRates.HistoryAsync();
 
         return new ActivityListDto(
-            matching.Skip(skip).Take(take).Select(Summary).ToList(),
+            matching.Skip(skip).Take(take).Select(a => Summary(a, heartRate)).ToList(),
             matching.Count,
             matching.Sum(a => ActivityAnalysis.Distance(a) ?? 0),
             matching.Sum(a => a.TimerSeconds),
@@ -209,7 +210,10 @@ public class ActivityService(
         var splits = columns is not null && !activity.IsIndoor
             ? ActivityAnalysis.Splits(columns, activity.ElapsedSeconds, activity.DistanceM)
             : [];
-        var zones = columns?.HeartRate is not null ? ActivityAnalysis.ZoneTimes(columns, heartRate.Value) : [];
+        // The heart rate of the activity's own date: the resting heart rate drops with fitness.
+        var heartRate = await heartRates.HistoryAsync();
+        var onTheDay = heartRate.For(activity);
+        var zones = columns?.HeartRate is not null ? ActivityAnalysis.ZoneTimes(columns, onTheDay) : [];
         // On a plan day, the day's runs are graded together: visitors only get the published ones. On a rest day each
         // run counts on its own.
         var session = PlanMatching.IsRunDay(activity.PlanDay) && activity.PlanDayId is { } dayId
@@ -219,7 +223,7 @@ public class ActivityService(
                 .Where(a => a.PlanDayId == dayId && (a.Id == id || asEditor || a.IsPublished))
                 .ToListAsync()
             : [activity];
-        var grade = PlanMatching.Grade(session, activity.PlanDay, PurposeOf(activity), heartRate.Value);
+        var grade = PlanMatching.Grade(session, activity.PlanDay, RunTypes.PurposeOf(activity, onTheDay), onTheDay);
 
         PlanLinkDto? plan = null;
         if (activity.PlanDay is { } day)
@@ -240,7 +244,7 @@ public class ActivityService(
             .ToDictionaryAsync(r => r.DistanceM, r => r.Seconds);
 
         return new ActivityDetailDto(
-            Summary(activity),
+            Summary(activity, heartRate),
             activity.MaxHr,
             activity.ElapsedSeconds,
             splits,
@@ -278,9 +282,7 @@ public class ActivityService(
         // The stream, laps and best efforts go along with it (cascade, see PortfolioDbContext).
         await db.Activities.Where(a => a.Id == id).ExecuteDeleteAsync() > 0;
 
-    private string? PurposeOf(Activity a) => RunTypes.PurposeOf(a, heartRate.Value);
-
-    private ActivitySummaryDto Summary(Activity a) => new(
+    private static ActivitySummaryDto Summary(Activity a, HeartRateHistory heartRate) => new(
         a.Id,
         ActivityAnalysis.LocalDate(a),
         ActivityAnalysis.DayPart(a),
@@ -296,7 +298,7 @@ public class ActivityService(
         a.HasRoute,
         a.IsPublished,
         ActivityRules.IsPublic(a.Sport, a.IsPublished),
-        PurposeOf(a),
+        RunTypes.PurposeOf(a, heartRate.For(a)),
         RunTypes.PurposeIsEstimated(a));
 
     private static Activity Build(FitActivity fit, string hash, PrivacyZoneOptions zone)

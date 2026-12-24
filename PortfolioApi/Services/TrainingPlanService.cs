@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using PortfolioApi.Activities;
 using PortfolioApi.Data;
 using PortfolioApi.Dtos;
@@ -8,7 +7,7 @@ using PortfolioApi.Models;
 namespace PortfolioApi.Services;
 
 /// <summary>My training plans: the book's sessions only leave the API for editors.</summary>
-public class TrainingPlanService(PortfolioDbContext db, IOptions<HeartRateOptions> heartRate) : ITrainingPlanService
+public class TrainingPlanService(PortfolioDbContext db, IHeartRateService heartRates) : ITrainingPlanService
 {
     public async Task<IReadOnlyList<TrainingPlanSummaryDto>> ListAsync(bool asEditor)
     {
@@ -41,18 +40,20 @@ public class TrainingPlanService(PortfolioDbContext db, IOptions<HeartRateOption
                 d.Block))
             .ToList();
         var (assigned, unassigned) = await RunsAsync(plan, withStreams: true, asEditor);
-        var suggestions = asEditor ? Suggest(plan, assigned, unassigned) : [];
+        // Every run with the heart rate of its own date: the resting heart rate drops over a plan.
+        var heartRate = await heartRates.HistoryAsync();
+        var suggestions = asEditor ? Suggest(plan, assigned, unassigned, heartRate) : [];
         // A run day's runs share one grade; a run on a rest day, or without a day, has its own.
-        var verdicts = assigned
+        var grades = assigned
             .Where(a => PlanMatching.IsRunDay(a.PlanDay))
             .GroupBy(a => a.PlanDayId!.Value)
             .SelectMany(g =>
             {
-                var verdict = PlanMatching.Grade(g.ToList(), g.First().PlanDay, null, heartRate.Value)?.Verdict;
-                return g.Select(a => (a.Id, verdict));
+                var grade = PlanMatching.Grade(g.ToList(), g.First().PlanDay, null, heartRate.For(g.First()));
+                return g.Select(a => (a.Id, grade));
             })
             .Concat(assigned.Where(a => !PlanMatching.IsRunDay(a.PlanDay)).Concat(unassigned).Select(a => (a.Id,
-                PlanMatching.Grade([a], null, RunTypes.PurposeOf(a, heartRate.Value), heartRate.Value)?.Verdict)))
+                PlanMatching.Grade([a], null, RunTypes.PurposeOf(a, heartRate.For(a)), heartRate.For(a)))))
             .ToDictionary(v => v.Id, v => v.Item2);
 
         var runs = assigned.Concat(unassigned)
@@ -64,13 +65,22 @@ public class TrainingPlanService(PortfolioDbContext db, IOptions<HeartRateOption
                 suggestions.TryGetValue(a.Id, out var suggested) ? plan.StartDate.AddDays(suggested.DayIndex) : null,
                 ActivityAnalysis.Distance(a),
                 a.TimerSeconds,
-                RunTypes.PurposeOf(a, heartRate.Value)!,
+                RunTypes.PurposeOf(a, heartRate.For(a))!,
                 a.IsPublished,
-                verdicts[a.Id]))
+                grades[a.Id]))
             .ToList();
 
-        return new TrainingPlanDto(Summary(plan.Id, plan.Name, plan.StartDate, plan.IsPublished,
-            plan.Days.Max(d => (int?)d.DayIndex) ?? 0), days, runs);
+        // The bands from the plan's start, and again from every heart-rate change during the plan.
+        var lastDay = plan.Days.Max(d => (int?)d.DayIndex) ?? 0;
+        var bandSets = heartRate.Periods
+            .Select(p => p.From)
+            .Where(from => from > plan.StartDate && from <= plan.StartDate.AddDays(lastDay))
+            .Prepend(plan.StartDate)
+            .Select(from => new HeartRateBandSetDto(from, Bands(heartRate.For(from))))
+            .ToList();
+
+        return new TrainingPlanDto(Summary(plan.Id, plan.Name, plan.StartDate, plan.IsPublished, lastDay),
+            days, runs, bandSets);
     }
 
     public async Task<int?> AcceptSuggestionsAsync(int id)
@@ -79,7 +89,7 @@ public class TrainingPlanService(PortfolioDbContext db, IOptions<HeartRateOption
         if (plan is null) return null;
 
         var (assigned, unassigned) = await RunsAsync(plan, withStreams: false, asEditor: true);
-        var suggestions = Suggest(plan, assigned, unassigned);
+        var suggestions = Suggest(plan, assigned, unassigned, await heartRates.HistoryAsync());
         var ids = suggestions.Keys.ToList();
         var runs = await db.Activities.Where(a => ids.Contains(a.Id)).ToListAsync();
         foreach (var run in runs)
@@ -120,8 +130,15 @@ public class TrainingPlanService(PortfolioDbContext db, IOptions<HeartRateOption
         return (assigned, unassigned);
     }
 
-    private Dictionary<int, PlanDay> Suggest(TrainingPlan plan, List<Activity> assigned, List<Activity> unassigned) =>
-        PlanMatching.Suggest(plan, unassigned, assigned, a => RunTypes.PurposeOf(a, heartRate.Value)!);
+    private static Dictionary<int, PlanDay> Suggest(TrainingPlan plan, List<Activity> assigned, List<Activity> unassigned,
+        HeartRateHistory heartRate) =>
+        PlanMatching.Suggest(plan, unassigned, assigned, a => RunTypes.PurposeOf(a, heartRate.For(a))!);
+
+    /// <summary>The band of each run type that has one, from easy to hard.</summary>
+    private static List<HeartRateBandDto> Bands(HeartRateOptions heartRate) => RunTypes.All
+        .Where(t => t.MaxShare is not null)
+        .Select(t => new HeartRateBandDto(t.Code, t.MinBpm(heartRate), t.MaxBpm(heartRate)!.Value))
+        .ToList();
 
     public async Task<(TrainingPlanSummaryDto? Plan, IReadOnlyList<string> Errors)> CreateAsync(string name,
         DateOnly startDate, IReadOnlyList<PlanDayLineDto> lines)

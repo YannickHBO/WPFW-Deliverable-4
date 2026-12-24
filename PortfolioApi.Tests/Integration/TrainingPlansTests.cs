@@ -83,8 +83,13 @@ public class TrainingPlansTests
         Assert.Single(afterList!);
         Assert.Contains("lactate_threshold", after);
         Assert.DoesNotContain("Secret", after);
-        var days = System.Text.Json.JsonSerializer.Deserialize<TrainingPlanDto>(after, Json.Options)!.Days;
-        Assert.All(days, d => Assert.Equal((null, null, null), (d.Session, d.KmMin, d.KmMax)));
+        var shown = System.Text.Json.JsonSerializer.Deserialize<TrainingPlanDto>(after, Json.Options)!;
+        Assert.All(shown.Days, d => Assert.Equal((null, null, null), (d.Session, d.KmMin, d.KmMax)));
+        // The grades' reference: every band, with max 184 and rest 49 (races have none).
+        var bands = Assert.Single(shown.BandSets).Bands;
+        Assert.Contains(new HeartRateBandDto("recovery", null, 138), bands);
+        Assert.Contains(new HeartRateBandDto("lactate_threshold", 153, 166), bands);
+        Assert.DoesNotContain(bands, b => b.RunType == "race");
     }
 
     [Fact]
