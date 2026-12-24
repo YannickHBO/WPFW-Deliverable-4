@@ -10,8 +10,8 @@ import { logoName, logoSub } from './logoLettering.js';
 const pages = [
   { path: '/', label: 'Home' },
   { path: '/whoami', label: 'Who Am I' },
-  { path: '/blog', label: 'Blog' },
   { path: '/projects', label: 'Projects' },
+  { path: '/blog', label: 'Blog' },
   { path: '/contact', label: 'Contact' }
 ];
 

@@ -20,6 +20,7 @@ export default function ProjectsPage() {
   return (
     <main className="page-content card-page">
       <h1>Projects</h1>
+      <p className="page-intro">New work and older projects, which I'm still bringing over and polishing to fit this site.</p>
       {canEdit && (
         <p>
           <Link to="/projects/new" className="button">Add project</Link>

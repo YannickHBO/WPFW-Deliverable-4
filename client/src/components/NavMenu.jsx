@@ -4,8 +4,8 @@ import AccountMenu from './AccountMenu.jsx';
 
 const links = [
   { to: '/whoami', label: 'Whoami' },
-  { to: '/blog', label: 'Blog' },
   { to: '/projects', label: 'Projects' },
+  { to: '/blog', label: 'Blog' },
   { to: '/contact', label: 'Contact' }
 ];
 
