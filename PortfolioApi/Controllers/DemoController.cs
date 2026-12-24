@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.IO.Compression;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
@@ -30,6 +31,29 @@ public class DemoController(IDemoService demo, [FromKeyedServices(DemoService.Li
     {
         if (Refused(state) is { } refused) return refused;
         return await demo.PlanAsync(state);
+    }
+
+    /// <summary>The activity list, with the same filter and paging as GET /api/activities.</summary>
+    [HttpPost("runs")]
+    [ProducesResponseType<ActivityListDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ActivityListDto>> Runs(
+        DemoStateDto state,
+        [FromQuery, StringLength(40)] string? sport,
+        [FromQuery, Range(2000, 2100)] int? year,
+        [FromQuery, Range(0, int.MaxValue)] int skip = 0,
+        [FromQuery, Range(1, ActivityRules.MaxPageSize)] int take = 30)
+    {
+        if (Refused(state) is { } refused) return refused;
+        return await demo.RunsAsync(state, sport, year, skip, take);
+    }
+
+    [HttpPost("plans")]
+    [ProducesResponseType<IReadOnlyList<TrainingPlanSummaryDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TrainingPlanSummaryDto>>> Plans(DemoStateDto state)
+    {
+        if (Refused(state) is { } refused) return refused;
+        return Ok(await demo.PlansAsync(state));
     }
 
     [HttpPost("runs/{id:int}")]

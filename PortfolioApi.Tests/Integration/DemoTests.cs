@@ -144,4 +144,26 @@ public class DemoTests : IClassFixture<PortfolioApiFactory>
         Assert.Contains("\"heartRate\"", await streams.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
+
+    [Fact]
+    public async Task Runs_ListTheDemoRuns_WithTheVisitorsUploads_AndPlans_ListTheDemoPlanWithItsScore()
+    {
+        // Arrange
+        var start = await StartAsync();
+        var uploaded = start.State with { Uploads = ["2026-09-30-recovery.fit"] };
+
+        // Act
+        var before = await visitor.PostAsJsonAsync("/api/demo/runs?take=5", start.State);
+        var after = await visitor.PostAsJsonAsync("/api/demo/runs?sport=running", uploaded);
+        var plans = await visitor.PostAsJsonAsync("/api/demo/plans", start.State);
+
+        // Assert
+        var first = await before.ReadAsync<ActivityListDto>();
+        Assert.Equal(18, first.TotalCount);
+        Assert.Equal(5, first.Items.Count);
+        Assert.Equal(19, (await after.ReadAsync<ActivityListDto>()).TotalCount);
+        var plan = Assert.Single(await plans.ReadAsync<List<TrainingPlanSummaryDto>>());
+        Assert.Equal("Half marathon (demo)", plan.Name);
+        Assert.NotNull(plan.Score?.Score);
+    }
 }

@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { eventName } from '../activities/EventIcon.jsx';
+import NothingYet from '../activities/NothingYet.jsx';
 import RunningNav from '../activities/RunningNav.jsx';
-import { getPlans } from '../api/plans.js';
+import { useDataSource } from '../activities/dataSource.js';
+import DemoStrip from '../activities/DemoStrip.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
@@ -24,7 +26,8 @@ function status(plan, today) {
  */
 export default function PlansPage() {
   useDocumentTitle('Plans');
-  const { canEdit } = useAuth();
+  const { demo, paths, getPlans } = useDataSource();
+  const canEdit = useAuth().canEdit && !demo;
   // canEdit as the "id": an editor also gets the plans that aren't published, so the list loads again on sign-in.
   const { data, status: loadStatus, reload } = useApiData(getPlans, canEdit);
   const today = todayIso();
@@ -36,12 +39,17 @@ export default function PlansPage() {
     <main className="page-content training-page plans-page">
       <h1>Plans</h1>
       <RunningNav />
-      <p className="training-page__try">
-        {canEdit
-          ? <Link to="/training/new" className="button">New plan</Link>
-          : <Link to="/training/demo" className="button button--secondary">Try it</Link>}
-      </p>
-      <LoadMessage status={loadStatus} what="training plans" onRetry={reload} />
+      {demo && <DemoStrip />}
+      {!demo && (canEdit || plans.length > 0) && (
+        <p className="training-page__try">
+          {canEdit
+            ? <Link to="/training/new" className="button">New plan</Link>
+            : <Link to="/training/demo" className="button button--secondary">Try it</Link>}
+        </p>
+      )}
+      {loadStatus === 'empty'
+        ? <NothingYet what="plans" />
+        : <LoadMessage status={loadStatus} what="training plans" onRetry={reload} />}
       {loadStatus === 'success' && (
         <div className="table-scroll">
           <table className="data-table plans-table">
@@ -57,7 +65,7 @@ export default function PlansPage() {
               {data.map((plan) => (
                 <tr key={plan.id}>
                   <th scope="row">
-                    <Link to={`/training?plan=${plan.id}`} className="text-link">{plan.name}</Link>
+                    <Link to={paths.plan(plan.id)} className="text-link">{plan.name}</Link>
                   </th>
                   <td className="plans-table__dates">{formatDate(plan.startDate)} – {formatDate(plan.endDate)}</td>
                   <td>

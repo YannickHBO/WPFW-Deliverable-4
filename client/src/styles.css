@@ -4015,6 +4015,23 @@ body.theme-dark .training-page {
     text-align: left;
 }
 
+.demo-card {
+    --plan-muted: #475569;
+    --plan-accent: #0e7490;
+    --plan-sans: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+body.theme-dark .demo-card {
+    --plan-muted: #aab8c7;
+    --plan-accent: #67e8f9;
+}
+
+/* The demo's other pages: only the tag and the note, smaller. */
+.demo-card--strip {
+    padding: 8px 12px;
+    margin-bottom: 16px;
+}
+
 .demo-card__tag {
     padding: 2px 8px;
     border-radius: 4px;
@@ -5043,6 +5060,20 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
 }
 
 /* ---- All plans ---- */
+.running-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin: 16px 0;
+}
+
+.running-empty p {
+    margin: 0;
+    color: var(--plan-muted, inherit);
+    font-family: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
 .training-page__try {
     margin: 0 0 8px;
     text-align: left;

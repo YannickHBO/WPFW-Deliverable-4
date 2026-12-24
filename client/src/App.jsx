@@ -33,6 +33,10 @@ const PlansPage = lazy(() => import('./pages/PlansPage.jsx'));
 const TrainingPage = lazy(() => import('./pages/TrainingPage.jsx'));
 const NewTrainingPlanPage = lazy(() => import('./pages/NewTrainingPlanPage.jsx'));
 const TrainingDemoPage = lazy(() => import('./pages/TrainingDemoPage.jsx'));
+// The demo's other pages: the real ones on made-up data.
+const DemoActivitiesPage = lazy(() => import('./pages/DemoPages.jsx').then((m) => ({ default: m.DemoActivitiesPage })));
+const DemoActivityPage = lazy(() => import('./pages/DemoPages.jsx').then((m) => ({ default: m.DemoActivityPage })));
+const DemoPlansPage = lazy(() => import('./pages/DemoPages.jsx').then((m) => ({ default: m.DemoPlansPage })));
 
 const loadingPage = (
   <main className="page-content">
@@ -96,6 +100,18 @@ export default function App() {
         <Route
           path="training/demo"
           element={<Suspense fallback={loadingPage}><TrainingDemoPage /></Suspense>}
+        />
+        <Route
+          path="training/demo/activities"
+          element={<Suspense fallback={loadingPage}><DemoActivitiesPage /></Suspense>}
+        />
+        <Route
+          path="training/demo/activities/:activityId"
+          element={<Suspense fallback={loadingPage}><DemoActivityPage /></Suspense>}
+        />
+        <Route
+          path="training/demo/plans"
+          element={<Suspense fallback={loadingPage}><DemoPlansPage /></Suspense>}
         />
         <Route
           path="training/new"

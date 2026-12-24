@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PlanCalendar from '../activities/PlanCalendar.jsx';
 import PlanDayDialog from '../activities/PlanDayDialog.jsx';
 import PlanScore from '../activities/PlanScore.jsx';
+import NothingYet from '../activities/NothingYet.jsx';
 import RunningNav from '../activities/RunningNav.jsx';
 import PublishSwitch from '../activities/PublishSwitch.jsx';
 import useOpenDay from '../activities/useOpenDay.js';
@@ -43,7 +44,9 @@ export default function TrainingPage() {
       <h1>Training</h1>
       <RunningNav />
       <p className="page-intro">A marathon plan from Pete Pfitzinger's Advanced Marathoning.</p>
-      {!canEdit && <p className="training-page__try"><Link to="/training/demo" className="button button--secondary">Try it</Link></p>}
+      {!canEdit && list.length > 0 && (
+        <p className="training-page__try"><Link to="/training/demo" className="button button--secondary">Try it</Link></p>
+      )}
 
       {list.length > 1 && (
         <form className="activity-filter" onSubmit={(event) => event.preventDefault()}>
@@ -56,7 +59,9 @@ export default function TrainingPage() {
         </form>
       )}
 
-      <LoadMessage status={plans.status} what="training plans" onRetry={plans.reload} />
+      {plans.status === 'empty'
+        ? <NothingYet what="plans" />
+        : <LoadMessage status={plans.status} what="training plans" onRetry={plans.reload} />}
       {planId && (
         <Plan
           key={planId}
