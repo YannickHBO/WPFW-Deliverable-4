@@ -69,7 +69,10 @@ export default function ActivitiesPage() {
   return (
     <main className="page-content activities-page">
       <h1>Activities</h1>
-      <p className="page-intro">My runs, walks and hikes, straight from my Garmin watch.</p>
+      <p className="page-intro">
+        My runs, walks and hikes, straight from my Garmin watch.{' '}
+        <Link to="/training" className="text-link">Training plan</Link>
+      </p>
 
       {list && (
         <form className="activity-filter" onSubmit={(event) => event.preventDefault()}>

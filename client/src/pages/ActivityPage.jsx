@@ -4,6 +4,7 @@ import {
   activityTitle, dayPartName, formatDuration, formatKilometres, formatPace, formatSpeed, isOnFoot, runTypeName,
   runTypes, sportName
 } from '../activities/activityFormat.js';
+import PublishSwitch from '../activities/PublishSwitch.jsx';
 import RouteMap from '../activities/RouteMap.jsx';
 import RunGrade from '../activities/RunGrade.jsx';
 import StreamCharts from '../activities/StreamCharts.jsx';
@@ -72,7 +73,17 @@ function ActivityDetail({ activity }) {
         {summary.isIndoor && ' · indoors'}
         {canEdit && summary.isPublished && !summary.isPublic && <span className="activity-flag">Not public</span>}
       </p>
-      {canEdit && <PublishSwitch summary={summary} onChanged={change} />}
+      {canEdit && (
+        <PublishSwitch
+          checked={summary.isPublished}
+          onToggle={async (isPublished) => {
+            await updateActivity(summary.id, { title: summary.title, isPublished });
+            // The API decides what is public (published and a public sport), so the page asks instead of guessing.
+            const fresh = await getActivity(undefined, summary.id);
+            change({ isPublished: fresh.summary.isPublished, isPublic: fresh.summary.isPublic });
+          }}
+        />
+      )}
 
       <dl className="stat-tiles">
         {stats.map(([label, value]) => (
@@ -210,42 +221,6 @@ function BestEfforts({ efforts }) {
         </table>
       </div>
     </section>
-  );
-}
-
-/** For an editor: a switch that publishes or unpublishes the activity at once. */
-function PublishSwitch({ summary, onChanged }) {
-  const [state, setState] = useState({ busy: false, error: '' });
-
-  async function toggle() {
-    const isPublished = !summary.isPublished;
-    setState({ busy: true, error: '' });
-    try {
-      await updateActivity(summary.id, { title: summary.title, isPublished });
-      // The API decides what is public (published and a public sport), so the page asks instead of guessing.
-      const fresh = await getActivity(undefined, summary.id);
-      onChanged({ isPublished: fresh.summary.isPublished, isPublic: fresh.summary.isPublic });
-      setState({ busy: false, error: '' });
-    } catch (error) {
-      setState({ busy: false, error: error.message });
-    }
-  }
-
-  return (
-    <div className="publish-switch-row">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={summary.isPublished}
-        className="publish-switch"
-        onClick={toggle}
-        disabled={state.busy}
-      >
-        <span className="publish-switch__track" aria-hidden="true"><span className="publish-switch__thumb" /></span>
-        Published
-      </button>
-      {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
-    </div>
   );
 }
 

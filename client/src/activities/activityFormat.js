@@ -33,10 +33,38 @@ export const runTypes = [
   ['race', 'Race']
 ];
 
-const runTypeNames = new Map(runTypes);
+const runTypeNames = new Map([...runTypes, ['rest', 'Rest']]);
 
 /** "general_aerobic" as "General aerobic". */
 export const runTypeName = (code) => runTypeNames.get(code) ?? code.replaceAll('_', ' ');
+
+/** The short names in the calendar, as runners write them; rest days stay empty. */
+const runTypeCodes = {
+  rest: '',
+  recovery: 'Rec',
+  recovery_speed: 'Rec+S',
+  general_aerobic: 'GA',
+  general_aerobic_speed: 'GA+S',
+  medium_long: 'ML',
+  long: 'Long',
+  marathon_pace: 'MP',
+  lactate_threshold: 'LT',
+  vo2max: 'VO2',
+  tune_up_race: 'Tune-up',
+  dress_rehearsal: 'DR',
+  race: 'Race'
+};
+
+export const runTypeCode = (code) => runTypeCodes[code] ?? code;
+
+/** How hard a day is, for the calendar's shading: 0 rest, 1 easy, 2 long, 3 workout, 4 race. */
+export function runTypeLevel(code) {
+  if (['recovery', 'recovery_speed', 'general_aerobic', 'general_aerobic_speed'].includes(code)) return 1;
+  if (['medium_long', 'long'].includes(code)) return 2;
+  if (['marathon_pace', 'lactate_threshold', 'vo2max', 'dress_rehearsal'].includes(code)) return 3;
+  if (['tune_up_race', 'race'].includes(code)) return 4;
+  return 0;
+}
 
 /** 8810 as "8.81 km". */
 export const formatDistance = (metres) => `${(metres / 1000).toFixed(2)} km`;

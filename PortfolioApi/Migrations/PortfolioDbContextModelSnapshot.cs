@@ -620,6 +620,47 @@ namespace PortfolioApi.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PortfolioApi.Models.PlanDay", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DayIndex")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("KmMax")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("KmMin")
+                        .HasColumnType("float");
+
+                    b.Property<string>("RunType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Session")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("TrainingPlanId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Week")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrainingPlanId", "DayIndex")
+                        .IsUnique();
+
+                    b.ToTable("PlanDays");
+                });
+
             modelBuilder.Entity("PortfolioApi.Models.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -827,6 +868,33 @@ namespace PortfolioApi.Migrations
                     b.ToTable("QuizScores");
                 });
 
+            modelBuilder.Entity("PortfolioApi.Models.TrainingPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TrainingPlans");
+                });
+
             modelBuilder.Entity("PortfolioApi.Models.User", b =>
                 {
                     b.Property<string>("Id")
@@ -981,6 +1049,15 @@ namespace PortfolioApi.Migrations
                     b.Navigation("BlogPost");
                 });
 
+            modelBuilder.Entity("PortfolioApi.Models.PlanDay", b =>
+                {
+                    b.HasOne("PortfolioApi.Models.TrainingPlan", null)
+                        .WithMany("Days")
+                        .HasForeignKey("TrainingPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PortfolioApi.Models.ProjectImage", b =>
                 {
                     b.HasOne("PortfolioApi.Models.Project", "Project")
@@ -1009,6 +1086,11 @@ namespace PortfolioApi.Migrations
             modelBuilder.Entity("PortfolioApi.Models.Project", b =>
                 {
                     b.Navigation("Images");
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.TrainingPlan", b =>
+                {
+                    b.Navigation("Days");
                 });
 #pragma warning restore 612, 618
         }

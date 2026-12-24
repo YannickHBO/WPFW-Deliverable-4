@@ -24,6 +24,8 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<ActivityStream> ActivityStreams => Set<ActivityStream>();
     public DbSet<ActivityLap> ActivityLaps => Set<ActivityLap>();
     public DbSet<BestEffort> BestEfforts => Set<BestEffort>();
+    public DbSet<TrainingPlan> TrainingPlans => Set<TrainingPlan>();
+    public DbSet<PlanDay> PlanDays => Set<PlanDay>();
 
     /// <summary>The keys that encrypt the cookies (see Program.cs).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -233,6 +235,22 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
         modelBuilder.Entity<ActivityStream>().HasKey(s => s.ActivityId);
         modelBuilder.Entity<ActivityLap>().HasIndex(l => new { l.ActivityId, l.Index }).IsUnique();
         modelBuilder.Entity<BestEffort>().HasIndex(b => new { b.DistanceM, b.Seconds }); // The records page: fastest per distance.
+
+        // My training plans. Deleting a plan deletes its days; a plan has one day per date at most.
+        modelBuilder.Entity<TrainingPlan>(plan =>
+        {
+            plan.Property(p => p.Name).HasMaxLength(TrainingPlanRules.MaxNameLength).IsRequired();
+            plan.HasMany(p => p.Days)
+                .WithOne()
+                .HasForeignKey(d => d.TrainingPlanId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<PlanDay>(day =>
+        {
+            day.Property(d => d.RunType).HasMaxLength(RunTypes.MaxCodeLength).IsUnicode(false).IsRequired();
+            day.Property(d => d.Session).HasMaxLength(TrainingPlanRules.MaxSessionLength);
+            day.HasIndex(d => new { d.TrainingPlanId, d.DayIndex }).IsUnique();
+        });
 
         // The three roles exist as soon as the migrations have run. Fixed Ids and ConcurrencyStamps,
         // so EF Core doesn't see a "changed" role (and generate a new migration) on every build.
