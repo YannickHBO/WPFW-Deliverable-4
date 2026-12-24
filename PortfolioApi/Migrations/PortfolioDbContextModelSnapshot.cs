@@ -545,8 +545,8 @@ namespace PortfolioApi.Migrations
                         {
                             Id = 5,
                             Category = "DevOps",
-                            Date = new DateOnly(2026, 11, 1),
-                            Description = "Currently working on setting up my own Kubernetes cluster: learning how to deploy containerised applications, scale them, and keep them running reliably and securely.",
+                            Date = new DateOnly(2026, 10, 1),
+                            Description = "Setting up my own Kubernetes cluster: learning how to deploy containerised applications, scale them, and keep them running reliably and securely.\n\nThe project is on hold for now: running a cluster costs more than my budget allows at the moment.",
                             InProgress = true,
                             Tags = "[\"Kubernetes\",\"Docker\",\"DevOps\"]",
                             Title = "Kubernetes Cluster"
@@ -559,7 +559,7 @@ namespace PortfolioApi.Migrations
                             Description = "You're looking at it: a portfolio and blog that I built from the database up, without a template.\n\nThe frontend is made with React and has a typewriter look, photo galleries and an accessibility bar that can read pages aloud. Behind it is my own ASP.NET Core Web API, which stores the projects and blog posts in SQL Server via EF Core. Accounts have roles, so only an editor or admin can change the content.\n\nEverything runs in Docker containers on Azure. Every change is tested first, and goes online automatically when the tests pass.",
                             GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                             InProgress = true,
-                            Tags = "[\"React\",\"ASP.NET Core\",\"SQL Server\"]",
+                            Tags = "[\"React\",\"ASP.NET Core\",\"Azure\"]",
                             Title = "This Website"
                         },
                         new
@@ -576,13 +576,24 @@ namespace PortfolioApi.Migrations
                         {
                             Id = 8,
                             Category = "Web development",
-                            Date = new DateOnly(2026, 12, 23),
+                            Date = new DateOnly(2026, 7, 1),
                             Description = "A simple geography quiz with three maps: the US states, Europe and Africa, each with its own top 10.\n\nI enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads.",
                             GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                             InProgress = false,
                             Tags = "[\"React\",\"SVG\",\"ASP.NET Core\"]",
                             Title = "Geography Quiz",
                             TryItUrl = "/play/us-states"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Category = "Typography",
+                            Date = new DateOnly(2026, 12, 24),
+                            Description = "A font made from my own handwriting. Hanepoten is Dutch for scrawly handwriting.\n\nI wrote every character on a printed template and took a photo of it. A Python program I wrote does the rest: it straightens the photo, finds the ink in every box and traces it into the outlines of a font.\n\nIn real handwriting no two letters are exactly the same, so I wrote every lowercase letter three times and the font switches between those versions as you type. Press \"try it\" to read this whole site in my handwriting.",
+                            InProgress = false,
+                            Tags = "[\"Python\",\"Image processing\",\"OpenType\"]",
+                            Title = "Hanepoten",
+                            TryItUrl = "/try/hanepoten"
                         });
                 });
 

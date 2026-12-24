@@ -1257,10 +1257,23 @@ body.theme-dark .project-card .project-card__description {
     letter-spacing: 0.14em;
 }
 
+/* The words in my handwriting (Layout.jsx): 1em high like a line of text, the letters may reach out of it. */
+.brand-logo__lettering {
+    display: block;
+    height: 1em;
+    overflow: visible;
+    stroke-width: var(--stroke);
+}
+
+/* Browsers draw light text on a dark background a little bolder than shapes: this keeps the letters as they were. */
+body.theme-dark .brand-logo__lettering {
+    stroke-width: calc(var(--stroke) + 16px);
+}
+
 .brand-logo__pen {
     display: block;
     width: 6.2rem;
-    margin: -0.34rem 0 -0.16rem; /* Between the words, without pushing them apart. */
+    margin: -0.16rem 0 -0.16rem; /* Between the words, a little below the handwriting. */
     color: #3730a3;
 }
 
@@ -1312,7 +1325,7 @@ body.theme-dark .brand-logo__sub {
 
     .brand-logo__pen {
         width: 5.4rem;
-        margin: -0.35rem 0 -0.12rem;
+        margin: -0.19rem 0 -0.12rem;
     }
 
     .brand-logo__sub {
@@ -1873,6 +1886,72 @@ html {
 /* Room below the footer, so the strip never covers the end of the page. */
 .a11y-magnifier body {
     padding-bottom: 34vh;
+}
+
+/* Hanepoten: the font made from my handwriting, switched on with "try it" on its project (handwriting.js). The
+   browser only downloads it once the class is on the page. The readable font below comes later, so it wins. */
+@font-face {
+    font-family: 'Hanepoten';
+    src: url('/fonts/hanepoten.woff2') format('woff2');
+    font-display: swap;
+}
+
+.font-hanepoten *,
+.handwriting-toggle__sample {
+    font-family: 'Hanepoten', 'Courier Prime', 'Courier New', cursive !important;
+}
+
+/* Once tried, this switches the handwriting on and off on every page (HandwritingToggle.jsx). Pressed = on. */
+.handwriting-toggle {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border: 1px solid #6d28d9;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #6d28d9;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.4;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.handwriting-toggle__sample {
+    font-size: 1.3em;
+    font-weight: 400;
+}
+
+.handwriting-toggle[aria-pressed='true'] {
+    background: #6d28d9;
+    color: #ffffff;
+}
+
+.handwriting-toggle:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+body.theme-dark .handwriting-toggle {
+    border-color: #c4b5fd;
+    background: #1f2933;
+    color: #c4b5fd;
+}
+
+body.theme-dark .handwriting-toggle[aria-pressed='true'] {
+    background: #c4b5fd;
+    color: #1f2933;
+}
+
+/* Above the reading strip of the magnifier. */
+.a11y-magnifier .handwriting-toggle {
+    bottom: calc(34vh + 16px);
 }
 
 .a11y-readable-font * {
@@ -2859,4 +2938,10 @@ body.theme-dark .quiz-board__rule {
 
 body.theme-dark .badge--try {
     color: #c4b5fd;
+}
+
+/* The "try it" of the font project switches instead of opening a page, so it is a button with the same look. */
+button.badge {
+    font-family: inherit;
+    cursor: pointer;
 }

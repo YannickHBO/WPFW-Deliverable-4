@@ -43,8 +43,8 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 .HasForeignKey(i => i.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Numbered in chronological order. Dates are month precision (day 1) unless known exactly;
-            // the frontend shows projects as "month year".
+            // Numbered in the order they were added. A project's date is the month the idea first took shape
+            // (day 1); the frontend shows it as "month year".
             project.HasData(
                 new Project { Id = 1, Title = "Movie Database", Category = "Web development", Date = new DateOnly(2023, 6, 1),
                     Description = "A movie database I built for a family member to keep track of their film collection: browse, search and add movies in one place instead of scattered lists.",
@@ -58,23 +58,29 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 new Project { Id = 4, Title = "Local AI Assistant", Category = "Cybersecurity", Date = new DateOnly(2026, 9, 19),
                     Description = "A large language model running entirely on my own hardware instead of in the cloud. \n\nPrompts and documents never leave the machine, so there is no third party that can store, read or train on them, no API keys that can leak, and no data crossing the internet. It also works offline and keeps me in control of which model runs and when it gets updated, which makes it suitable for sensitive or confidential data.",
                     Tags = ["Local LLM", "Cybersecurity", "Self-hosting"] },
-                new Project { Id = 5, Title = "Kubernetes Cluster", Category = "DevOps", Date = new DateOnly(2026, 11, 1),
+                new Project { Id = 5, Title = "Kubernetes Cluster", Category = "DevOps", Date = new DateOnly(2026, 10, 1),
                     InProgress = true,
-                    Description = "Currently working on setting up my own Kubernetes cluster: learning how to deploy containerised applications, scale them, and keep them running reliably and securely.",
+                    Description = "Setting up my own Kubernetes cluster: learning how to deploy containerised applications, scale them, and keep them running reliably and securely.\n\nThe project is on hold for now: running a cluster costs more than my budget allows at the moment.",
                     Tags = ["Kubernetes", "Docker", "DevOps"] },
                 new Project { Id = 6, Title = "This Website", Category = "Web development", Date = new DateOnly(2026, 9, 7), InProgress = true,
                     Description = "You're looking at it: a portfolio and blog that I built from the database up, without a template.\n\nThe frontend is made with React and has a typewriter look, photo galleries and an accessibility bar that can read pages aloud. Behind it is my own ASP.NET Core Web API, which stores the projects and blog posts in SQL Server via EF Core. Accounts have roles, so only an editor or admin can change the content.\n\nEverything runs in Docker containers on Azure. Every change is tested first, and goes online automatically when the tests pass.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
-                    Tags = ["React", "ASP.NET Core", "SQL Server"] },
+                    Tags = ["React", "ASP.NET Core", "Azure"] },
                 // Private repository, so no GitHubUrl.
                 new Project { Id = 7, Title = "UI Overhaul (GW2 addon)", Category = "Game modding", Date = new DateOnly(2026, 11, 11), InProgress = true,
                     Description = "An addon for Guild Wars 2 that lets players rearrange the game's busy interface: move, resize or hide parts of it, and see what matters in a fight at a glance.\n\nGuild Wars 2 is an older game and, unlike its competitors, has very few options to customize its interface. Some PvE addons solve this by editing the game's memory. Mine is made for competitive modes, so it leaves the memory alone: it only uses what the game already draws on the player's own screen, and changes how it is drawn. The one exception is the fight overview, which gets its numbers from the addon ArcDPS.\n\nWhat it does:\n- Skill bar: move and resize each part on its own, with a layout per profession.\n- Boons and conditions: your own icons, wherever you want them, with a warning when one you need is missing in combat.\n- Squad panel: a compact view of your party's health, boons and conditions.\n- Fight overview: your squad's kills, deaths and downs per fight.\n- Markers: resize and recolour the icons above players, commanders and targets.\n- Layouts: switch between them with a keybind, or share one with a code.\n\nHow it works: the addon hooks into the game's DirectX 11 draw calls. It recognizes icons by their pixels and reads text with Windows OCR, and then moves, hides or replaces what the game draws.\n\nThe hardest part is finding solid logic for elements that depend on a condition. Reading a value from memory and replacing it would be much easier. To give one commander's tag its own picture, for example, the addon has to work out whose tag it is. It reads the names on screen and picks the one that stays right under the tag for a quarter of a second, while other players' names drift past.",
                     Tags = ["C++", "DirectX 11", "ImGui"] },
-                new Project { Id = 8, Title = "Geography Quiz", Category = "Web development", Date = new DateOnly(2026, 12, 23),
+                new Project { Id = 8, Title = "Geography Quiz", Category = "Web development", Date = new DateOnly(2026, 7, 1),
                     Description = "A simple geography quiz with three maps: the US states, Europe and Africa, each with its own top 10.\n\nI enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     TryItUrl = "/play/us-states",
-                    Tags = ["React", "SVG", "ASP.NET Core"] });
+                    Tags = ["React", "SVG", "ASP.NET Core"] },
+                // Private repository, so no GitHubUrl. "/try/hanepoten" is no page: the client turns it into a
+                // button that shows the whole site in this font (client/src/handwriting.js).
+                new Project { Id = 9, Title = "Hanepoten", Category = "Typography", Date = new DateOnly(2026, 12, 24),
+                    Description = "A font made from my own handwriting. Hanepoten is Dutch for scrawly handwriting.\n\nI wrote every character on a printed template and took a photo of it. A Python program I wrote does the rest: it straightens the photo, finds the ink in every box and traces it into the outlines of a font.\n\nIn real handwriting no two letters are exactly the same, so I wrote every lowercase letter three times and the font switches between those versions as you type. Press \"try it\" to read this whole site in my handwriting.",
+                    TryItUrl = "/try/hanepoten",
+                    Tags = ["Python", "Image processing", "OpenType"] });
         });
 
         modelBuilder.Entity<BlogPost>(post =>

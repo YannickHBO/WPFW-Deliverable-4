@@ -254,6 +254,8 @@ Ilemi-driehoek bij Kenia, dat het bestuurt. Bir Tawil hoort bij Soedan: het ligt
 die de kaart volgt.
 
 Een project kan een "Try it"-link hebben: een pagina op deze site of een https-adres.
+Het adres `/try/hanepoten` is geen pagina: daarmee wordt de knop een schakelaar die de hele site tijdens het
+bezoek in mijn handschrift zet.
 
 ## Testen
 

@@ -3,15 +3,34 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import AccessibilityBar from './AccessibilityBar.jsx';
 import NavMenu from './NavMenu.jsx';
 import Notice from './Notice.jsx';
+import HandwritingToggle from './HandwritingToggle.jsx';
+import { logoName, logoSub } from './logoLettering.js';
 
 // Page order for the scroll cue: each page links to the next one, looping back to home.
 const pages = [
   { path: '/', label: 'Home' },
   { path: '/whoami', label: 'Who Am I' },
-  { path: '/blog', label: 'Blog' },
   { path: '/projects', label: 'Projects' },
+  { path: '/blog', label: 'Blog' },
   { path: '/contact', label: 'Contact' }
 ];
+
+/** A word of the logo in my handwriting (logoLettering.js), sized in em like the text it replaces. */
+function Lettering({ shape }) {
+  return (
+    <svg
+      className="brand-logo__lettering"
+      viewBox={`0 0 ${shape.width} 1000`}
+      style={{ width: `${shape.width / 1000}em`, '--stroke': `${shape.stroke}px` }}
+      fill="currentColor"
+      stroke="currentColor"
+      strokeLinejoin="round"
+      focusable="false"
+    >
+      <path d={shape.d} />
+    </svg>
+  );
+}
 
 export default function Layout() {
   const { pathname } = useLocation();
@@ -49,7 +68,9 @@ export default function Layout() {
           <rect className="brand-logo__cursor" x="21" y="25" width="9" height="3.2" rx="1.6" fill="#ffffff" />
         </svg>
         <span className="brand-logo__text" aria-hidden="true">
-          <span className="brand-logo__name">VULPEN</span>
+          <span className="brand-logo__name">
+            <Lettering shape={logoName} />
+          </span>
           {/* A fountain pen nib that draws the line under the name. The slit and the round hole are cut out. */}
           <svg className="brand-logo__pen" viewBox="0 0 100 12" focusable="false">
             <path d="M1 6 H73" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -60,7 +81,9 @@ export default function Layout() {
             />
             <rect x="95.4" y="2.6" width="3.2" height="6.8" rx="1" fill="currentColor" />
           </svg>
-          <span className="brand-logo__sub">design</span>
+          <span className="brand-logo__sub">
+            <Lettering shape={logoSub} />
+          </span>
         </span>
       </Link>
 
@@ -76,6 +99,7 @@ export default function Layout() {
       <footer className="site-footer">
         <p>© 2026 Vulpen Design. All rights reserved. Running in Docker containers on Azure.</p>
       </footer>
+      <HandwritingToggle />
     </>
   );
 }
