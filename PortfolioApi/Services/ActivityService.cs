@@ -18,6 +18,7 @@ namespace PortfolioApi.Services;
 public class ActivityService(
     PortfolioDbContext db,
     IOptions<PrivacyZoneOptions> privacyZone,
+    IOptions<HeartRateOptions> heartRate,
     [FromKeyedServices(ActivityRules.LimiterKey)] RateLimiter limiter) : IActivityService
 {
     public async Task<ActivityUploadResult> UploadAsync(byte[] file)
@@ -114,6 +115,104 @@ public class ActivityService(
         await db.SaveChangesAsync();
         return new DistanceCorrectionsResultDto(applied, notFound, notIndoor);
     }
+
+    public async Task<ActivityListDto> ListAsync(string? sport, int? year, int skip, int take, bool asEditor)
+    {
+        // A few hundred activities, without their measurements: filtering in memory keeps the local date simple.
+        var visible = (await db.Activities.AsNoTracking().OrderByDescending(a => a.StartTime).ToListAsync())
+            .Where(a => asEditor || ActivityRules.IsPublic(a.Sport, a.IsHidden))
+            .ToList();
+
+        var matching = visible
+            .Where(a => sport is null || a.Sport == sport)
+            .Where(a => year is null || ActivityAnalysis.LocalDate(a).Year == year)
+            .ToList();
+
+        return new ActivityListDto(
+            matching.Skip(skip).Take(take).Select(Summary).ToList(),
+            matching.Count,
+            matching.Sum(a => ActivityAnalysis.Distance(a) ?? 0),
+            matching.Sum(a => a.TimerSeconds),
+            visible.Select(a => ActivityAnalysis.LocalDate(a).Year).Distinct().OrderDescending().ToList(),
+            visible.Select(a => a.Sport).Distinct().Order().ToList());
+    }
+
+    public async Task<ActivityDetailDto?> GetAsync(int id, bool asEditor)
+    {
+        var activity = await db.Activities
+            .AsNoTracking()
+            .Include(a => a.Stream)
+            .Include(a => a.BestEfforts)
+            .SingleOrDefaultAsync(a => a.Id == id);
+        if (activity is null || !(asEditor || ActivityRules.IsPublic(activity.Sport, activity.IsHidden))) return null;
+
+        var columns = activity.Stream is { } stream ? ActivityStreamCodec.Decode(stream.Data) : null;
+        var splits = columns is not null && !activity.IsIndoor
+            ? ActivityAnalysis.Splits(columns, activity.ElapsedSeconds, activity.DistanceM)
+            : [];
+        var zones = columns?.HeartRate is not null ? ActivityAnalysis.ZoneTimes(columns, heartRate.Value) : [];
+
+        // The fastest time per distance over all activities that aren't hidden.
+        var distances = activity.BestEfforts.Select(b => b.DistanceM).ToList();
+        var records = await db.BestEfforts
+            .Where(b => distances.Contains(b.DistanceM) && db.Activities.Any(a => a.Id == b.ActivityId && !a.IsHidden))
+            .GroupBy(b => b.DistanceM)
+            .Select(g => new { DistanceM = g.Key, Seconds = g.Min(b => b.Seconds) })
+            .ToDictionaryAsync(r => r.DistanceM, r => r.Seconds);
+
+        return new ActivityDetailDto(
+            Summary(activity),
+            activity.MaxHr,
+            activity.ElapsedSeconds,
+            splits,
+            zones,
+            activity.BestEfforts
+                .OrderBy(b => b.DistanceM)
+                .Select(b => new BestEffortDto(b.DistanceM, b.Seconds,
+                    !activity.IsHidden && records.TryGetValue(b.DistanceM, out var best) && b.Seconds <= best))
+                .ToList());
+    }
+
+    public async Task<byte[]?> GetStreamAsync(int id, bool asEditor)
+    {
+        var found = await db.Activities
+            .AsNoTracking()
+            .Where(a => a.Id == id && a.Stream != null)
+            .Select(a => new { a.Sport, a.IsHidden, a.Stream!.Data })
+            .SingleOrDefaultAsync();
+        return found is not null && (asEditor || ActivityRules.IsPublic(found.Sport, found.IsHidden)) ? found.Data : null;
+    }
+
+    public async Task<bool> UpdateAsync(int id, string? title, bool isHidden)
+    {
+        var ownTitle = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+        return await db.Activities
+            .Where(a => a.Id == id)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(a => a.Title, ownTitle)
+                .SetProperty(a => a.IsHidden, isHidden)) > 0;
+    }
+
+    public async Task<bool> DeleteAsync(int id) =>
+        // The stream, laps and best efforts go along with it (cascade, see PortfolioDbContext).
+        await db.Activities.Where(a => a.Id == id).ExecuteDeleteAsync() > 0;
+
+    private static ActivitySummaryDto Summary(Activity a) => new(
+        a.Id,
+        ActivityAnalysis.LocalDate(a),
+        ActivityAnalysis.DayPart(a),
+        a.Sport,
+        a.SubSport,
+        a.IsIndoor,
+        a.Title,
+        ActivityAnalysis.Distance(a),
+        a.CorrectedDistanceM is not null,
+        a.TimerSeconds,
+        a.AvgHr,
+        a.AscentM,
+        a.HasRoute,
+        a.IsHidden,
+        ActivityRules.IsPublic(a.Sport, a.IsHidden));
 
     private static Activity Build(FitActivity fit, string hash, PrivacyZoneOptions zone)
     {

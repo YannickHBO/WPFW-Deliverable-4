@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using PortfolioApi.Activities;
 using PortfolioApi.Auth;
 using PortfolioApi.Models;
 using PortfolioApi.Quiz;
@@ -209,7 +210,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
         {
             activity.Property(a => a.Sport).HasMaxLength(40).IsRequired();
             activity.Property(a => a.SubSport).HasMaxLength(40);
-            activity.Property(a => a.Title).HasMaxLength(100);
+            activity.Property(a => a.Title).HasMaxLength(ActivityRules.MaxTitleLength);
             activity.Property(a => a.FileHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
             activity.HasIndex(a => a.FileHash).IsUnique(); // The same file can't be stored twice.
             activity.HasIndex(a => a.StartTime);

@@ -137,6 +137,7 @@ builder.Services.AddScoped<IQuizService, QuizService>();
 // My Garmin activities. The privacy zone comes from user-secrets or the host's settings; without it, uploads are
 // refused (see PrivacyZoneOptions). Its own limit on uploads, like the quiz.
 builder.Services.Configure<PrivacyZoneOptions>(builder.Configuration.GetSection(PrivacyZoneOptions.SectionName));
+builder.Services.Configure<HeartRateOptions>(builder.Configuration.GetSection(HeartRateOptions.SectionName));
 builder.Services.AddKeyedSingleton<RateLimiter>(ActivityRules.LimiterKey, (_, _) => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
 {
     PermitLimit = ActivityRules.UploadsPerHour,

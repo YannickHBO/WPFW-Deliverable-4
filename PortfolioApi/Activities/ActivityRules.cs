@@ -24,6 +24,15 @@ public static class ActivityRules
     /// </summary>
     public static readonly IReadOnlySet<string> PublicSports = new HashSet<string> { "running", "walking", "hiking" };
 
+    /// <summary>On the public pages: a public sport, and not hidden by an editor.</summary>
+    public static bool IsPublic(string sport, bool isHidden) => !isHidden && PublicSports.Contains(sport);
+
+    /// <summary>The longest own title of an activity.</summary>
+    public const int MaxTitleLength = 100;
+
+    /// <summary>The overview gives at most this many activities at a time.</summary>
+    public const int MaxPageSize = 100;
+
     /// <summary>The distances of the best efforts, in metres: 400 m, 1 km, 1 mile, 5 km, 10 km, half and full marathon.</summary>
     public static readonly IReadOnlyList<int> BestEffortDistances = [400, 1000, 1609, 5000, 10000, 21097, 42195];
 

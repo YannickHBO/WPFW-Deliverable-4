@@ -3080,3 +3080,494 @@ body.theme-dark .correction-form input {
     background: #1f2933;
     color: #f3f4f6;
 }
+
+/* ---- My activities: overview and activity page ---- */
+/* The chart colours, checked for contrast and colour blindness against the card surface of each theme. */
+.activities-page,
+.activity-page {
+    width: 100%;
+    max-width: 880px;
+    --chart-surface: #ffffff;
+    --chart-line: #257de0;
+    --chart-ink: #475569;
+    --chart-grid: #e2e8f0;
+    --chart-muted: #64748b;
+    --series-pace: #257de0;
+    --series-heartRate: #ec4647;
+    --series-altitude: #00b894;
+    --series-cadence: #f2a600;
+    --zone-0: #cbd5e1; --zone-0-ink: #0f172a;
+    --zone-1: #257de0; --zone-1-ink: #0f172a;
+    --zone-2: #00b894; --zone-2-ink: #0f172a;
+    --zone-3: #f2a600; --zone-3-ink: #0f172a;
+    --zone-4: #ec4647; --zone-4-ink: #0f172a;
+    --zone-5: #6a4ce2; --zone-5-ink: #ffffff;
+}
+
+/* Dark mode has its own steps of the same hues, checked against the dark card. Zones run cool to hot: blue, aqua,
+   yellow, red, violet. */
+body.theme-dark .activities-page,
+body.theme-dark .activity-page {
+    --chart-surface: #1f2933;
+    --chart-line: #338ced;
+    --chart-ink: #aab8c7;
+    --chart-grid: #394653;
+    --chart-muted: #94a3b8;
+    --series-pace: #338ced;
+    --series-heartRate: #eb6263;
+    --series-altitude: #00a888;
+    --series-cadence: #d69608;
+    --zone-0: #475569; --zone-0-ink: #ffffff;
+    --zone-1: #338ced; --zone-1-ink: #0f172a;
+    --zone-2: #00a888; --zone-2-ink: #0f172a;
+    --zone-3: #d69608; --zone-3-ink: #0f172a;
+    --zone-4: #eb6263; --zone-4-ink: #0f172a;
+    --zone-5: #9887ef; --zone-5-ink: #0f172a;
+}
+
+/* Black, white and yellow only. Neighbouring zones alternate white and yellow; the labels and the table name them.
+   Lines of the same colour differ by their dashes. */
+.a11y-high-contrast #root .activities-page,
+.a11y-high-contrast #root .activity-page {
+    --chart-surface: #000000;
+    --chart-line: #ffd800;
+    --chart-ink: #ffffff;
+    --chart-grid: #ffffff;
+    --chart-muted: #ffffff;
+    --series-pace: #ffd800;
+    --series-heartRate: #ffffff;
+    --series-altitude: #ffffff;
+    --series-cadence: #ffd800;
+    --zone-0: #ffffff; --zone-0-ink: #000000;
+    --zone-1: #ffd800; --zone-1-ink: #000000;
+    --zone-2: #ffffff; --zone-2-ink: #000000;
+    --zone-3: #ffd800; --zone-3-ink: #000000;
+    --zone-4: #ffffff; --zone-4-ink: #000000;
+    --zone-5: #ffd800; --zone-5-ink: #000000;
+}
+
+.activity-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 24px 0 8px;
+    text-align: left;
+}
+
+.activity-filter__field {
+    display: grid;
+    gap: 4px;
+    font-weight: 700;
+}
+
+.activity-filter select {
+    min-width: 10em;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid #64748b;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1f2937;
+    font: inherit;
+    font-weight: 400;
+}
+
+.activity-filter select:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+body.theme-dark .activity-filter select {
+    border-color: #94a3b8;
+    background: #1f2933;
+    color: #f3f4f6;
+}
+
+.activity-totals {
+    margin: 12px 0 16px;
+    text-align: left;
+    font-weight: 700;
+}
+
+.activity-list {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.activity-row.content-card {
+    padding: 16px 20px;
+}
+
+.content-card .activity-row__title {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.activity-row__when,
+.activity-page__when {
+    margin: 4px 0 10px;
+    font-size: 0.9rem;
+}
+
+.content-card .activity-row__when,
+.activity-page__when,
+.activity-page__note {
+    color: #475569;
+}
+
+body.theme-dark .content-card .activity-row__when,
+body.theme-dark .activity-page__when,
+body.theme-dark .activity-page__note {
+    color: #aab8c7;
+}
+
+/* Hidden, Not public, My record: a word in a frame, never colour alone. */
+.activity-flag {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 8px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.activity-flag--record {
+    margin-left: 0;
+}
+
+.activity-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin: 0;
+}
+
+.activity-stats dt,
+.stat-tile dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.activity-stats dd {
+    margin: 0;
+    font-weight: 700;
+}
+
+.activity-list__more {
+    margin-top: 20px;
+}
+
+.activity-page article {
+    text-align: left;
+}
+
+.stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 10px;
+    margin: 20px 0 8px;
+}
+
+.stat-tile {
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background: var(--chart-surface);
+}
+
+.stat-tile dd {
+    margin: 2px 0 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+body.theme-dark .stat-tile {
+    border-color: #394653;
+}
+
+.activity-section {
+    margin-top: 36px;
+}
+
+.activity-section h2 {
+    margin-bottom: 10px;
+}
+
+/* The map, the charts and the zone bar sit on the card surface their colours were checked against. */
+.route-map,
+.stream-charts,
+.zone-bar {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    background: var(--chart-surface);
+}
+
+body.theme-dark .route-map,
+body.theme-dark .stream-charts,
+body.theme-dark .zone-bar {
+    border-color: #394653;
+}
+
+.route-map svg,
+.stream-chart__svg,
+.zone-bar svg {
+    display: block;
+}
+
+.route-map__line {
+    fill: none;
+    stroke: var(--chart-line);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.route-map__marker circle {
+    fill: var(--chart-surface);
+    stroke: var(--chart-line);
+    stroke-width: 2;
+}
+
+.route-map__marker text {
+    fill: var(--chart-ink);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.route-map__start {
+    fill: var(--chart-surface);
+    stroke: var(--chart-ink);
+    stroke-width: 2.5;
+}
+
+.route-map__finish {
+    fill: var(--chart-ink);
+    stroke: var(--chart-surface);
+    stroke-width: 2;
+}
+
+.route-map__cursor,
+.stream-chart__dot {
+    fill: var(--chart-line);
+    stroke: var(--chart-surface);
+    stroke-width: 2;
+}
+
+.route-map__scale line {
+    stroke: var(--chart-ink);
+    stroke-width: 1.5;
+}
+
+.route-map__scale text,
+.stream-chart__tick {
+    fill: var(--chart-ink);
+    font-size: 12px;
+}
+
+.route-map__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 8px;
+    font-size: 0.85rem;
+}
+
+.route-map__legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stream-charts__readout {
+    min-height: 1.6em;
+    margin: 8px 0 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+/* A drag sideways moves the cursor; a drag up or down still scrolls the page. */
+.stream-charts__plots {
+    touch-action: pan-y;
+    border-radius: 6px;
+}
+
+.stream-charts__plots:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 4px;
+}
+
+.stream-chart__line {
+    fill: none;
+    stroke: var(--chart-line);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+/* Each measurement keeps its colour, also when others are switched off. Speed (cycling) is pace's colour. */
+.series-pace,
+.series-speed {
+    --series: var(--series-pace);
+}
+
+.series-heartRate {
+    --series: var(--series-heartRate);
+}
+
+.series-altitude {
+    --series: var(--series-altitude);
+}
+
+.series-cadence {
+    --series: var(--series-cadence);
+}
+
+.stream-chart__line[class*="series-"] {
+    stroke: var(--series);
+}
+
+.stream-chart__dot[class*="series-"] {
+    fill: var(--series);
+}
+
+/* Elevation is also a filled area: it tells it apart from the other lines without colour. */
+.stream-chart__area {
+    fill: var(--series);
+    fill-opacity: 0.16;
+    stroke: none;
+}
+
+.a11y-high-contrast #root .stream-chart__line.series-altitude,
+.a11y-high-contrast #root .stream-chart__line.series-cadence {
+    stroke-dasharray: 6 4;
+}
+
+.a11y-high-contrast #root .stream-chart__area {
+    fill-opacity: 0.25;
+}
+
+.stream-charts__choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* On: a frame and full text. Off: no frame, dimmed. The dot keeps its colour either way. */
+.stream-charts__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 2px 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--chart-ink);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+.stream-charts__toggle[aria-pressed="true"] {
+    border-color: var(--chart-muted);
+    color: inherit;
+    font-weight: 700;
+    opacity: 1;
+}
+
+.stream-charts__toggle:disabled {
+    cursor: default;
+}
+
+.stream-charts__toggle:hover:not(:disabled) {
+    opacity: 1;
+}
+
+.stream-charts__toggle:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+/* The dot next to a name or value: no ring, unlike the dot on the line. */
+.stream-charts__dot circle {
+    stroke: none;
+}
+
+.stream-charts__value {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 14px;
+    white-space: nowrap;
+}
+
+.stream-chart__grid {
+    stroke: var(--chart-grid);
+    stroke-width: 1;
+}
+
+.stream-chart__axis,
+.stream-chart__crosshair {
+    stroke: var(--chart-muted);
+    stroke-width: 1;
+}
+
+.stream-charts__table {
+    margin-top: 12px;
+}
+
+.stream-charts__table summary,
+.zone-bar summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.stream-charts__table td,
+.stream-charts__table th,
+.splits-table td,
+.zone-table td {
+    white-space: nowrap;
+}
+
+.zone-bar .table-scroll {
+    margin-top: 12px;
+}
+
+.zone-bar__segment.zone-0 { fill: var(--zone-0); }
+.zone-bar__segment.zone-1 { fill: var(--zone-1); }
+.zone-bar__segment.zone-2 { fill: var(--zone-2); }
+.zone-bar__segment.zone-3 { fill: var(--zone-3); }
+.zone-bar__segment.zone-4 { fill: var(--zone-4); }
+.zone-bar__segment.zone-5 { fill: var(--zone-5); }
+
+.zone-bar__label {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.zone-bar__label.zone-0 { fill: var(--zone-0-ink); }
+.zone-bar__label.zone-1 { fill: var(--zone-1-ink); }
+.zone-bar__label.zone-2 { fill: var(--zone-2-ink); }
+.zone-bar__label.zone-3 { fill: var(--zone-3-ink); }
+.zone-bar__label.zone-4 { fill: var(--zone-4-ink); }
+.zone-bar__label.zone-5 { fill: var(--zone-5-ink); }
+
+.zone-bar .zone-bar__swatch {
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: -2px;
+}
+
+.activity-editor .actions {
+    justify-content: flex-start;
+}

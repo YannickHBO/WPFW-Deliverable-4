@@ -22,3 +22,6 @@ DEPLOYMENT.md
 # Garmin activities and their corrections file stay on my own computer: they contain my profile and my home
 *.fit
 corrections.csv
+
+# Training plans from books: for my own use, not to be published
+training-plans/

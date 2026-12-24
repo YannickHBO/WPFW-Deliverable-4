@@ -20,7 +20,10 @@ import NotFoundPage from './pages/NotFoundPage.jsx';
 // (quiz/regions.js). /play/us-states, /play/europe and /play/africa; any other name gives "Page not found".
 const GeographyQuizPage = lazy(() => import('./pages/GeographyQuizPage.jsx'));
 
-// The editor pages for my Garmin activities: only an Editor or Admin needs them, so they don't weigh on other pages.
+// My Garmin activities: the overview, one activity (with its map and charts), and the editor pages. Loaded only when
+// someone opens them, so they don't weigh on the other pages.
+const ActivitiesPage = lazy(() => import('./pages/ActivitiesPage.jsx'));
+const ActivityPage = lazy(() => import('./pages/ActivityPage.jsx'));
 const UploadActivitiesPage = lazy(() => import('./pages/UploadActivitiesPage.jsx'));
 const ActivityCorrectionsPage = lazy(() => import('./pages/ActivityCorrectionsPage.jsx'));
 
@@ -53,6 +56,14 @@ export default function App() {
         <Route
           path="play/:region"
           element={<Suspense fallback={loadingQuiz}><GeographyQuizPage /></Suspense>}
+        />
+        <Route
+          path="activities"
+          element={<Suspense fallback={loadingPage}><ActivitiesPage /></Suspense>}
+        />
+        <Route
+          path="activities/:activityId"
+          element={<Suspense fallback={loadingPage}><ActivityPage /></Suspense>}
         />
         <Route
           path="activities/upload"
