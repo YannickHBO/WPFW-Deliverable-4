@@ -546,7 +546,7 @@ namespace PortfolioApi.Migrations
                             Id = 5,
                             Category = "DevOps",
                             Date = new DateOnly(2026, 10, 1),
-                            Description = "Currently working on setting up my own Kubernetes cluster: learning how to deploy containerised applications, scale them, and keep them running reliably and securely.\n\nThe project is on hold for now: running a cluster costs more than my budget allows at the moment.",
+                            Description = "Setting up my own Kubernetes cluster: learning how to deploy containerised applications, scale them, and keep them running reliably and securely.\n\nThe project is on hold for now: running a cluster costs more than my budget allows at the moment.",
                             InProgress = true,
                             Tags = "[\"Kubernetes\",\"Docker\",\"DevOps\"]",
                             Title = "Kubernetes Cluster"
@@ -559,7 +559,7 @@ namespace PortfolioApi.Migrations
                             Description = "You're looking at it: a portfolio and blog that I built from the database up, without a template.\n\nThe frontend is made with React and has a typewriter look, photo galleries and an accessibility bar that can read pages aloud. Behind it is my own ASP.NET Core Web API, which stores the projects and blog posts in SQL Server via EF Core. Accounts have roles, so only an editor or admin can change the content.\n\nEverything runs in Docker containers on Azure. Every change is tested first, and goes online automatically when the tests pass.",
                             GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                             InProgress = true,
-                            Tags = "[\"React\",\"ASP.NET Core\",\"SQL Server\"]",
+                            Tags = "[\"React\",\"ASP.NET Core\",\"Azure\"]",
                             Title = "This Website"
                         },
                         new
