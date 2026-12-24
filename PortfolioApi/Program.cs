@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using PortfolioApi.Activities;
 using PortfolioApi.Auth;
 using PortfolioApi.Contact;
 using PortfolioApi.Data;
+using PortfolioApi.Demo;
 using PortfolioApi.GitHub;
 using PortfolioApi.Models;
 using PortfolioApi.Quiz;
@@ -132,6 +134,30 @@ builder.Services.AddKeyedSingleton<RateLimiter>(QuizRules.LimiterKey, (_, _) => 
     Window = TimeSpan.FromHours(1)
 }));
 builder.Services.AddScoped<IQuizService, QuizService>();
+
+// My Garmin activities. The privacy zone comes from user-secrets or the host's settings; without it, uploads are
+// refused (see PrivacyZoneOptions). Its own limit on uploads, like the quiz.
+builder.Services.Configure<PrivacyZoneOptions>(builder.Configuration.GetSection(PrivacyZoneOptions.SectionName));
+builder.Services.Configure<HeartRateOptions>(builder.Configuration.GetSection(HeartRateOptions.SectionName));
+builder.Services.AddKeyedSingleton<RateLimiter>(ActivityRules.LimiterKey, (_, _) => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+{
+    PermitLimit = ActivityRules.UploadsPerHour,
+    Window = TimeSpan.FromHours(1)
+}));
+builder.Services.AddScoped<IActivityService, ActivityService>();
+builder.Services.AddScoped<ITrainingPlanService, TrainingPlanService>();
+builder.Services.AddScoped<IHeartRateService, HeartRateService>();
+builder.Services.AddScoped<ITrainingEventService, TrainingEventService>();
+// "Today" for the services (is a plan finished?); tests can put in their own clock.
+builder.Services.AddSingleton(TimeProvider.System);
+
+// The try-it demo of the training plan: made-up data on the real services, in a database in memory per request.
+builder.Services.AddSingleton<IDemoService, DemoService>();
+builder.Services.AddKeyedSingleton<RateLimiter>(DemoService.LimiterKey, (_, _) => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+{
+    PermitLimit = DemoService.RequestsPerMinute,
+    Window = TimeSpan.FromMinutes(1)
+}));
 
 // HTTP layer + Swagger (Swashbuckle.AspNetCore). The filter checks the CSRF token on every POST, PUT and DELETE,
 // also on routes added later. It is part of "WithViews"; this API has no views.

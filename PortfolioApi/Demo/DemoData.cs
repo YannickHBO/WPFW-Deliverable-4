@@ -1,0 +1,142 @@
+using PortfolioApi.Activities;
+using PortfolioApi.Dtos;
+using static PortfolioApi.Demo.DemoFit;
+
+namespace PortfolioApi.Demo;
+
+/// <summary>
+/// The demo: a made-up four-week plan towards a half marathon, with made-up runs. The sessions are my own words, not
+/// the book's. Some runs went well, some too hard, one day was missed and a long run was cut short, so every grade
+/// shows up; two runs still wait for their day, and two more are left to upload.
+/// </summary>
+public static class DemoData
+{
+    public const string PlanName = "Half marathon (demo)";
+
+    /// <summary>A Monday; the plan ends on 2026-10-04, so it is finished and has a score.</summary>
+    public static readonly DateOnly PlanStart = new(2026, 9, 7);
+
+    /// <summary>The demo runner's heart rate: not mine.</summary>
+    public static HeartRateOptions HeartRate => new() { Rest = 50, Max = 190 };
+
+    public static PrivacyZoneOptions PrivacyZone => new()
+    {
+        CentreLatitude = ZoneLatitude, CentreLongitude = ZoneLongitude, RadiusMetres = ZoneRadius
+    };
+
+    public static IReadOnlyList<PlanDayLineDto> PlanLines { get; } =
+    [
+        Day("3", "Mon", "rest"),
+        Day("3", "Tue", "lactate_threshold", "Threshold: 11 km with 25 minutes at threshold pace", 11),
+        Day("3", "Wed", "recovery", "Recovery: 6 km, very easy", 6),
+        Day("3", "Thu", "medium_long", "Medium-long: 15 km", 15),
+        Day("3", "Fri", "rest"),
+        Day("3", "Sat", "general_aerobic_speed", "Easy 10 km with 8 short strides", 10),
+        Day("3", "Sun", "long", "Long run: 20 km", 20),
+        Day("2", "Mon", "rest"),
+        Day("2", "Tue", "vo2max", "Intervals: 12 km with 5 × 1 km fast", 12),
+        Day("2", "Wed", "recovery", "Recovery: 6 km, very easy", 6),
+        Day("2", "Thu", "marathon_pace", "Steady: 14 km with 40 minutes at marathon pace", 14),
+        Day("2", "Fri", "rest"),
+        Day("2", "Sat", "general_aerobic", "Easy 10 km", 10),
+        Day("2", "Sun", "long", "Long run: 18 km", 18),
+        Day("1", "Mon", "rest"),
+        Day("1", "Tue", "lactate_threshold", "Threshold: 10 km with 20 minutes at threshold pace", 10),
+        Day("1", "Wed", "recovery", "Recovery: 6 km, very easy", 6),
+        Day("1", "Thu", "general_aerobic", "Easy 10 km", 10),
+        Day("1", "Fri", "rest"),
+        Day("1", "Sat", "recovery_speed", "Recovery 6 km with 6 short strides", 6),
+        Day("1", "Sun", "medium_long", "Medium-long: 14 km", 14),
+        Day("race", "Mon", "rest"),
+        Day("race", "Tue", "dress_rehearsal", "Rehearsal: 10 km with 15 minutes at race pace", 10),
+        Day("race", "Wed", "recovery", "Recovery: 6 km, very easy", 6),
+        Day("race", "Thu", "general_aerobic", "Easy 8 km", 8),
+        Day("race", "Fri", "rest"),
+        Day("race", "Sat", "recovery_speed", "Recovery 5 km with 4 short strides", 5),
+        Day("race", "Sun", "race", "Half marathon", 21.1)
+    ];
+
+    /// <summary>A run of the demo. OnPlanDay: already on the day of its date; otherwise it waits for a suggestion.</summary>
+    public sealed record Run(DateTime LocalStart, IReadOnlyList<Part> Parts, bool Treadmill = false, bool OnPlanDay = true);
+
+    /// <summary>Declared before Runs and Samples: static fields are set in this order.</summary>
+    private static readonly Run Race =
+        new(At(10, 4, 9, 30), [Km(1, 3.6, 160), Km(10, 3.78, 170), Km(8, 3.76, 175), Km(2.1, 3.9, 180)]);
+
+    /// <summary>The runs that are in the demo from the start, in the order they were run.</summary>
+    public static IReadOnlyList<Run> Runs { get; } =
+    [
+        // A short run on a rest day: on that day, but graded on its own.
+        new(At(9, 7, 7, 10), [Km(5, 2.8, 131)]),
+        // Threshold, with the cool-down as a second file: the day's two runs are graded together.
+        new(At(9, 8, 18, 30), [Km(2.5, 2.95, 137), Minutes(25, 3.85, 165)]),
+        new(At(9, 8, 19, 9), [Km(2, 2.75, 142)]),
+        new(At(9, 9, 7, 0), [Km(6, 2.75, 133)]),
+        new(At(9, 10, 18, 30), [Km(15, 3.0, 149)]),
+        // Too hard for an easy run.
+        new(At(9, 12, 9, 0), [Km(8.4, 3.2, 160), .. Strides(8), Km(0.6, 3.0, 156)]),
+        new(At(9, 13, 8, 30), [Km(20, 3.05, 148)]),
+        new(At(9, 15, 18, 30), [Km(3, 3.0, 140), .. Intervals(5), Km(2, 2.8, 146)]),
+        new(At(9, 16, 7, 0), [Km(6, 2.8, 137)], Treadmill: true),
+        // Marathon pace that faded after 25 of the 40 minutes.
+        new(At(9, 17, 18, 30), [Km(3, 3.0, 139), Minutes(25, 3.5, 161), Minutes(15, 3.3, 146), Km(1.5, 2.9, 141)]),
+        // Ill on Saturday; the long run cut short.
+        new(At(9, 20, 9, 0), [Km(12, 3.0, 146)]),
+        new(At(9, 22, 18, 30), [Minutes(15, 2.9, 138), Minutes(20, 3.8, 166), Minutes(10, 2.8, 146)], Treadmill: true),
+        // A recovery run that wasn't.
+        new(At(9, 23, 7, 0), [Km(6, 2.95, 148)]),
+        new(At(9, 24, 18, 30), [Km(10, 3.1, 145)], OnPlanDay: false),
+        // Saturday's run, a day early.
+        new(At(9, 25, 18, 30), [Km(5.4, 2.8, 135), .. Strides(6), Km(0.2, 2.7, 136)], OnPlanDay: false),
+        new(At(9, 27, 8, 30), [Km(14, 3.05, 150)]),
+        new(At(9, 29, 18, 30), [Km(3, 3.0, 140), Minutes(15, 3.75, 160), Km(2, 2.8, 145)]),
+        Race
+    ];
+
+    /// <summary>The files a visitor can upload: two new runs, one already uploaded, and one cut off halfway.</summary>
+    public static IReadOnlyList<(string Name, Run Run, bool CutOff)> Samples { get; } =
+    [
+        ("2026-09-30-recovery.fit", new Run(At(9, 30, 7, 0), [Km(6, 2.78, 134)], OnPlanDay: false), false),
+        ("2026-10-01-treadmill.fit", new Run(At(10, 1, 18, 30), [Km(8.5, 3.1, 144)], Treadmill: true, OnPlanDay: false), false),
+        ("2026-10-04-race.fit", Race, false),
+        // A sync that stopped halfway: the file ends early, so its checksum doesn't match.
+        ("2026-10-02-cut-off.fit", new Run(At(10, 2, 7, 0), [Km(5, 2.8, 133)], OnPlanDay: false), true)
+    ];
+
+    /// <summary>The events at the start: the cold that cost the Saturday run.</summary>
+    public static IReadOnlyList<SaveTrainingEventDto> Events { get; } =
+    [
+        new("illness", new DateOnly(2026, 9, 18), new DateOnly(2026, 9, 20), "A cold", true)
+    ];
+
+    /// <summary>The day notes at the start: how two of the harder days went.</summary>
+    public static IReadOnlyList<DemoNoteDto> Notes { get; } =
+    [
+        new(new DateOnly(2026, 9, 17), "Too warm. Held marathon pace for 25 minutes, then eased off."),
+        new(new DateOnly(2026, 9, 20), "Still a bit ill. Stopped at 12 km.")
+    ];
+
+    /// <summary>A run's FIT file. The seed makes every run its own, and the same on every server start.</summary>
+    public static byte[] File(Run run) =>
+        Activity(Points(run.Parts, outdoors: !run.Treadmill, seed: run.LocalStart.DayOfYear * 100 + run.LocalStart.Hour),
+            run.LocalStart, run.Treadmill);
+
+    /// <summary>What a visitor uploads by name; null for a name that isn't a sample.</summary>
+    public static byte[]? SampleFile(string name) =>
+        Samples.FirstOrDefault(s => s.Name == name) is { Name: not null } sample
+            ? CutOff(File(sample.Run), sample.CutOff)
+            : null;
+
+    private static byte[] CutOff(byte[] file, bool cutOff) => cutOff ? file[..(file.Length / 2)] : file;
+
+    private static PlanDayLineDto Day(string week, string day, string type, string? session = null, double? km = null) =>
+        new(week, day, type, session, km, km);
+
+    private static DateTime At(int month, int day, int hour, int minute) => new(2026, month, day, hour, minute, 0);
+
+    private static IEnumerable<Part> Strides(int count) => Enumerable.Range(0, count)
+        .SelectMany(_ => new[] { new Part(20, 5.3, 158), new Part(70, 2.8, 140) });
+
+    private static IEnumerable<Part> Intervals(int count) => Enumerable.Range(0, count)
+        .SelectMany(_ => new[] { Km(1, 4.3, 179), Km(0.4, 2.6, 150) });
+}

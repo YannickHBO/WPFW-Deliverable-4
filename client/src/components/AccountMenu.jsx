@@ -5,7 +5,9 @@ import { useGoWithNotice } from './Notice.jsx';
 /** The role that says most about what the account can do. An Editor or Admin also has the role Gast. */
 const mainRole = (roles) => ['Admin', 'Editor', 'Gast'].find((role) => roles.includes(role));
 
-/** The account part of the menu: Sign in (that page also links to registration), or who is signed in and Sign out. */
+/**
+ * The account part of the menu: Sign in (that page also links to registration), or who is signed in and Sign out.
+ */
 export default function AccountMenu() {
   const { user, logout } = useAuth();
   const goTo = useGoWithNotice();

@@ -46,6 +46,8 @@ server {
     set $api ${API_URL};
 
     location /api/ {
+        # Nginx refuses requests over 1 MB by default; a FIT file can be up to 5 MB. The API checks the size per route.
+        client_max_body_size 6m;
         proxy_pass $api;
         proxy_http_version 1.1;
         proxy_set_header Host $proxy_host;

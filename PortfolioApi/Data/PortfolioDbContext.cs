@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using PortfolioApi.Activities;
 using PortfolioApi.Auth;
 using PortfolioApi.Models;
 using PortfolioApi.Quiz;
@@ -19,6 +20,14 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<BlogPostImage> BlogPostImages => Set<BlogPostImage>();
     public DbSet<ProjectImage> ProjectImages => Set<ProjectImage>();
     public DbSet<QuizScore> QuizScores => Set<QuizScore>();
+    public DbSet<Activity> Activities => Set<Activity>();
+    public DbSet<ActivityStream> ActivityStreams => Set<ActivityStream>();
+    public DbSet<ActivityLap> ActivityLaps => Set<ActivityLap>();
+    public DbSet<BestEffort> BestEfforts => Set<BestEffort>();
+    public DbSet<TrainingPlan> TrainingPlans => Set<TrainingPlan>();
+    public DbSet<PlanDay> PlanDays => Set<PlanDay>();
+    public DbSet<HeartRatePeriod> HeartRatePeriods => Set<HeartRatePeriod>();
+    public DbSet<TrainingEvent> TrainingEvents => Set<TrainingEvent>();
 
     /// <summary>The keys that encrypt the cookies (see Program.cs).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -80,7 +89,15 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 new Project { Id = 9, Title = "Hanepoten", Category = "Typography", Date = new DateOnly(2026, 12, 24),
                     Description = "A font made from my own handwriting. Hanepoten is Dutch for scrawly handwriting.\n\nI wrote every character on a printed template and took a photo of it. A Python program I wrote does the rest: it straightens the photo, finds the ink in every box and traces it into the outlines of a font.\n\nIn real handwriting no two letters are exactly the same, so I wrote every lowercase letter three times and the font switches between those versions as you type. Press \"try it\" to read this whole site in my handwriting.",
                     TryItUrl = "/try/hanepoten",
-                    Tags = ["Python", "Image processing", "OpenType"] });
+                    Tags = ["Python", "Image processing", "OpenType"] },
+                // "/try/training" sends an editor or admin to the real calendar, anyone else to the demo
+                // (client/src/pages/TryTrainingPage.jsx).
+                new Project { Id = 10, Title = "Running Analysis", Category = "Web development", Date = new DateOnly(2025, 12, 1),
+                    InProgress = true,
+                    Description = "My own analysis of the runs from my Garmin watch, built into this site.\n\nI upload the files from the watch, and the site draws the route, pace and heart rate, splits and personal records. A privacy zone around my home cuts the start and end off every route before anything is stored.\n\nOn a training calendar I drag every run onto a day of my marathon plan. The site grades each session on heart rate (on target, partly or off target) and says why. A finished plan gets a score from the distance I ran and how well the sessions went.\n\nPress \"try it\" for a demo with a made-up plan and made-up runs: drag runs onto days, open a day and upload sample files. Nothing is saved.",
+                    GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
+                    TryItUrl = "/try/training",
+                    Tags = ["React", "ASP.NET Core", "SVG"] });
         });
 
         modelBuilder.Entity<BlogPost>(post =>
@@ -198,6 +215,68 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             score.Property(s => s.Region).HasMaxLength(QuizRules.RegionMaxLength).IsRequired();
             score.Property(s => s.Nickname).HasMaxLength(20).IsRequired();
             score.HasIndex(s => s.Region);
+        });
+
+        // My Garmin activities (see Activities/). Deleting an activity deletes its stream, laps and best efforts.
+        modelBuilder.Entity<Activity>(activity =>
+        {
+            activity.Property(a => a.Sport).HasMaxLength(40).IsRequired();
+            activity.Property(a => a.SubSport).HasMaxLength(40);
+            activity.Property(a => a.Title).HasMaxLength(ActivityRules.MaxTitleLength);
+            activity.Property(a => a.Purpose).HasMaxLength(RunTypes.MaxCodeLength).IsUnicode(false);
+            activity.Property(a => a.FileHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
+            activity.HasIndex(a => a.FileHash).IsUnique(); // The same file can't be stored twice.
+            activity.HasIndex(a => a.StartTime);
+
+            activity.HasOne(a => a.Stream)
+                .WithOne()
+                .HasForeignKey<ActivityStream>(s => s.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+            activity.HasMany(a => a.Laps)
+                .WithOne()
+                .HasForeignKey(l => l.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+            activity.HasMany(a => a.BestEfforts)
+                .WithOne()
+                .HasForeignKey(b => b.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+            // Deleting a plan keeps its runs: they only lose their day.
+            activity.HasOne(a => a.PlanDay)
+                .WithMany()
+                .HasForeignKey(a => a.PlanDayId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<ActivityStream>().HasKey(s => s.ActivityId);
+        modelBuilder.Entity<ActivityLap>().HasIndex(l => new { l.ActivityId, l.Index }).IsUnique();
+        modelBuilder.Entity<BestEffort>().HasIndex(b => new { b.DistanceM, b.Seconds }); // The records page: fastest per distance.
+
+        // My training plans. Deleting a plan deletes its days; a plan has one day per date at most.
+        modelBuilder.Entity<TrainingPlan>(plan =>
+        {
+            plan.Property(p => p.Name).HasMaxLength(TrainingPlanRules.MaxNameLength).IsRequired();
+            plan.HasMany(p => p.Days)
+                .WithOne()
+                .HasForeignKey(d => d.TrainingPlanId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<PlanDay>(day =>
+        {
+            day.Property(d => d.RunType).HasMaxLength(RunTypes.MaxCodeLength).IsUnicode(false).IsRequired();
+            day.Property(d => d.Session).HasMaxLength(TrainingPlanRules.MaxSessionLength);
+            day.Property(d => d.Block).HasMaxLength(TrainingPlanRules.MaxBlockLength);
+            day.Property(d => d.Note).HasMaxLength(TrainingPlanRules.MaxNoteLength);
+            day.HasIndex(d => new { d.TrainingPlanId, d.DayIndex }).IsUnique();
+        });
+
+        // My heart rate from a date on: one period per date.
+        modelBuilder.Entity<HeartRatePeriod>().HasIndex(p => p.From).IsUnique();
+
+        modelBuilder.Entity<TrainingEvent>(trainingEvent =>
+        {
+            trainingEvent.Property(e => e.Kind).HasMaxLength(TrainingEventRules.MaxKindLength);
+            trainingEvent.Property(e => e.Note).HasMaxLength(TrainingEventRules.MaxNoteLength);
+            trainingEvent.HasIndex(e => e.From);
         });
 
         // The three roles exist as soon as the migrations have run. Fixed Ids and ConcurrencyStamps,

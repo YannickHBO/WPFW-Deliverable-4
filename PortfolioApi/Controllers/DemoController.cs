@@ -1,0 +1,98 @@
+using System.IO.Compression;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
+using PortfolioApi.Activities;
+using PortfolioApi.Demo;
+using PortfolioApi.Dtos;
+using PortfolioApi.Services;
+
+namespace PortfolioApi.Controllers;
+
+/// <summary>
+/// The try-it demo of the training plan, for everyone: made-up data on the real services, and nothing is stored. The
+/// visitor's changes come along with every request (POST, so they fit in the body).
+/// </summary>
+[ApiController]
+[Route("api/demo")]
+[AllowAnonymous]
+public class DemoController(IDemoService demo, [FromKeyedServices(DemoService.LimiterKey)] RateLimiter limiter) : ControllerBase
+{
+    [HttpGet]
+    public ActionResult<DemoStartDto> Start() => demo.Start();
+
+    [HttpPost("plan")]
+    [ProducesResponseType<TrainingPlanDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<TrainingPlanDto>> Plan(DemoStateDto state)
+    {
+        if (Refused(state) is { } refused) return refused;
+        return await demo.PlanAsync(state);
+    }
+
+    [HttpPost("runs/{id:int}")]
+    [ProducesResponseType<ActivityDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ActivityDetailDto>> Run(int id, DemoStateDto state)
+    {
+        if (Refused(state) is { } refused) return refused;
+        return await demo.RunAsync(id, state) is { } run ? run : NotFound();
+    }
+
+    [HttpPost("runs/{id:int}/streams")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Streams(int id, DemoStateDto state)
+    {
+        if (Refused(state) is { } refused) return refused;
+        if (await demo.StreamAsync(id, state) is not { } data) return NotFound();
+
+        if (Request.GetTypedHeaders().AcceptEncoding.Any(e => e.Value.Equals("gzip", StringComparison.OrdinalIgnoreCase) && (e.Quality ?? 1) > 0))
+        {
+            Response.Headers.ContentEncoding = "gzip";
+            Response.Headers.Vary = HeaderNames.AcceptEncoding;
+            return File(data, "application/json");
+        }
+        using var gzip = new GZipStream(new MemoryStream(data), CompressionMode.Decompress);
+        using var json = new MemoryStream();
+        await gzip.CopyToAsync(json);
+        return File(json.ToArray(), "application/json");
+    }
+
+    /// <summary>A sample file through the real upload: stored in the copy of this request only.</summary>
+    [HttpPost("upload")]
+    [ProducesResponseType<ActivityUploadDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ActivityUploadDto>> Upload(DemoUploadDto upload)
+    {
+        if (Refused(upload.State!) is { } refused) return refused;
+        var result = await demo.UploadAsync(upload.State!, upload.File!);
+        return result?.Outcome switch
+        {
+            null => NotFound(),
+            ActivityUploadOutcome.Stored => StatusCode(StatusCodes.Status201Created, result.Activity),
+            ActivityUploadOutcome.Invalid => Problem(statusCode: StatusCodes.Status400BadRequest, title: result.Reason),
+            ActivityUploadOutcome.Duplicate => Problem(statusCode: StatusCodes.Status409Conflict,
+                title: "This file was uploaded before."),
+            _ => Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The demo can't upload now.")
+        };
+    }
+
+    /// <summary>Too many requests, or an event the real calendar wouldn't take either.</summary>
+    private ActionResult? Refused(DemoStateDto state)
+    {
+        using var permit = limiter.AttemptAcquire();
+        if (!permit.IsAcquired)
+            return Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "The demo is busy. Try again in a minute.");
+
+        foreach (var e in state.Events ?? [])
+        {
+            foreach (var (field, message) in TrainingEventRules.Problems(e.Kind, e.From!.Value, e.To ?? e.From.Value))
+                ModelState.AddModelError(field, message);
+        }
+        return ModelState.IsValid ? null : ValidationProblem();
+    }
+}
