@@ -42,7 +42,17 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
     /// <summary>The JSON of every mail the API sent to the fake Resend.</summary>
     public ConcurrentQueue<string> SentMails { get; } = [];
 
-    public PortfolioApiFactory() => _connection.Open();
+    private readonly bool _withPrivacyZone;
+
+    /// <summary>With a privacy zone on a made-up spot (see FitFiles).</summary>
+    public PortfolioApiFactory() : this(withPrivacyZone: true) { }
+
+    /// <param name="withPrivacyZone">False: the server has no privacy zone, so activity uploads must be refused.</param>
+    protected PortfolioApiFactory(bool withPrivacyZone)
+    {
+        _withPrivacyZone = withPrivacyZone;
+        _connection.Open();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -51,6 +61,12 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("Resend:ApiKey", "test-key");
         builder.UseSetting("Contact:ToEmail", "owner@example.test");
+        if (_withPrivacyZone)
+        {
+            builder.UseSetting("PrivacyZone:CentreLatitude", FitFiles.ZoneLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            builder.UseSetting("PrivacyZone:CentreLongitude", FitFiles.ZoneLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            builder.UseSetting("PrivacyZone:RadiusMetres", FitFiles.ZoneRadius.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
 
         builder.ConfigureTestServices(services =>
         {
@@ -144,6 +160,9 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
         return await action(scope.ServiceProvider.GetRequiredService<UserManager<User>>());
     }
 }
+
+/// <summary>The API on a server where nobody filled in the privacy zone: activity uploads must be refused.</summary>
+public class PortfolioApiFactoryWithoutPrivacyZone() : PortfolioApiFactory(withPrivacyZone: false);
 
 /// <summary>Takes the place of the internet for the ResendClient: keeps the mail and answers 200.</summary>
 public class FakeResend(ConcurrentQueue<string> sentMails) : HttpMessageHandler

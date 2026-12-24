@@ -19,6 +19,10 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<BlogPostImage> BlogPostImages => Set<BlogPostImage>();
     public DbSet<ProjectImage> ProjectImages => Set<ProjectImage>();
     public DbSet<QuizScore> QuizScores => Set<QuizScore>();
+    public DbSet<Activity> Activities => Set<Activity>();
+    public DbSet<ActivityStream> ActivityStreams => Set<ActivityStream>();
+    public DbSet<ActivityLap> ActivityLaps => Set<ActivityLap>();
+    public DbSet<BestEffort> BestEfforts => Set<BestEffort>();
 
     /// <summary>The keys that encrypt the cookies (see Program.cs).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -199,6 +203,34 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             score.Property(s => s.Nickname).HasMaxLength(20).IsRequired();
             score.HasIndex(s => s.Region);
         });
+
+        // My Garmin activities (see Activities/). Deleting an activity deletes its stream, laps and best efforts.
+        modelBuilder.Entity<Activity>(activity =>
+        {
+            activity.Property(a => a.Sport).HasMaxLength(40).IsRequired();
+            activity.Property(a => a.SubSport).HasMaxLength(40);
+            activity.Property(a => a.Title).HasMaxLength(100);
+            activity.Property(a => a.FileHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
+            activity.HasIndex(a => a.FileHash).IsUnique(); // The same file can't be stored twice.
+            activity.HasIndex(a => a.StartTime);
+
+            activity.HasOne(a => a.Stream)
+                .WithOne()
+                .HasForeignKey<ActivityStream>(s => s.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+            activity.HasMany(a => a.Laps)
+                .WithOne()
+                .HasForeignKey(l => l.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+            activity.HasMany(a => a.BestEfforts)
+                .WithOne()
+                .HasForeignKey(b => b.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ActivityStream>().HasKey(s => s.ActivityId);
+        modelBuilder.Entity<ActivityLap>().HasIndex(l => new { l.ActivityId, l.Index }).IsUnique();
+        modelBuilder.Entity<BestEffort>().HasIndex(b => new { b.DistanceM, b.Seconds }); // The records page: fastest per distance.
 
         // The three roles exist as soon as the migrations have run. Fixed Ids and ConcurrencyStamps,
         // so EF Core doesn't see a "changed" role (and generate a new migration) on every build.

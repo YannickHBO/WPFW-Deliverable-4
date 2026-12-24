@@ -197,6 +197,166 @@ namespace PortfolioApi.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("PortfolioApi.Models.Activity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AscentM")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AvgHr")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("CorrectedDistanceM")
+                        .HasColumnType("float");
+
+                    b.Property<double>("DistanceM")
+                        .HasColumnType("float");
+
+                    b.Property<double>("ElapsedSeconds")
+                        .HasColumnType("float");
+
+                    b.Property<string>("FileHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<bool>("HasRoute")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsIndoor")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("MaxHr")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Sport")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SubSport")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<double>("TimerSeconds")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("UtcOffsetMinutes")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FileHash")
+                        .IsUnique();
+
+                    b.HasIndex("StartTime");
+
+                    b.ToTable("Activities");
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.ActivityLap", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActivityId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AvgHr")
+                        .HasColumnType("int");
+
+                    b.Property<double>("DistanceM")
+                        .HasColumnType("float");
+
+                    b.Property<int>("Index")
+                        .HasColumnType("int");
+
+                    b.Property<double>("StartSeconds")
+                        .HasColumnType("float");
+
+                    b.Property<double>("TimerSeconds")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId", "Index")
+                        .IsUnique();
+
+                    b.ToTable("ActivityLaps");
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.ActivityStream", b =>
+                {
+                    b.Property<int>("ActivityId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<int>("FormatVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PointCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("ActivityId");
+
+                    b.ToTable("ActivityStreams");
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.BestEffort", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActivityId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DistanceM")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Seconds")
+                        .HasColumnType("float");
+
+                    b.Property<double>("StartSeconds")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
+
+                    b.HasIndex("DistanceM", "Seconds");
+
+                    b.ToTable("BestEfforts");
+                });
+
             modelBuilder.Entity("PortfolioApi.Models.BlogPost", b =>
                 {
                     b.Property<int>("Id")
@@ -778,6 +938,33 @@ namespace PortfolioApi.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PortfolioApi.Models.ActivityLap", b =>
+                {
+                    b.HasOne("PortfolioApi.Models.Activity", null)
+                        .WithMany("Laps")
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.ActivityStream", b =>
+                {
+                    b.HasOne("PortfolioApi.Models.Activity", null)
+                        .WithOne("Stream")
+                        .HasForeignKey("PortfolioApi.Models.ActivityStream", "ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.BestEffort", b =>
+                {
+                    b.HasOne("PortfolioApi.Models.Activity", null)
+                        .WithMany("BestEfforts")
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PortfolioApi.Models.BlogPostImage", b =>
                 {
                     b.HasOne("PortfolioApi.Models.BlogPost", "BlogPost")
@@ -798,6 +985,15 @@ namespace PortfolioApi.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.Activity", b =>
+                {
+                    b.Navigation("BestEfforts");
+
+                    b.Navigation("Laps");
+
+                    b.Navigation("Stream");
                 });
 
             modelBuilder.Entity("PortfolioApi.Models.BlogPost", b =>

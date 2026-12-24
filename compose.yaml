@@ -29,6 +29,9 @@ services:
       GitHub__Token: ${PORTFOLIO_GITHUB_TOKEN:-}
       Resend__ApiKey: ${RESEND_API_KEY:-}
       Contact__ToEmail: ${CONTACT_TO_EMAIL:-}
+      PrivacyZone__CentreLatitude: ${PRIVACY_ZONE_LATITUDE:-}
+      PrivacyZone__CentreLongitude: ${PRIVACY_ZONE_LONGITUDE:-}
+      PrivacyZone__RadiusMetres: ${PRIVACY_ZONE_RADIUS_METRES:-}
     depends_on:
       db:
         condition: service_healthy

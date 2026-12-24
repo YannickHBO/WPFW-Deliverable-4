@@ -192,6 +192,15 @@ dotnet user-secrets set "Resend:ApiKey" "<sleutel>"
 dotnet user-secrets set "Contact:ToEmail" "<e-mailadres>"
 ```
 
+**Activiteiten uploaden:** zonder privacyzone weigert de API elke upload. Het middelpunt is een punt een paar
+honderd meter naast je huis, niet je huis zelf. De straal is minstens 300 meter.
+
+```bash
+dotnet user-secrets set "PrivacyZone:CentreLatitude" "<breedtegraad>"
+dotnet user-secrets set "PrivacyZone:CentreLongitude" "<lengtegraad>"
+dotnet user-secrets set "PrivacyZone:RadiusMetres" "500"
+```
+
 ## Cookie en CSRF
 
 De API herkent een gebruiker aan de cookie `PortfolioAuth`. De browser stuurt die vanzelf mee, ook als een andere
@@ -334,6 +343,7 @@ container, dus ze blijven bestaan bij een nieuwe versie.
 | API → database | Geen wachtwoord: de API logt in met haar managed identity |
 | Containers → registry | Geen wachtwoord: ook met een managed identity |
 | GitHub-token, Resend-sleutel en mailadres | Secrets van de Container App `portfolio-api` |
+| Privacyzone van de activiteiten | Secrets van de Container App `portfolio-api` |
 | Lokaal databasewachtwoord | `.env`, staat niet in Git |
 
 ### Afhankelijkheden

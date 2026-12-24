@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using PortfolioApi.Activities;
 using PortfolioApi.Auth;
 using PortfolioApi.Contact;
 using PortfolioApi.Data;
@@ -132,6 +133,16 @@ builder.Services.AddKeyedSingleton<RateLimiter>(QuizRules.LimiterKey, (_, _) => 
     Window = TimeSpan.FromHours(1)
 }));
 builder.Services.AddScoped<IQuizService, QuizService>();
+
+// My Garmin activities. The privacy zone comes from user-secrets or the host's settings; without it, uploads are
+// refused (see PrivacyZoneOptions). Its own limit on uploads, like the quiz.
+builder.Services.Configure<PrivacyZoneOptions>(builder.Configuration.GetSection(PrivacyZoneOptions.SectionName));
+builder.Services.AddKeyedSingleton<RateLimiter>(ActivityRules.LimiterKey, (_, _) => new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+{
+    PermitLimit = ActivityRules.UploadsPerHour,
+    Window = TimeSpan.FromHours(1)
+}));
+builder.Services.AddScoped<IActivityService, ActivityService>();
 
 // HTTP layer + Swagger (Swashbuckle.AspNetCore). The filter checks the CSRF token on every POST, PUT and DELETE,
 // also on routes added later. It is part of "WithViews"; this API has no views.
