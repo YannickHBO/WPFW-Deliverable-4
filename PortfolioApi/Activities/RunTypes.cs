@@ -70,6 +70,19 @@ public static class RunTypes
     public static bool HasPurpose(string sport) => sport == "running";
 
     /// <summary>
+    /// A run's purpose: its plan day's run type, otherwise the one I set, otherwise the guess; null for walks and
+    /// hikes. The plan day must be loaded.
+    /// </summary>
+    public static string? PurposeOf(Activity activity, HeartRateOptions heartRate) =>
+        HasPurpose(activity.Sport)
+            ? activity.PlanDay?.RunType ?? activity.Purpose ?? Estimate(activity, heartRate)
+            : null;
+
+    /// <summary>True when the purpose is only a guess: no plan day and nothing set by me.</summary>
+    public static bool PurposeIsEstimated(Activity activity) =>
+        HasPurpose(activity.Sport) && activity.PlanDayId is null && activity.Purpose is null;
+
+    /// <summary>
     /// A guess from the totals, for a run that has no purpose yet: a high average heart rate means a workout, otherwise
     /// the distance decides (or the time, for a treadmill run whose distance is still unknown). Most of my runs are
     /// general aerobic.

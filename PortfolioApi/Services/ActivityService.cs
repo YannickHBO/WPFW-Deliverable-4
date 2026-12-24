@@ -119,7 +119,7 @@ public class ActivityService(
     public async Task<ActivityListDto> ListAsync(string? sport, int? year, int skip, int take, bool asEditor)
     {
         // A few hundred activities, without their measurements: filtering in memory keeps the local date simple.
-        var visible = (await db.Activities.AsNoTracking().OrderByDescending(a => a.StartTime).ToListAsync())
+        var visible = (await db.Activities.AsNoTracking().Include(a => a.PlanDay).OrderByDescending(a => a.StartTime).ToListAsync())
             .Where(a => asEditor || ActivityRules.IsPublic(a.Sport, a.IsPublished))
             .ToList();
         var matching = Matching(visible, sport, year);
@@ -160,6 +160,33 @@ public class ActivityService(
         return SetPurposeOutcome.Saved;
     }
 
+    public async Task<SetPlanDayOutcome> SetPlanDayAsync(int id, int? planId, DateOnly? date)
+    {
+        var activity = await db.Activities.SingleOrDefaultAsync(a => a.Id == id);
+        if (activity is null) return SetPlanDayOutcome.NotFound;
+        if (!RunTypes.HasPurpose(activity.Sport)) return SetPlanDayOutcome.NotARun;
+
+        if (planId is null || date is null)
+        {
+            activity.PlanDayId = null;
+        }
+        else
+        {
+            var start = await db.TrainingPlans.Where(p => p.Id == planId).Select(p => (DateOnly?)p.StartDate).SingleOrDefaultAsync();
+            var index = date.Value.DayNumber - (start?.DayNumber ?? 0);
+            var day = start is null ? null
+                : await db.PlanDays.SingleOrDefaultAsync(d => d.TrainingPlanId == planId && d.DayIndex == index);
+            if (day is null) return SetPlanDayOutcome.NoPlanDay;
+            if (day.RunType == TrainingPlanRules.Rest) return SetPlanDayOutcome.RestDay;
+
+            // The purpose stays when the run leaves the day again, or the plan is deleted.
+            activity.PlanDayId = day.Id;
+            activity.Purpose = day.RunType;
+        }
+        await db.SaveChangesAsync();
+        return SetPlanDayOutcome.Saved;
+    }
+
     private static List<Activity> Matching(IEnumerable<Activity> activities, string? sport, int? year) =>
         activities
             .Where(a => sport is null || a.Sport == sport)
@@ -175,6 +202,7 @@ public class ActivityService(
             .AsNoTracking()
             .Include(a => a.Stream)
             .Include(a => a.BestEfforts)
+            .Include(a => a.PlanDay)
             .SingleOrDefaultAsync(a => a.Id == id);
         if (activity is null || !(asEditor || ActivityRules.IsPublic(activity.Sport, activity.IsPublished))) return null;
 
@@ -183,9 +211,25 @@ public class ActivityService(
             ? ActivityAnalysis.Splits(columns, activity.ElapsedSeconds, activity.DistanceM)
             : [];
         var zones = columns?.HeartRate is not null ? ActivityAnalysis.ZoneTimes(columns, heartRate.Value) : [];
-        var grade = RunTypes.Find(PurposeOf(activity)) is { } type
-            ? RunGrading.Grade(columns, type, heartRate.Value)
-            : null;
+        // On a plan day, the day's runs are graded together: visitors only get the published ones.
+        var session = activity.PlanDayId is { } dayId
+            ? await db.Activities
+                .AsNoTracking()
+                .Include(a => a.Stream)
+                .Where(a => a.PlanDayId == dayId && (a.Id == id || asEditor || a.IsPublished))
+                .ToListAsync()
+            : [activity];
+        var grade = PlanMatching.Grade(session, activity.PlanDay, PurposeOf(activity), heartRate.Value);
+
+        PlanLinkDto? plan = null;
+        if (activity.PlanDay is { } day)
+        {
+            var start = await db.TrainingPlans
+                .Where(p => p.Id == day.TrainingPlanId && (asEditor || p.IsPublished))
+                .Select(p => (DateOnly?)p.StartDate)
+                .SingleOrDefaultAsync();
+            if (start is not null) plan = new PlanLinkDto(day.TrainingPlanId, start.Value.AddDays(day.DayIndex), day.Week);
+        }
 
         // The fastest time per distance over all published activities.
         var distances = activity.BestEfforts.Select(b => b.DistanceM).ToList();
@@ -206,7 +250,8 @@ public class ActivityService(
                 .Select(b => new BestEffortDto(b.DistanceM, b.Seconds,
                     activity.IsPublished && records.TryGetValue(b.DistanceM, out var best) && b.Seconds <= best))
                 .ToList(),
-            grade);
+            grade,
+            plan);
     }
 
     public async Task<byte[]?> GetStreamAsync(int id, bool asEditor)
@@ -233,9 +278,7 @@ public class ActivityService(
         // The stream, laps and best efforts go along with it (cascade, see PortfolioDbContext).
         await db.Activities.Where(a => a.Id == id).ExecuteDeleteAsync() > 0;
 
-    /// <summary>The purpose I set, otherwise the guess; null for walks and hikes.</summary>
-    private string? PurposeOf(Activity a) =>
-        RunTypes.HasPurpose(a.Sport) ? a.Purpose ?? RunTypes.Estimate(a, heartRate.Value) : null;
+    private string? PurposeOf(Activity a) => RunTypes.PurposeOf(a, heartRate.Value);
 
     private ActivitySummaryDto Summary(Activity a) => new(
         a.Id,
@@ -254,7 +297,7 @@ public class ActivityService(
         a.IsPublished,
         ActivityRules.IsPublic(a.Sport, a.IsPublished),
         PurposeOf(a),
-        RunTypes.HasPurpose(a.Sport) && a.Purpose is null);
+        RunTypes.PurposeIsEstimated(a));
 
     private static Activity Build(FitActivity fit, string hash, PrivacyZoneOptions zone)
     {

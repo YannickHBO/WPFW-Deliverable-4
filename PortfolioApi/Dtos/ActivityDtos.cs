@@ -91,7 +91,11 @@ public record BestEffortDto(int DistanceM, double Seconds, bool IsRecord);
 /// <summary>One activity with everything worked out for its page. The measurements themselves come from /streams.</summary>
 /// <param name="Splits">Per kilometre; empty indoors, where no distance along the way is stored.</param>
 /// <param name="Zones">Time per heart-rate zone, zone 0 (below zone 1) to 5; empty without heart rate.</param>
-/// <param name="Grade">How well a run did what its purpose asked; null for walks and hikes.</param>
+/// <param name="Grade">
+/// How well a run did what its purpose asked; null for walks and hikes. For a run on a plan day: of all the day's
+/// runs together, against the day's session.
+/// </param>
+/// <param name="Plan">The plan day the run was for; null without one, or (for visitors) when the plan isn't published.</param>
 public record ActivityDetailDto(
     ActivitySummaryDto Summary,
     int? MaxHr,
@@ -99,7 +103,18 @@ public record ActivityDetailDto(
     IReadOnlyList<Split> Splits,
     IReadOnlyList<ZoneTime> Zones,
     IReadOnlyList<BestEffortDto> BestEfforts,
-    RunGrade? Grade);
+    RunGrade? Grade,
+    PlanLinkDto? Plan);
+
+/// <summary>The plan day a run was for.</summary>
+/// <param name="Week">The book's week, counting down to the race; 0 is the race week.</param>
+public record PlanLinkDto(int PlanId, DateOnly Date, int Week);
+
+/// <summary>
+/// Request body for PUT /api/activities/{id}/plan-day: the plan and the date of the day the run was for. Both null
+/// takes the run off its day; it keeps the day's run type as its purpose.
+/// </summary>
+public record SetPlanDayDto(int? PlanId, DateOnly? Date);
 
 /// <summary>Request body for PUT /api/activities/{id}. An empty title goes back to the one made from sport and distance.</summary>
 public record UpdateActivityDto(

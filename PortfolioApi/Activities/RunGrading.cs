@@ -7,14 +7,20 @@ namespace PortfolioApi.Activities;
 /// <param name="Verdict">"on_target", "partly", "off_target" or "not_judged".</param>
 /// <param name="Reason">
 /// "in_band", "easier" (below the band), "harder" (above it), "too_short" (a workout whose stretch in the band was
-/// short), "no_heart_rate", "intervals" (VO2max) or "race".
+/// short), "short_run" (well under the distance the plan day asked for), "no_heart_rate", "intervals" (VO2max) or
+/// "race".
 /// </param>
 /// <param name="BandMinBpm">The bottom of the band; null for recovery runs and races.</param>
 /// <param name="BandMaxBpm">The top of the band (still in it); null for races.</param>
 /// <param name="SkippedSeconds">The warm-up at the start that an easy run isn't graded on.</param>
 /// <param name="CountedSeconds">The time with heart rate that was graded.</param>
 /// <param name="SegmentSeconds">For a workout: its longest stretch in the band.</param>
-/// <param name="TargetSeconds">For a workout: how long that stretch should be.</param>
+/// <param name="TargetSeconds">For a workout: how long that stretch should be (null when it is a distance).</param>
+/// <param name="SegmentMetres">For a workout measured in distance: the metres of its longest stretch in the band.</param>
+/// <param name="TargetMetres">For a workout measured in distance: "13 km at marathon pace".</param>
+/// <param name="DistanceM">All runs of the session together; null when one has no known distance.</param>
+/// <param name="PlannedKmMin">The distance the plan day asked for (km); null without a plan day.</param>
+/// <param name="RunCount">The runs graded together: a plan day's warm-up, workout and cool-down can be three files.</param>
 public sealed record RunGrade(
     string Verdict,
     string Reason,
@@ -26,9 +32,18 @@ public sealed record RunGrade(
     double InBandSeconds,
     double AboveSeconds,
     double? SegmentSeconds,
-    double? TargetSeconds);
+    double? TargetSeconds,
+    double? SegmentMetres = null,
+    double? TargetMetres = null,
+    double? DistanceM = null,
+    double? PlannedKmMin = null,
+    double? PlannedKmMax = null,
+    int RunCount = 1);
 
-/// <summary>Grades a run against the heart-rate band of its purpose (see RunTypes).</summary>
+/// <summary>
+/// Grades a run against the heart-rate band of its purpose (see RunTypes), and against its plan day's session when it
+/// has one: the session's minutes or kilometres at pace, and its distance.
+/// </summary>
 public static class RunGrading
 {
     /// <summary>As in the zones: a measurement counts until the next one, but for at most this long.</summary>
@@ -55,13 +70,34 @@ public static class RunGrading
     /// <summary>A dip out of the band this short doesn't end a workout's stretch: a drink, a turn, a hill.</summary>
     private const double MaxDipSeconds = 60;
 
-    public static RunGrade Grade(StreamColumns? columns, RunType type, HeartRateOptions heartRate)
+    /// <summary>A run well under the plan day's distance is at best partly done, whatever its heart rate.</summary>
+    private const double ShortRunShare = 0.8;
+
+    /// <summary>One run on its own, without a plan day.</summary>
+    public static RunGrade Grade(StreamColumns? columns, RunType type, HeartRateOptions heartRate) =>
+        Grade(RunSession.FromColumns(columns), type, heartRate, null);
+
+    public static RunGrade Grade(RunSession session, RunType type, HeartRateOptions heartRate, GradeTarget? target)
+    {
+        var grade = GradeHeartRate(session, type, heartRate, target) with
+        {
+            DistanceM = session.DistanceM is { } m ? Math.Round(m) : null,
+            PlannedKmMin = target?.PlannedKmMin,
+            PlannedKmMax = target?.PlannedKmMax,
+            RunCount = session.RunCount
+        };
+        var tooShort = grade.Verdict == "on_target" && target?.PlannedKmMin is { } km && session.DistanceM is { } metres
+                     && metres < ShortRunShare * km * 1000;
+        return tooShort ? grade with { Verdict = "partly", Reason = "short_run" } : grade;
+    }
+
+    private static RunGrade GradeHeartRate(RunSession session, RunType type, HeartRateOptions heartRate, GradeTarget? target)
     {
         var min = type.MinBpm(heartRate);
         var max = type.MaxBpm(heartRate);
         if (type.MaxShare is null) return NotJudged("race", null, null);
 
-        var samples = Samples(columns);
+        var samples = Samples(session.Columns);
         if (samples.Sum(s => s.Duration) < MinCountedSeconds) return NotJudged("no_heart_rate", min, max);
 
         bool InBand(double bpm) => (min is null || bpm >= min) && bpm <= max;
@@ -89,20 +125,37 @@ public static class RunGrading
                 totals.Below, totals.InBand, totals.Above, null, null);
         }
 
-        // A workout: the longest stretch in the band, and the longest at or above its bottom (run too hard).
-        var target = type.TargetMinutes * 60;
+        // A workout: the longest stretch in the band, and the longest at or above its bottom (run too hard). The plan
+        // day says how long, in minutes or in kilometres; kilometres need a distance along the way (or a treadmill's
+        // average speed), otherwise the type's minutes count.
         var segment = LongestStretch(samples, InBand);
         var hard = LongestStretch(samples, bpm => min is null || bpm >= min);
+        var segmentMetres = session.MetresBetween(segment.Start, segment.End);
+        var hardMetres = session.MetresBetween(hard.Start, hard.End);
+        var inKm = target?.Km is not null && segmentMetres is not null && hardMetres is not null;
+
+        double goal, reached, reachedHard;
+        if (inKm)
+        {
+            (goal, reached, reachedHard) = (target!.Km!.Value * 1000, segmentMetres!.Value, hardMetres!.Value);
+        }
+        else
+        {
+            goal = (target?.Minutes ?? type.TargetMinutes) * 60;
+            (reached, reachedHard) = (segment.Length, hard.Length);
+        }
+
         var (workoutVerdict, workoutReason) =
-            segment >= WorkoutOnTargetShare * target ? ("on_target", "in_band")
-            : hard >= WorkoutOnTargetShare * target ? ("partly", "harder")
-            : segment >= WorkoutPartlyShare * target ? ("partly", "too_short")
+            reached >= WorkoutOnTargetShare * goal ? ("on_target", "in_band")
+            : reachedHard >= WorkoutOnTargetShare * goal ? ("partly", "harder")
+            : reached >= WorkoutPartlyShare * goal ? ("partly", "too_short")
             : ("off_target",
                 totals.Below > totals.InBand + totals.Above ? "easier"
                 : totals.Above > totals.InBand ? "harder"
                 : "too_short");
         return new RunGrade(workoutVerdict, workoutReason, min, max, 0, countedAll,
-            totals.Below, totals.InBand, totals.Above, Math.Round(segment), target);
+            totals.Below, totals.InBand, totals.Above, Math.Round(segment.Length), inKm ? null : goal,
+            inKm ? Math.Round(reached) : null, inKm ? goal : null);
     }
 
     private static RunGrade NotJudged(string reason, int? min, int? max) =>
@@ -142,16 +195,16 @@ public static class RunGrading
     /// The longest stretch of time where the heart rate matches, from the first matching measurement to the end of the
     /// last one. A gap of at most a minute between matching measurements doesn't end it.
     /// </summary>
-    private static double LongestStretch(List<Sample> samples, Func<double, bool> matches)
+    private static (double Length, double Start, double End) LongestStretch(List<Sample> samples, Func<double, bool> matches)
     {
-        double longest = 0;
+        (double Length, double Start, double End) longest = (0, 0, 0);
         double? start = null;
         double end = 0;
         foreach (var sample in samples.Where(s => matches(s.Bpm)))
         {
             if (start is null || sample.Time - end > MaxDipSeconds) start = sample.Time;
             end = sample.Time + sample.Duration;
-            longest = Math.Max(longest, end - start.Value);
+            if (end - start.Value > longest.Length) longest = (end - start.Value, start.Value, end);
         }
         return longest;
     }

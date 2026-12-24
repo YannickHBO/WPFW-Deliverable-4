@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PlanCalendar from '../activities/PlanCalendar.jsx';
 import PublishSwitch from '../activities/PublishSwitch.jsx';
-import { deletePlan, getPlan, getPlans, updatePlan } from '../api/plans.js';
+import { setPlanDay } from '../api/activities.js';
+import { acceptSuggestions, deletePlan, getPlan, getPlans, updatePlan } from '../api/plans.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
@@ -66,12 +67,40 @@ export default function TrainingPage() {
 }
 
 function Plan({ id, canEdit, onChanged, onDeleted }) {
-  const { data: plan, status, reload } = useApiData(getPlan, id);
-  // Published or not changes nothing on the calendar: kept here, without loading the plan again.
-  const [isPublished, setIsPublished] = useState(null);
+  const { data, status, reload } = useApiData(getPlan, id);
+  // After a change the plan is fetched again in the background: the calendar stays, with its selected day.
+  const [fresh, setFresh] = useState(null);
+  const [error, setError] = useState('');
 
   if (status !== 'success') return <LoadMessage status={status} what="training plan" onRetry={reload} />;
-  const summary = { ...plan.summary, isPublished: isPublished ?? plan.summary.isPublished };
+  const plan = fresh ?? data;
+  const summary = plan.summary;
+  const suggested = plan.runs.filter((run) => run.suggestedDate).length;
+
+  async function refresh() {
+    setFresh(await getPlan(undefined, id));
+  }
+
+  /** Puts runs on a day (date null: takes them off), then shows the new grades. */
+  async function assign(runIds, date) {
+    setError('');
+    try {
+      await Promise.all(runIds.map((runId) => setPlanDay(runId, date ? summary.id : null, date)));
+    } catch (failure) {
+      setError(failure.title ?? failure.message);
+    }
+    await refresh();
+  }
+
+  async function assignSuggested() {
+    setError('');
+    try {
+      await acceptSuggestions(summary.id);
+    } catch (failure) {
+      setError(failure.title ?? failure.message);
+    }
+    await refresh();
+  }
 
   return (
     <section className="training-plan" aria-labelledby="plan-title">
@@ -80,20 +109,26 @@ function Plan({ id, canEdit, onChanged, onDeleted }) {
         {formatDate(summary.startDate)} – {formatDate(summary.endDate)} · {summary.weekCount} weeks
       </p>
       {canEdit && (
-        <PublishSwitch
-          checked={summary.isPublished}
-          onToggle={async (published) => {
-            await updatePlan(id, { name: summary.name, startDate: summary.startDate, isPublished: published });
-            setIsPublished(published);
-            onChanged();
-          }}
-        />
+        <div className="training-plan__tools">
+          <PublishSwitch
+            checked={summary.isPublished}
+            onToggle={async (published) => {
+              await updatePlan(id, { name: summary.name, startDate: summary.startDate, isPublished: published });
+              await refresh();
+              onChanged();
+            }}
+          />
+          {suggested > 0 && (
+            <button type="button" className="button button--secondary" onClick={assignSuggested}>Assign {suggested}</button>
+          )}
+        </div>
       )}
-      <PlanCalendar plan={plan} canEdit={canEdit} />
+      {error && <p className="form-message is-error" role="alert">{error}</p>}
+      <PlanCalendar plan={plan} canEdit={canEdit} onAssign={assign} />
       {canEdit && (
         <PlanEditor
           summary={summary}
-          onSaved={() => { reload(); onChanged(); }}
+          onSaved={async () => { await refresh(); onChanged(); }}
           onDeleted={onDeleted}
         />
       )}

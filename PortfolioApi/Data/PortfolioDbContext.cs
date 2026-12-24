@@ -230,6 +230,11 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 .WithOne()
                 .HasForeignKey(b => b.ActivityId)
                 .OnDelete(DeleteBehavior.Cascade);
+            // Deleting a plan keeps its runs: they only lose their day.
+            activity.HasOne(a => a.PlanDay)
+                .WithMany()
+                .HasForeignKey(a => a.PlanDayId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<ActivityStream>().HasKey(s => s.ActivityId);

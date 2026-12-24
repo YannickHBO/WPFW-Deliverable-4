@@ -73,6 +73,16 @@ public class TrainingPlansController(ITrainingPlanService planService, IAuthoriz
     public async Task<IActionResult> Delete(int id) =>
         await planService.DeleteAsync(id) ? NoContent() : NotFound();
 
+    /// <summary>Puts every run without a day on the day suggested for it.</summary>
+    [HttpPost("{id:int}/accept-suggestions")]
+    [Authorize(Policy = Policies.CanEditContent)]
+    [ProducesResponseType<AssignResultDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AssignResultDto>> AcceptSuggestions(int id) =>
+        await planService.AcceptSuggestionsAsync(id) is { } count ? Ok(new AssignResultDto(count)) : NotFound();
+
     /// <summary>A plan's weeks run Monday to Sunday, like the book's.</summary>
     private bool StartsOnMonday(DateOnly startDate)
     {

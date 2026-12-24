@@ -12,7 +12,10 @@ export const getPlans = (signal) => apiRequest('/plans', { signal });
 
 /**
  * @returns {Promise<{summary:PlanSummary, days:{date:string, week:number, runType:string, session:string|null,
- *   kmMin:number|null, kmMax:number|null}[]}>} week 0 is the race week; session and km only for editors
+ *   kmMin:number|null, kmMax:number|null}[], runs:{id:number, date:string, planDate:string|null,
+ *   suggestedDate:string|null, distanceM:number|null, timerSeconds:number, purpose:string, isPublished:boolean,
+ *   verdict:string|null}[]}>} week 0 is the race week; session, km and suggestions only for editors; planDate null
+ *   for an extra run
  */
 export const getPlan = (signal, id) => apiRequest(`/plans/${encodeURIComponent(id)}`, { signal });
 
@@ -28,3 +31,7 @@ export const updatePlan = (id, changes) =>
   apiRequest(`/plans/${encodeURIComponent(id)}`, { method: 'PUT', body: changes });
 
 export const deletePlan = (id) => apiRequest(`/plans/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+/** Puts every run without a day on its suggested day. @returns {Promise<{assigned:number}>} */
+export const acceptSuggestions = (id) =>
+  apiRequest(`/plans/${encodeURIComponent(id)}/accept-suggestions`, { method: 'POST' });

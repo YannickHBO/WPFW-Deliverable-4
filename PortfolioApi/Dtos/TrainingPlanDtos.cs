@@ -13,7 +13,31 @@ public record TrainingPlanSummaryDto(int Id, string Name, DateOnly StartDate, Da
 public record PlanDayDto(DateOnly Date, int Week, string RunType, string? Session, double? KmMin, double? KmMax);
 
 /// <param name="Days">In date order.</param>
-public record TrainingPlanDto(TrainingPlanSummaryDto Summary, IReadOnlyList<PlanDayDto> Days);
+/// <param name="Runs">
+/// The runs on the plan's days, and the runs without a day within the plan's dates (extra runs). Visitors only get
+/// published ones.
+/// </param>
+public record TrainingPlanDto(TrainingPlanSummaryDto Summary, IReadOnlyList<PlanDayDto> Days, IReadOnlyList<PlanRunDto> Runs);
+
+/// <summary>A run on the plan's calendar.</summary>
+/// <param name="Date">When it was run (the watch's local date).</param>
+/// <param name="PlanDate">The date of the plan day it was for; null for an extra run.</param>
+/// <param name="SuggestedDate">For editors, a run without a day: the plan day it was probably for.</param>
+/// <param name="Purpose">The plan day's run type, otherwise the run's own (see RunTypes.PurposeOf).</param>
+/// <param name="Verdict">The grade of the plan day's runs together, or of an extra run on its own (see RunGrade).</param>
+public record PlanRunDto(
+    int Id,
+    DateOnly Date,
+    DateOnly? PlanDate,
+    DateOnly? SuggestedDate,
+    double? DistanceM,
+    double TimerSeconds,
+    string Purpose,
+    bool IsPublished,
+    string? Verdict);
+
+/// <param name="Assigned">How many runs were put on their suggested day.</param>
+public record AssignResultDto(int Assigned);
 
 /// <summary>One line of the plan file: week,day,type,session,km_min,km_max.</summary>
 /// <param name="Week">"17" to "1", or "race".</param>

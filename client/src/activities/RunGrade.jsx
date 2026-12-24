@@ -10,6 +10,15 @@ const verdicts = {
 
 const share = (part, whole) => `${Math.round((part / whole) * 100)}%`;
 const minutes = (seconds) => Math.round(seconds / 60);
+const km = (metres) => (metres / 1000).toFixed(1);
+
+export const verdictLabel = (verdict) => verdicts[verdict].label;
+
+/** "12.1 of 16–19 km." for a run well under its plan day's distance. */
+function planned(grade) {
+  const range = grade.plannedKmMin === grade.plannedKmMax ? grade.plannedKmMin : `${grade.plannedKmMin}–${grade.plannedKmMax}`;
+  return `${km(grade.distanceM)} of ${range} km.`;
+}
 
 /** "133–149 bpm", or "138 bpm or lower" for recovery runs, which have no bottom. */
 function band(grade) {
@@ -18,8 +27,13 @@ function band(grade) {
     : `${grade.bandMinBpm}–${grade.bandMaxBpm} bpm`;
 }
 
-/** The numbers behind the verdict, in one sentence. */
+/** The numbers behind the verdict, in one or two sentences. */
 export function explainGrade(grade) {
+  const main = explainHeartRate(grade);
+  return grade.reason === 'short_run' ? `${main} ${planned(grade)}` : main;
+}
+
+function explainHeartRate(grade) {
   switch (grade.reason) {
     case 'no_heart_rate': return 'No heart rate to grade it by.';
     case 'intervals': return 'Intervals are too short to grade by heart rate.';
@@ -28,7 +42,9 @@ export function explainGrade(grade) {
   }
 
   if (grade.segmentSeconds !== null) {
-    const stretch = `${minutes(grade.segmentSeconds)} of ${minutes(grade.targetSeconds)} minutes in one stretch at ${band(grade)}.`;
+    const stretch = grade.targetMetres !== null
+      ? `${km(grade.segmentMetres)} of ${km(grade.targetMetres)} km in one stretch at ${band(grade)}.`
+      : `${minutes(grade.segmentSeconds)} of ${minutes(grade.targetSeconds)} minutes in one stretch at ${band(grade)}.`;
     if (grade.reason === 'harder') return `${stretch} Mostly above the band.`;
     if (grade.reason === 'easier') return `${stretch} Mostly below the band.`;
     return stretch;
@@ -36,20 +52,27 @@ export function explainGrade(grade) {
 
   const after = grade.skippedSeconds > 0 ? `, after the first ${minutes(grade.skippedSeconds)} minutes` : '';
   const main = `${share(grade.inBandSeconds, grade.countedSeconds)} of the time at ${band(grade)}${after}.`;
-  if (grade.verdict === 'on_target') return main;
+  if (grade.verdict === 'on_target' || grade.reason === 'short_run') return main;
   if (grade.reason === 'harder') return `${main} ${share(grade.aboveSeconds, grade.countedSeconds)} above it.`;
   return `${main} ${share(grade.belowSeconds, grade.countedSeconds)} below it.`;
 }
 
+/** The icon alone, in the status colour; the label goes next to it or in hidden text. */
+export function VerdictDisc({ verdict, size = 18 }) {
+  return (
+    <svg className={`run-verdict-disc run-verdict--${verdict}`} width={size} height={size} viewBox="0 0 20 20"
+      aria-hidden="true" focusable="false">
+      <circle cx="10" cy="10" r="9" className="run-verdict__disc" />
+      <path d={verdicts[verdict].glyph} className="run-verdict__glyph" />
+    </svg>
+  );
+}
+
 export function Verdict({ verdict }) {
-  const { label, glyph } = verdicts[verdict];
   return (
     <span className={`run-verdict run-verdict--${verdict}`}>
-      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-        <circle cx="10" cy="10" r="9" className="run-verdict__disc" />
-        <path d={glyph} className="run-verdict__glyph" />
-      </svg>
-      {label}
+      <VerdictDisc verdict={verdict} />
+      {verdicts[verdict].label}
     </span>
   );
 }
@@ -57,8 +80,9 @@ export function Verdict({ verdict }) {
 /**
  * What the run was for and how well it did that, with the numbers behind it.
  * @param control for an editor: a select in place of the run type's name
+ * @param plan a link to the plan day the run was for
  */
-export default function RunGrade({ purpose, isEstimated, grade, control }) {
+export default function RunGrade({ purpose, isEstimated, grade, control, plan }) {
   return (
     <section className="activity-section run-grade">
       <h2>Purpose</h2>
@@ -69,9 +93,13 @@ export default function RunGrade({ purpose, isEstimated, grade, control }) {
             {isEstimated && <span className="activity-flag">Estimated</span>}
           </>
         )}
+        {plan}
         <Verdict verdict={grade.verdict} />
       </p>
-      <p className="activity-page__note">{explainGrade(grade)}</p>
+      <p className="activity-page__note">
+        {explainGrade(grade)}
+        {grade.runCount > 1 && ` ${grade.runCount} runs together.`}
+      </p>
       <p className="activity-page__note">Run types from Pete Pfitzinger's Advanced Marathoning.</p>
     </section>
   );

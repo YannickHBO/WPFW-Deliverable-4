@@ -43,6 +43,11 @@ public interface IActivityService
     /// <summary>A run's purpose: one of RunTypes.All (checked by the controller), or null to go back to the guess.</summary>
     Task<SetPurposeOutcome> SetPurposeAsync(int id, string? purpose);
 
+    /// <summary>
+    /// Puts a run on a plan day (its run type becomes the run's purpose), or with a null plan takes it off its day.
+    /// </summary>
+    Task<SetPlanDayOutcome> SetPlanDayAsync(int id, int? planId, DateOnly? date);
+
     /// <summary>Deletes an activity with everything belonging to it. Its FIT file can then be uploaded again.</summary>
     /// <returns>False when there is no activity with this id.</returns>
     Task<bool> DeleteAsync(int id);
@@ -57,6 +62,18 @@ public enum SetPurposeOutcome
     NotFound,
     /// <summary>Only runs have a purpose.</summary>
     NotARun
+}
+
+public enum SetPlanDayOutcome
+{
+    Saved,
+    NotFound,
+    /// <summary>Only runs go on a plan day.</summary>
+    NotARun,
+    /// <summary>The plan doesn't exist or has no day on this date.</summary>
+    NoPlanDay,
+    /// <summary>Rest days take no runs: a run on one is an extra run.</summary>
+    RestDay
 }
 
 public enum ActivityUploadOutcome

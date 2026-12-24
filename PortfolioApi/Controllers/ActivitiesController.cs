@@ -105,6 +105,34 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
     }
 
     /// <summary>
+    /// Puts a run on a plan day: the day's run type becomes its purpose and it is graded against the day's session,
+    /// together with the day's other runs. Without plan and date it comes off its day again.
+    /// </summary>
+    [HttpPut("{id:int}/plan-day")]
+    [Authorize(Policy = Policies.CanEditContent)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetPlanDay(int id, SetPlanDayDto dto)
+    {
+        if ((dto.PlanId is null) != (dto.Date is null))
+        {
+            ModelState.AddModelError(nameof(dto.Date), "Give both the plan and the date, or neither.");
+            return ValidationProblem();
+        }
+        return await activityService.SetPlanDayAsync(id, dto.PlanId, dto.Date) switch
+        {
+            SetPlanDayOutcome.Saved => NoContent(),
+            SetPlanDayOutcome.NotARun => Problem(statusCode: StatusCodes.Status400BadRequest, title: "Only runs go on a plan day."),
+            SetPlanDayOutcome.NoPlanDay => Problem(statusCode: StatusCodes.Status400BadRequest, title: "The plan has no day on this date."),
+            SetPlanDayOutcome.RestDay => Problem(statusCode: StatusCodes.Status400BadRequest, title: "Rest days take no runs."),
+            _ => NotFound()
+        };
+    }
+
+    /// <summary>
     /// Publishes every activity in the filter that isn't published yet, of the public sports only. For the history
     /// from the Garmin export: about 400 activities at once.
     /// </summary>

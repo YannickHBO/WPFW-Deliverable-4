@@ -242,6 +242,9 @@ namespace PortfolioApi.Migrations
                     b.Property<int?>("MaxHr")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PlanDayId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Purpose")
                         .HasMaxLength(40)
                         .IsUnicode(false)
@@ -273,6 +276,8 @@ namespace PortfolioApi.Migrations
 
                     b.HasIndex("FileHash")
                         .IsUnique();
+
+                    b.HasIndex("PlanDayId");
 
                     b.HasIndex("StartTime");
 
@@ -1009,6 +1014,16 @@ namespace PortfolioApi.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PortfolioApi.Models.Activity", b =>
+                {
+                    b.HasOne("PortfolioApi.Models.PlanDay", "PlanDay")
+                        .WithMany()
+                        .HasForeignKey("PlanDayId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("PlanDay");
                 });
 
             modelBuilder.Entity("PortfolioApi.Models.ActivityLap", b =>

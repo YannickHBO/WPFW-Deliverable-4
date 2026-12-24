@@ -91,3 +91,12 @@ export const deleteActivity = (id) => apiRequest(`/activities/${encodeURICompone
 /** @param {number|null} correctedDistanceM null goes back to the watch's distance */
 export const setCorrectedDistance = (id, correctedDistanceM) =>
   apiRequest(`/activities/${encodeURIComponent(id)}/corrected-distance`, { method: 'PUT', body: { correctedDistanceM } });
+
+/**
+ * Puts a run on a plan day: the day's run type becomes its purpose, and the day's runs are graded together. Both null
+ * takes it off its day again.
+ * @param {number|null} planId
+ * @param {string|null} date the plan day, "2026-02-24"
+ */
+export const setPlanDay = (id, planId, date) =>
+  apiRequest(`/activities/${encodeURIComponent(id)}/plan-day`, { method: 'PUT', body: { planId, date } });

@@ -19,6 +19,9 @@ import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate } from '../format.js';
 
+/** "2026-02-24" as "Tue", in local time so the date doesn't move. */
+const formatWeekday = (iso) => new Date(`${iso}T00:00`).toLocaleDateString('en-US', { weekday: 'short' });
+
 const effortNames = {
   400: '400 m', 1000: '1 km', 1609: '1 mile', 5000: '5 km', 10000: '10 km', 21097: 'Half marathon', 42195: 'Marathon'
 };
@@ -102,7 +105,12 @@ function ActivityDetail({ activity }) {
           purpose={summary.purpose}
           isEstimated={summary.purposeIsEstimated}
           grade={grade}
-          control={canEdit && <PurposeSelect summary={summary} onChanged={change} onGraded={setGrade} />}
+          control={canEdit && !activity.plan && <PurposeSelect summary={summary} onChanged={change} onGraded={setGrade} />}
+          plan={activity.plan && (
+            <Link to={`/training?plan=${activity.plan.planId}`} className="activity-flag activity-flag--link">
+              {activity.plan.week === 0 ? 'Race week' : `Week ${activity.plan.week}`}, {formatWeekday(activity.plan.date)}
+            </Link>
+          )}
         />
       )}
 

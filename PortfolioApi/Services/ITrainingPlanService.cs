@@ -23,4 +23,8 @@ public interface ITrainingPlanService
 
     /// <returns>False when there is no plan with this id.</returns>
     Task<bool> DeleteAsync(int id);
+
+    /// <summary>Puts every run without a day on the day suggested for it (see PlanMatching.Suggest).</summary>
+    /// <returns>How many runs were put on a day; null when there is no plan with this id.</returns>
+    Task<int?> AcceptSuggestionsAsync(int id);
 }

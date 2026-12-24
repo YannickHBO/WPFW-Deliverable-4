@@ -60,6 +60,14 @@ public class Activity
     /// </summary>
     public string? Purpose { get; set; }
 
+    /// <summary>
+    /// The plan day this run was for, set by me: then the day's run type is its purpose, and it is graded against the
+    /// day's session together with the other runs of that day. Null = not part of a plan (an extra easy run, say).
+    /// </summary>
+    public int? PlanDayId { get; set; }
+
+    public PlanDay? PlanDay { get; set; }
+
     /// <summary>SHA-256 of the FIT file, in hexadecimal: the same file can't be uploaded twice.</summary>
     public string FileHash { get; set; } = string.Empty;
 

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using PortfolioApi.Activities;
 using PortfolioApi.Data;
 using PortfolioApi.Dtos;
@@ -7,7 +8,7 @@ using PortfolioApi.Models;
 namespace PortfolioApi.Services;
 
 /// <summary>My training plans: the book's sessions only leave the API for editors.</summary>
-public class TrainingPlanService(PortfolioDbContext db) : ITrainingPlanService
+public class TrainingPlanService(PortfolioDbContext db, IOptions<HeartRateOptions> heartRate) : ITrainingPlanService
 {
     public async Task<IReadOnlyList<TrainingPlanSummaryDto>> ListAsync(bool asEditor)
     {
@@ -38,9 +39,86 @@ public class TrainingPlanService(PortfolioDbContext db) : ITrainingPlanService
                 asEditor ? d.KmMin : null,
                 asEditor ? d.KmMax : null))
             .ToList();
+        var (assigned, unassigned) = await RunsAsync(plan, withStreams: true, asEditor);
+        var suggestions = asEditor ? Suggest(plan, assigned, unassigned) : [];
+        var verdicts = assigned
+            .GroupBy(a => a.PlanDayId!.Value)
+            .SelectMany(g =>
+            {
+                var verdict = PlanMatching.Grade(g.ToList(), g.First().PlanDay, null, heartRate.Value)?.Verdict;
+                return g.Select(a => (a.Id, verdict));
+            })
+            .Concat(unassigned.Select(a => (a.Id,
+                PlanMatching.Grade([a], null, RunTypes.PurposeOf(a, heartRate.Value), heartRate.Value)?.Verdict)))
+            .ToDictionary(v => v.Id, v => v.Item2);
+
+        var runs = assigned.Concat(unassigned)
+            .OrderBy(a => a.StartTime)
+            .Select(a => new PlanRunDto(
+                a.Id,
+                ActivityAnalysis.LocalDate(a),
+                a.PlanDay is { } day ? plan.StartDate.AddDays(day.DayIndex) : null,
+                suggestions.TryGetValue(a.Id, out var suggested) ? plan.StartDate.AddDays(suggested.DayIndex) : null,
+                ActivityAnalysis.Distance(a),
+                a.TimerSeconds,
+                RunTypes.PurposeOf(a, heartRate.Value)!,
+                a.IsPublished,
+                verdicts[a.Id]))
+            .ToList();
+
         return new TrainingPlanDto(Summary(plan.Id, plan.Name, plan.StartDate, plan.IsPublished,
-            plan.Days.Max(d => (int?)d.DayIndex) ?? 0), days);
+            plan.Days.Max(d => (int?)d.DayIndex) ?? 0), days, runs);
     }
+
+    public async Task<int?> AcceptSuggestionsAsync(int id)
+    {
+        var plan = await db.TrainingPlans.AsNoTracking().Include(p => p.Days).SingleOrDefaultAsync(p => p.Id == id);
+        if (plan is null) return null;
+
+        var (assigned, unassigned) = await RunsAsync(plan, withStreams: false, asEditor: true);
+        var suggestions = Suggest(plan, assigned, unassigned);
+        var ids = suggestions.Keys.ToList();
+        var runs = await db.Activities.Where(a => ids.Contains(a.Id)).ToListAsync();
+        foreach (var run in runs)
+        {
+            run.PlanDayId = suggestions[run.Id].Id;
+            run.Purpose = suggestions[run.Id].RunType;
+        }
+        await db.SaveChangesAsync();
+        return runs.Count;
+    }
+
+    /// <summary>
+    /// The runs on this plan's days, and the runs without a day within its dates (by the watch's local date). Visitors
+    /// only get published ones.
+    /// </summary>
+    private async Task<(List<Activity> Assigned, List<Activity> Unassigned)> RunsAsync(TrainingPlan plan, bool withStreams,
+        bool asEditor)
+    {
+        var first = plan.StartDate;
+        var last = plan.StartDate.AddDays(plan.Days.Max(d => (int?)d.DayIndex) ?? 0);
+        // The local date can be a day off from UTC; the exact filter follows in memory.
+        var from = first.AddDays(-1).ToDateTime(TimeOnly.MinValue);
+        var to = last.AddDays(2).ToDateTime(TimeOnly.MinValue);
+
+        IQueryable<Activity> query = db.Activities.AsNoTracking().Include(a => a.PlanDay);
+        if (withStreams) query = query.Include(a => a.Stream);
+        var runs = await query
+            .Where(a => a.Sport == "running" && (asEditor || a.IsPublished))
+            .Where(a => a.PlanDay!.TrainingPlanId == plan.Id
+                        || (a.PlanDayId == null && a.StartTime >= from && a.StartTime < to))
+            .ToListAsync();
+
+        var assigned = runs.Where(a => a.PlanDayId is not null).ToList();
+        var unassigned = runs
+            .Where(a => a.PlanDayId is null)
+            .Where(a => ActivityAnalysis.LocalDate(a) >= first && ActivityAnalysis.LocalDate(a) <= last)
+            .ToList();
+        return (assigned, unassigned);
+    }
+
+    private Dictionary<int, PlanDay> Suggest(TrainingPlan plan, List<Activity> assigned, List<Activity> unassigned) =>
+        PlanMatching.Suggest(plan, unassigned, assigned, a => RunTypes.PurposeOf(a, heartRate.Value)!);
 
     public async Task<(TrainingPlanSummaryDto? Plan, IReadOnlyList<string> Errors)> CreateAsync(string name,
         DateOnly startDate, IReadOnlyList<PlanDayLineDto> lines)
