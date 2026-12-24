@@ -33,6 +33,21 @@ public static class ActivityRules
     /// </summary>
     public const double IndoorSpreadMetres = 200;
 
+    /// <summary>The longest corrected distance accepted: 200 km, in metres.</summary>
+    public const int MaxCorrectedDistanceM = 200_000;
+
+    /// <summary>The most lines in one corrections file. My export has about 130.</summary>
+    public const int MaxCorrectionLines = 5000;
+
+    /// <summary>A line of the corrections file belongs to the activity that started within this many seconds of it.</summary>
+    public const int StartTimeMatchSeconds = 60;
+
+    /// <summary>
+    /// A run recorded as a treadmill run already has the right distance: the watch asks for it at the end. Only a
+    /// treadmill run recorded as a normal run with GPS on needs the distance from Garmin Connect.
+    /// </summary>
+    public const string TreadmillSubSport = "treadmill";
+
     /// <summary>With fewer GPS points than this, the spread says nothing: the watch decides alone.</summary>
     public const int IndoorMinPoints = 20;
 

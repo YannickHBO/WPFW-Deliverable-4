@@ -5,9 +5,12 @@ import { useGoWithNotice } from './Notice.jsx';
 /** The role that says most about what the account can do. An Editor or Admin also has the role Gast. */
 const mainRole = (roles) => ['Admin', 'Editor', 'Gast'].find((role) => roles.includes(role));
 
-/** The account part of the menu: Sign in (that page also links to registration), or who is signed in and Sign out. */
+/**
+ * The account part of the menu: Sign in (that page also links to registration), or who is signed in and Sign out. An
+ * Editor or Admin also gets the pages for the activities that aren't in the menu.
+ */
 export default function AccountMenu() {
-  const { user, logout } = useAuth();
+  const { user, canEdit, logout } = useAuth();
   const goTo = useGoWithNotice();
 
   if (user === undefined) return null; // Still asking the API: don't show "Sign in" for a moment.
@@ -36,6 +39,12 @@ export default function AccountMenu() {
         <br />
         Role: <strong>{mainRole(user.roles)}</strong>
       </p>
+      {canEdit && (
+        <ul className="nav-account__links">
+          <li><NavLink to="/activities/upload">Upload activities</NavLink></li>
+          <li><NavLink to="/activities/corrections">Distance corrections</NavLink></li>
+        </ul>
+      )}
       <button type="button" className="button" onClick={handleLogout}>
         Sign out
       </button>

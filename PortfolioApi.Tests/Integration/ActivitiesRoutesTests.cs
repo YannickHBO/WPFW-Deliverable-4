@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Sport = Dynastream.Fit.Sport;
 using SubSport = Dynastream.Fit.SubSport;
 using Microsoft.EntityFrameworkCore;
@@ -252,6 +253,117 @@ public class ActivitiesRoutesTests
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    // ---------- Distance corrections ----------
+
+    /// <summary>
+    /// Three activities, one hour apart: a treadmill run recorded with GPS on (needs a distance), a run the watch
+    /// tagged as treadmill (has the right distance) and an outdoor run.
+    /// </summary>
+    private static async Task<(int GpsTreadmill, int TaggedTreadmill, int Outdoor)> ArrangeThreeRunsAsync(
+        PortfolioApiFactory factory, HttpClient client)
+    {
+        var (lat, lon) = FitFiles.EastOfZone(3000);
+        var tagged = Enumerable.Range(0, 1201).Select(s => new TrackPoint(s, Distance: s * 3.0, HeartRate: 150)).ToList();
+        await client.PostAsync(Activities, Form(FitFiles.Activity(FitFiles.InOneSpot(lat, lon, 1800))));
+        await client.PostAsync(Activities, Form(FitFiles.Activity(tagged, Sport.Running, SubSport.Treadmill,
+            start: FitFiles.Start.AddHours(1))));
+        await client.PostAsync(Activities, Form(FitFiles.Activity(FitFiles.East(lat, lon, 3, 600),
+            start: FitFiles.Start.AddHours(2))));
+
+        var ids = await factory.WithDbAsync(db => db.Activities.OrderBy(a => a.StartTime).Select(a => a.Id).ToListAsync());
+        return (ids[0], ids[1], ids[2]);
+    }
+
+    [Fact]
+    public async Task GetCorrections_ListsOnlyTreadmillRunsRecordedWithGps_InLocalTime()
+    {
+        // Arrange
+        var (factory, client) = await EditorAsync();
+        using var _ = factory;
+        var (gpsTreadmill, _, _) = await ArrangeThreeRunsAsync(factory, client);
+
+        // Act
+        var candidates = await client.GetFromJsonAsync<List<DistanceCorrectionCandidateDto>>($"{Activities}/corrections", Json.Options);
+
+        // Assert
+        var run = Assert.Single(candidates ?? []);
+        Assert.Equal(gpsTreadmill, run.Id);
+        Assert.Equal(FitFiles.Start.AddHours(2), DateTime.SpecifyKind(run.LocalStartTime, DateTimeKind.Utc)); // Summer time.
+        Assert.Equal(1800, run.TimerSeconds);
+    }
+
+    [Fact]
+    public async Task ApplyCorrections_MatchesIndoorRunsByStartTimeWithinAMinute()
+    {
+        // Arrange
+        var (factory, client) = await EditorAsync();
+        using var _ = factory;
+        var (gpsTreadmill, _, outdoor) = await ArrangeThreeRunsAsync(factory, client);
+        var lines = new object[]
+        {
+            new { startTime = FitFiles.Start.AddSeconds(30), distanceM = 8810 },  // The GPS treadmill run.
+            new { startTime = FitFiles.Start.AddHours(2), distanceM = 5000 },     // Outdoor: keeps its own distance.
+            new { startTime = FitFiles.Start.AddDays(1), distanceM = 7000 }       // No activity at that time.
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync($"{Activities}/corrections", new { lines });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.ReadAsync<DistanceCorrectionsResultDto>();
+        Assert.Equal(1, result.Applied);
+        Assert.Equal([FitFiles.Start.AddHours(2)], result.NotIndoor);
+        Assert.Equal([FitFiles.Start.AddDays(1)], result.NotFound);
+        var corrected = await factory.WithDbAsync(db => db.Activities.ToDictionaryAsync(a => a.Id, a => a.CorrectedDistanceM));
+        Assert.Equal(8810, corrected[gpsTreadmill]);
+        Assert.Null(corrected[outdoor]);
+        Assert.Empty(await client.GetFromJsonAsync<List<DistanceCorrectionCandidateDto>>($"{Activities}/corrections", Json.Options) ?? []);
+    }
+
+    [Fact]
+    public async Task SetCorrectedDistance_AsEditor_SetsItAndNullRemovesIt()
+    {
+        // Arrange
+        var (factory, client) = await EditorAsync();
+        using var _ = factory;
+        var (gpsTreadmill, _, _) = await ArrangeThreeRunsAsync(factory, client);
+        var url = $"{Activities}/{gpsTreadmill}/corrected-distance";
+
+        // Act
+        var set = await client.PutAsJsonAsync(url, new { correctedDistanceM = 10_000 });
+        var afterSet = await factory.WithDbAsync(db => db.Activities.Where(a => a.Id == gpsTreadmill).Select(a => a.CorrectedDistanceM).SingleAsync());
+        var cleared = await client.PutAsJsonAsync(url, new { correctedDistanceM = (double?)null });
+
+        // Assert
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (set.StatusCode, cleared.StatusCode));
+        Assert.Equal(10_000, afterSet);
+        Assert.Null(await factory.WithDbAsync(db => db.Activities.Where(a => a.Id == gpsTreadmill).Select(a => a.CorrectedDistanceM).SingleAsync()));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsJsonAsync($"{Activities}/999/corrected-distance", new { correctedDistanceM = 5000 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(url, new { correctedDistanceM = -5 })).StatusCode);
+    }
+
+    [Fact]
+    public async Task CorrectionRoutes_Anonymous_Return401AndAsGuest403()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var anonymous = factory.CreateBrowserClient();
+        var guest = await factory.CreateClientAsync(RoleNames.Guest);
+        var body = new { lines = new[] { new { startTime = FitFiles.Start, distanceM = 5000 } } };
+
+        foreach (var (client, expected) in new[] { (anonymous, HttpStatusCode.Unauthorized), (guest, HttpStatusCode.Forbidden) })
+        {
+            // Act
+            var list = await client.GetAsync($"{Activities}/corrections");
+            var apply = await client.PostAsJsonAsync($"{Activities}/corrections", body);
+            var set = await client.PutAsJsonAsync($"{Activities}/1/corrected-distance", new { correctedDistanceM = 5000 });
+
+            // Assert
+            Assert.Equal((expected, expected, expected), (list.StatusCode, apply.StatusCode, set.StatusCode));
+        }
     }
 
     // ---------- Who may upload ----------

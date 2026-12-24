@@ -67,6 +67,54 @@ public class ActivityService(
             activity.Stream!.PointCount, activity.BestEfforts.Count));
     }
 
+    public async Task<IReadOnlyList<DistanceCorrectionCandidateDto>> GetCorrectionCandidatesAsync()
+    {
+        var runs = await db.Activities
+            .AsNoTracking()
+            .Where(a => a.Sport == "running" && a.IsIndoor && a.SubSport != ActivityRules.TreadmillSubSport
+                        && a.CorrectedDistanceM == null)
+            .OrderByDescending(a => a.StartTime)
+            .Select(a => new { a.Id, a.StartTime, a.UtcOffsetMinutes, a.TimerSeconds, a.AvgHr, a.DistanceM })
+            .ToListAsync();
+
+        return runs.Select(a => new DistanceCorrectionCandidateDto(
+            a.Id, DateTime.SpecifyKind(a.StartTime.AddMinutes(a.UtcOffsetMinutes), DateTimeKind.Unspecified),
+            a.TimerSeconds, a.AvgHr, a.DistanceM)).ToList();
+    }
+
+    public async Task<bool> SetCorrectedDistanceAsync(int id, double? correctedDistanceM) =>
+        await db.Activities
+            .Where(a => a.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(a => a.CorrectedDistanceM, correctedDistanceM)) > 0;
+
+    public async Task<DistanceCorrectionsResultDto> ApplyCorrectionsAsync(IReadOnlyList<DistanceCorrectionLineDto> lines)
+    {
+        // A few hundred activities at most: matching in memory is simpler than a query per line.
+        var activities = await db.Activities.ToListAsync();
+        var tolerance = TimeSpan.FromSeconds(ActivityRules.StartTimeMatchSeconds);
+        var notFound = new List<DateTime>();
+        var notIndoor = new List<DateTime>();
+        var applied = 0;
+
+        foreach (var line in lines)
+        {
+            var start = line.StartTime!.Value.ToUniversalTime(); // [Required], so never null here
+            var match = activities
+                .Where(a => (a.StartTime - start).Duration() <= tolerance)
+                .MinBy(a => (a.StartTime - start).Duration());
+            if (match is null) notFound.Add(start);
+            else if (!match.IsIndoor) notIndoor.Add(start);
+            else
+            {
+                match.CorrectedDistanceM = line.DistanceM;
+                applied++;
+            }
+        }
+
+        await db.SaveChangesAsync();
+        return new DistanceCorrectionsResultDto(applied, notFound, notIndoor);
+    }
+
     private static Activity Build(FitActivity fit, string hash, PrivacyZoneOptions zone)
     {
         var indoor = ActivityRules.IsIndoorSport(fit.Sport, fit.SubSport) || PrivacyCut.StaysInOneSpot(fit.Points);

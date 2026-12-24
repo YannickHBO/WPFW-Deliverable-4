@@ -57,25 +57,27 @@ public static class FitFiles
     }
 
     /// <summary>A FIT activity file with one session and one lap, as a watch writes it.</summary>
+    /// <param name="start">When the activity started; FitFiles.Start when left out.</param>
     public static byte[] Activity(IReadOnlyList<TrackPoint> points, Sport sport = Sport.Running, SubSport? subSport = null,
-        FitFile type = FitFile.Activity)
+        FitFile type = FitFile.Activity, DateTime? start = null)
     {
-        var end = Start.AddSeconds(points.Count == 0 ? 0 : points[^1].Seconds);
+        var begin = start ?? Start;
+        var end = begin.AddSeconds(points.Count == 0 ? 0 : points[^1].Seconds);
         var distance = (float)(points.LastOrDefault(p => p.Distance is not null)?.Distance ?? 0);
-        var seconds = (float)(end - Start).TotalSeconds;
+        var seconds = (float)(end - begin).TotalSeconds;
 
         var fileId = new FileIdMesg();
         fileId.SetType(type);
         fileId.SetManufacturer(Manufacturer.Development);
         fileId.SetProduct(1);
         fileId.SetSerialNumber(12345);
-        fileId.SetTimeCreated(new FitDateTime(Start));
+        fileId.SetTimeCreated(new FitDateTime(begin));
 
         var messages = new List<Mesg> { fileId };
         foreach (var point in points)
         {
             var record = new RecordMesg();
-            record.SetTimestamp(new FitDateTime(Start.AddSeconds(point.Seconds)));
+            record.SetTimestamp(new FitDateTime(begin.AddSeconds(point.Seconds)));
             if (point.HasPosition)
             {
                 record.SetPositionLat((int)Math.Round(point.Latitude!.Value * SemicirclesPerDegree));
@@ -91,7 +93,7 @@ public static class FitFiles
 
         var lap = new LapMesg();
         lap.SetTimestamp(new FitDateTime(end));
-        lap.SetStartTime(new FitDateTime(Start));
+        lap.SetStartTime(new FitDateTime(begin));
         lap.SetTotalTimerTime(seconds);
         lap.SetTotalElapsedTime(seconds);
         lap.SetTotalDistance(distance);
@@ -100,7 +102,7 @@ public static class FitFiles
 
         var session = new SessionMesg();
         session.SetTimestamp(new FitDateTime(end));
-        session.SetStartTime(new FitDateTime(Start));
+        session.SetStartTime(new FitDateTime(begin));
         session.SetSport(sport);
         session.SetSubSport(subSport ?? SubSport.Generic);
         session.SetTotalTimerTime(seconds);

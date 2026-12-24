@@ -201,6 +201,15 @@ dotnet user-secrets set "PrivacyZone:CentreLongitude" "<lengtegraad>"
 dotnet user-secrets set "PrivacyZone:RadiusMetres" "500"
 ```
 
+**Oude activiteiten importeren:** het script haalt de activiteiten uit een Garmin-export ("Export Your Data") en
+schrijft `corrections.csv` met de echte afstanden van loopbandrondes die met gps aan zijn opgenomen. Kies een map
+buiten de repository. Upload daarna de bestanden op `/activities/upload` en `corrections.csv` op
+`/activities/corrections`.
+
+```bash
+dotnet run -c Release scripts/garmin-export.cs -- "<export>.zip" "<map>"
+```
+
 ## Cookie en CSRF
 
 De API herkent een gebruiker aan de cookie `PortfolioAuth`. De browser stuurt die vanzelf mee, ook als een andere

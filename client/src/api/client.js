@@ -14,12 +14,14 @@ export class ApiError extends Error {
   /**
    * @param {number} status HTTP status, or 0 when the API could not be reached
    * @param {Object<string, string[]>} errors with status 400: the messages per field, e.g. { Title: ['...'] }
+   * @param {string} [title] the API's own explanation, when it gives one (e.g. why a FIT file was refused)
    */
-  constructor(status, errors = {}) {
+  constructor(status, errors = {}, title = undefined) {
     super(messages[status] ?? 'The server did not respond as expected. Wait a moment and try again.');
     this.name = 'ApiError';
     this.status = status;
     this.errors = errors;
+    this.title = title;
   }
 }
 
@@ -65,12 +67,28 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
   if (method !== 'GET') headers['X-CSRF-TOKEN'] = await getCsrfToken(signal);
 
   const response = await send(path, { method, signal, headers, body: body && JSON.stringify(body) });
+  return readAnswer(response);
+}
 
+/**
+ * Sends one file to the API as a form (multipart/form-data), in the field "file", and returns the JSON from the answer.
+ * @param {string} path the part after /api, e.g. "/activities"
+ * @param {File} file
+ */
+export async function apiUpload(path, file, { signal } = {}) {
+  const body = new FormData();
+  body.append('file', file);
+  // No Content-Type of our own: the browser sets it, with the boundary between the parts of the form.
+  const headers = { 'X-CSRF-TOKEN': await getCsrfToken(signal) };
+  return readAnswer(await send(path, { method: 'POST', signal, headers, body }));
+}
+
+async function readAnswer(response) {
   if (!response.ok) {
     if (response.status === 401) sessionEndedListener?.();
-    // 401 and 403 have no body; a validation error (400) has the messages per field.
+    // 401 and 403 have no body; a validation error (400) has the messages per field; other problems may have a title.
     const problem = await response.json().catch(() => null);
-    throw new ApiError(response.status, problem?.errors);
+    throw new ApiError(response.status, problem?.errors, problem?.title);
   }
   return response.status === 204 ? null : response.json();
 }

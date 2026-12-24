@@ -2945,3 +2945,138 @@ button.badge {
     font-family: inherit;
     cursor: pointer;
 }
+
+/* ---- Activities: the editor pages (upload, distance corrections) ---- */
+/* The pages for an Editor or Admin, under "Signed in as" in the menu. */
+.nav-account__links {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+/* Wider than the other forms: the tables need the room. The full width, because a page centred with auto margins
+   would otherwise grow with a wide table instead of letting the table scroll. */
+.activity-tools {
+    width: 100%;
+    max-width: 880px;
+}
+
+.activity-tools__intro {
+    margin: 0 0 20px;
+    text-align: left;
+}
+
+.activity-tools section {
+    margin-top: 36px;
+    text-align: left;
+}
+
+.activity-tools section h2 {
+    margin-bottom: 8px;
+}
+
+/* A table of results or runs. It keeps its columns; on a narrow screen it scrolls by itself. */
+.table-scroll {
+    max-width: 100%;
+    margin-top: 16px;
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    text-align: left;
+}
+
+.data-table th,
+.data-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #cbd5e1;
+    vertical-align: top;
+}
+
+.data-table th {
+    color: #334155;
+    white-space: nowrap;
+}
+
+body.theme-dark .data-table th,
+body.theme-dark .data-table td {
+    border-bottom-color: #475569;
+}
+
+body.theme-dark .data-table th {
+    color: #cbd5e1;
+}
+
+/* The file names of the export are long and have no spaces. */
+.upload-results .data-table td:first-child {
+    overflow-wrap: anywhere;
+}
+
+.upload-results__progress {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+.upload-results__progress progress {
+    width: 100%;
+    height: 12px;
+}
+
+/* A refused file stands out by its word and a line, not only by colour. */
+.upload-results__row.is-refused td {
+    border-left: 4px solid #b91c1c;
+}
+
+.upload-results__row.is-refused td + td {
+    border-left: 0;
+}
+
+/* Times, distances and the field with Save stay on one line; on a narrow screen the table scrolls instead. */
+.corrections-table td {
+    white-space: nowrap;
+}
+
+/* One run's real distance: a small field, "km" and Save in one row, a mistake below it. */
+.correction-form__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.correction-form input {
+    width: 5.5em;
+    min-height: 40px;
+    padding: 6px 8px;
+    border: 1px solid #64748b;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1f2937;
+    font: inherit;
+}
+
+.correction-form input:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.correction-form input[aria-invalid="true"] {
+    border-color: #b91c1c;
+}
+
+.correction-form .form-error {
+    margin: 6px 0 0;
+    white-space: normal;
+}
+
+body.theme-dark .correction-form input {
+    border-color: #94a3b8;
+    background: #1f2933;
+    color: #f3f4f6;
+}
