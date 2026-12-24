@@ -51,8 +51,14 @@ public class Activity
     /// <summary>True when positions are left after the privacy zone was cut out, so there is a route to draw.</summary>
     public bool HasRoute { get; set; }
 
-    /// <summary>Hidden by an editor: not on the public pages.</summary>
-    public bool IsHidden { get; set; }
+    /// <summary>Published by an editor. Nothing is on the public pages until it is published.</summary>
+    public bool IsPublished { get; set; }
+
+    /// <summary>
+    /// What the run was for: one of Pfitzinger's run types (see Activities/RunTypes.cs), set by me. Null = not set
+    /// yet; the pages then show a guess (RunTypes.Estimate). Only runs have one.
+    /// </summary>
+    public string? Purpose { get; set; }
 
     /// <summary>SHA-256 of the FIT file, in hexadecimal: the same file can't be uploaded twice.</summary>
     public string FileHash { get; set; } = string.Empty;

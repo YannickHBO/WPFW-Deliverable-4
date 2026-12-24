@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  activityTitle, dayPartName, formatDuration, formatKilometres, formatSpeed, isOnFoot, sportName
+  activityTitle, dayPartName, formatDuration, formatKilometres, formatSpeed, isOnFoot, runTypeName, sportName
 } from '../activities/activityFormat.js';
-import { getActivities } from '../api/activities.js';
+import { getActivities, publishAll } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
@@ -94,9 +94,14 @@ export default function ActivitiesPage() {
 
       {status === 'success' && (
         <>
-          <p className="activity-totals" role="status">
-            {list.totalCount === 0 ? 'No activities match this filter.' : describeTotals(list)}
-          </p>
+          <div className="activity-totals-row">
+            <p className="activity-totals" role="status">
+              {list.totalCount === 0 ? 'No activities match this filter.' : describeTotals(list)}
+            </p>
+            {canEdit && list.unpublishedCount > 0 && (
+              <PublishAll count={list.unpublishedCount} sport={sport} year={year} onDone={() => setAttempt((n) => n + 1)} />
+            )}
+          </div>
           <ol className="activity-list">
             {list.items.map((activity) => (
               <ActivityRow key={activity.id} activity={activity} canEdit={canEdit} />
@@ -126,8 +131,9 @@ function ActivityRow({ activity, canEdit }) {
       <p className="activity-row__when">
         {formatDate(activity.date)} · {dayPartName(activity.dayPart)}
         {activity.title && ` · ${sportName(activity.sport, activity.subSport)}`}
-        {canEdit && activity.isHidden && <span className="activity-flag">Hidden</span>}
-        {canEdit && !activity.isHidden && !activity.isPublic && <span className="activity-flag">Not public</span>}
+        {activity.purpose && ` · ${runTypeName(activity.purpose)}`}
+        {canEdit && !activity.isPublished && <span className="activity-flag">Not published</span>}
+        {canEdit && activity.isPublished && !activity.isPublic && <span className="activity-flag">Not public</span>}
       </p>
       <dl className="activity-stats">
         <div>
@@ -148,5 +154,59 @@ function ActivityRow({ activity, canEdit }) {
         </div>
       </dl>
     </li>
+  );
+}
+
+/**
+ * For an editor: publishes everything in the filter at once, after a confirmation. Nothing is public until it is
+ * published, and the history from the Garmin export is about 400 activities.
+ */
+function PublishAll({ count, sport, year, onDone }) {
+  const dialogRef = useRef(null);
+  const titleId = useId();
+  const [state, setState] = useState({ busy: false, error: '' });
+  const what = `${count} ${count === 1 ? 'activity' : 'activities'}`;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    return () => dialog.close();
+  }, []);
+
+  async function publish() {
+    setState({ busy: true, error: '' });
+    try {
+      await publishAll({ sport, year });
+      dialogRef.current.close();
+      setState({ busy: false, error: '' });
+      onDone();
+    } catch (error) {
+      setState({ busy: false, error: error.message });
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="button button--secondary activity-publish-all"
+        aria-label={`Publish ${what}`}
+        onClick={() => dialogRef.current.showModal()}
+      >
+        Publish {count}
+      </button>
+      <dialog ref={dialogRef} className="confirm-dialog" aria-labelledby={titleId}>
+        <h2 id={titleId}>Publish {what}?</h2>
+        <p>Visitors will see them.</p>
+        <p className="form-message is-error" role="alert">{state.error}</p>
+        <div className="actions">
+          <button type="button" className="button button--secondary" onClick={() => dialogRef.current.close()}>
+            Cancel
+          </button>
+          <button type="button" className="button" onClick={publish} disabled={state.busy}>
+            {state.busy ? 'Publishing...' : 'Publish'}
+          </button>
+        </div>
+      </dialog>
+    </>
   );
 }

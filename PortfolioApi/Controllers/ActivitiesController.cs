@@ -11,9 +11,9 @@ using PortfolioApi.Services;
 namespace PortfolioApi.Controllers;
 
 /// <summary>
-/// My Garmin activities. Reading is public, but visitors only see the public sports (ActivityRules.PublicSports) and
-/// nothing an editor hid; a hidden activity answers 404, as if it didn't exist. Everything else requires the policy
-/// CanEditContent (Editor or Admin).
+/// My Garmin activities. Reading is public, but visitors only see what an editor published, and only of the public
+/// sports (ActivityRules.PublicSports); anything else answers 404, as if it didn't exist. Everything else requires the
+/// policy CanEditContent (Editor or Admin).
 /// </summary>
 [ApiController]
 [Route("api/activities")]
@@ -35,7 +35,7 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
         [Range(1, ActivityRules.MaxPageSize)] int take = 30) =>
         Ok(await activityService.ListAsync(sport, year, skip, take, await IsEditorAsync()));
 
-    /// <summary>One activity with its splits, heart-rate zones and best efforts.</summary>
+    /// <summary>One activity with its splits, heart-rate zones, best efforts and, for a run, its grade.</summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType<ActivityDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -70,7 +70,7 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
         return File(json.ToArray(), "application/json");
     }
 
-    /// <summary>My own title (empty = the automatic one) and whether the activity is hidden from the public pages.</summary>
+    /// <summary>My own title (empty = the automatic one) and whether the activity is on the public pages.</summary>
     [HttpPut("{id:int}")]
     [Authorize(Policy = Policies.CanEditContent)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -79,7 +79,45 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, UpdateActivityDto dto) =>
-        await activityService.UpdateAsync(id, dto.Title, dto.IsHidden!.Value) ? NoContent() : NotFound();
+        await activityService.UpdateAsync(id, dto.Title, dto.IsPublished!.Value) ? NoContent() : NotFound();
+
+    /// <summary>What a run was for: one of Pfitzinger's run types (see RunTypes), or null to go back to the guess.</summary>
+    [HttpPut("{id:int}/purpose")]
+    [Authorize(Policy = Policies.CanEditContent)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetPurpose(int id, SetPurposeDto dto)
+    {
+        if (dto.Purpose is not null && RunTypes.Find(dto.Purpose) is null)
+        {
+            ModelState.AddModelError(nameof(dto.Purpose), "Choose one of the run types.");
+            return ValidationProblem();
+        }
+        return await activityService.SetPurposeAsync(id, dto.Purpose) switch
+        {
+            SetPurposeOutcome.Saved => NoContent(),
+            SetPurposeOutcome.NotARun => Problem(statusCode: StatusCodes.Status400BadRequest, title: "Only runs have a purpose."),
+            _ => NotFound()
+        };
+    }
+
+    /// <summary>
+    /// Publishes every activity in the filter that isn't published yet, of the public sports only. For the history
+    /// from the Garmin export: about 400 activities at once.
+    /// </summary>
+    /// <param name="sport">Only this sport.</param>
+    /// <param name="year">Only this year.</param>
+    [HttpPost("publish")]
+    [Authorize(Policy = Policies.CanEditContent)]
+    [ProducesResponseType<PublishResultDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<PublishResultDto>> PublishAll([StringLength(40)] string? sport, [Range(2000, 2100)] int? year) =>
+        Ok(new PublishResultDto(await activityService.PublishAllAsync(sport, year)));
 
     /// <summary>Deletes an activity with its measurements; its FIT file can then be uploaded again.</summary>
     [HttpDelete("{id:int}")]
@@ -167,7 +205,7 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
     public async Task<IActionResult> SetCorrectedDistance(int id, SetCorrectedDistanceDto dto) =>
         await activityService.SetCorrectedDistanceAsync(id, dto.CorrectedDistanceM) ? NoContent() : NotFound();
 
-    /// <summary>Editors also see hidden activities and the sports that aren't public.</summary>
+    /// <summary>Editors also see unpublished activities and the sports that aren't public.</summary>
     private async Task<bool> IsEditorAsync() =>
         (await authorization.AuthorizeAsync(User, Policies.CanEditContent)).Succeeded;
 }

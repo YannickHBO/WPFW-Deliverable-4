@@ -17,6 +17,27 @@ export function sportName(sport, subSport) {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
+/** Pete Pfitzinger's run types (Advanced Marathoning), from easy to race, as the API names them. */
+export const runTypes = [
+  ['recovery', 'Recovery'],
+  ['recovery_speed', 'Recovery + speed'],
+  ['general_aerobic', 'General aerobic'],
+  ['general_aerobic_speed', 'General aerobic + speed'],
+  ['medium_long', 'Medium-long'],
+  ['long', 'Long'],
+  ['marathon_pace', 'Marathon pace'],
+  ['lactate_threshold', 'Lactate threshold'],
+  ['vo2max', 'VO2max'],
+  ['tune_up_race', 'Tune-up race'],
+  ['dress_rehearsal', 'Dress rehearsal'],
+  ['race', 'Race']
+];
+
+const runTypeNames = new Map(runTypes);
+
+/** "general_aerobic" as "General aerobic". */
+export const runTypeName = (code) => runTypeNames.get(code) ?? code.replaceAll('_', ' ');
+
 /** 8810 as "8.81 km". */
 export const formatDistance = (metres) => `${(metres / 1000).toFixed(2)} km`;
 

@@ -1,7 +1,8 @@
 import { apiRequest, apiUpload } from './client.js';
 
-// My Garmin activities. Reading is public; uploading, correcting, renaming, hiding and deleting: only an Editor or
-// Admin. The API cuts the privacy zone out of every route before it stores anything.
+// My Garmin activities. Reading is public, but visitors only get what I published; uploading, correcting, renaming,
+// publishing, setting a purpose and deleting: only an Editor or Admin. The API cuts the privacy zone out of every
+// route before it stores anything.
 
 /**
  * @typedef {{id:number, startTime:string, sport:string, subSport:string|null, isIndoor:boolean, distanceM:number,
@@ -27,11 +28,14 @@ export const applyCorrections = (lines) => apiRequest('/activities/corrections',
 /**
  * @typedef {{id:number, date:string, dayPart:'morning'|'afternoon'|'evening', sport:string, subSport:string|null,
  *   isIndoor:boolean, title:string|null, distanceM:number|null, distanceIsCorrected:boolean, timerSeconds:number,
- *   avgHr:number|null, ascentM:number|null, hasRoute:boolean, isHidden:boolean, isPublic:boolean}} ActivitySummary
+ *   avgHr:number|null, ascentM:number|null, hasRoute:boolean, isPublished:boolean, isPublic:boolean, purpose:string|null,
+ *   purposeIsEstimated:boolean}} ActivitySummary
  *   date: the watch's local date, "2026-06-01"; the clock time is never sent
+ *   purpose: one of runTypes (activityFormat.js), a guess while purposeIsEstimated; null for walks and hikes
  * @param {{sport?:string, year?:number, skip?:number, take?:number}} filter
  * @returns {Promise<{items:ActivitySummary[], totalCount:number, totalDistanceM:number, totalSeconds:number,
- *   years:number[], sports:string[]}>} visitors get the public activities, editors all of them
+ *   years:number[], sports:string[], unpublishedCount:number}>} visitors get the published activities of the public
+ *   sports, editors all of them; unpublishedCount: for editors, what "Publish all" would publish
  */
 export function getActivities(signal, { sport, year, skip = 0, take = 30 } = {}) {
   const query = new URLSearchParams({ skip, take });
@@ -44,7 +48,13 @@ export function getActivities(signal, { sport, year, skip = 0, take = 30 } = {})
  * @returns {Promise<{summary:ActivitySummary, maxHr:number|null, elapsedSeconds:number,
  *   splits:{index:number, distanceM:number, seconds:number, avgHr:number|null, ascentM:number|null}[],
  *   zones:{zone:number, minBpm:number|null, maxBpm:number|null, seconds:number}[],
- *   bestEfforts:{distanceM:number, seconds:number, isRecord:boolean}[]}>}
+ *   bestEfforts:{distanceM:number, seconds:number, isRecord:boolean}[], grade:RunGrade|null}>}
+ * @typedef {{verdict:'on_target'|'partly'|'off_target'|'not_judged',
+ *   reason:'in_band'|'easier'|'harder'|'too_short'|'no_heart_rate'|'intervals'|'race',
+ *   bandMinBpm:number|null, bandMaxBpm:number|null, skippedSeconds:number, countedSeconds:number,
+ *   belowSeconds:number, inBandSeconds:number, aboveSeconds:number, segmentSeconds:number|null,
+ *   targetSeconds:number|null}} RunGrade
+ *   segmentSeconds and targetSeconds: only for workouts (marathon pace, threshold, dress rehearsal)
  */
 export const getActivity = (signal, id) => apiRequest(`/activities/${encodeURIComponent(id)}`, { signal });
 
@@ -56,9 +66,25 @@ export const getActivity = (signal, id) => apiRequest(`/activities/${encodeURICo
  */
 export const getActivityStreams = (signal, id) => apiRequest(`/activities/${encodeURIComponent(id)}/streams`, { signal });
 
-/** @param {{title:string|null, isHidden:boolean}} changes an empty title goes back to the automatic one */
+/** @param {{title:string|null, isPublished:boolean}} changes an empty title goes back to the automatic one */
 export const updateActivity = (id, changes) =>
   apiRequest(`/activities/${encodeURIComponent(id)}`, { method: 'PUT', body: changes });
+
+/** @param {string|null} purpose one of runTypes, or null to go back to the guess */
+export const setPurpose = (id, purpose) =>
+  apiRequest(`/activities/${encodeURIComponent(id)}/purpose`, { method: 'PUT', body: { purpose } });
+
+/**
+ * Publishes everything in the filter that isn't published yet (public sports only).
+ * @returns {Promise<{published:number}>}
+ */
+export function publishAll({ sport, year } = {}) {
+  const query = new URLSearchParams();
+  if (sport) query.set('sport', sport);
+  if (year) query.set('year', year);
+  const search = query.toString();
+  return apiRequest(`/activities/publish${search ? `?${search}` : ''}`, { method: 'POST' });
+}
 
 export const deleteActivity = (id) => apiRequest(`/activities/${encodeURIComponent(id)}`, { method: 'DELETE' });
 

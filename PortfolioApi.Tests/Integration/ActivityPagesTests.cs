@@ -41,24 +41,34 @@ public class ActivityPagesTests
         return (await response.ReadAsync<ActivityUploadDto>()).Id;
     }
 
-    /// <summary>A run, a ride (not a public sport) and a walk an editor hid.</summary>
-    private static async Task<(int Run, int Ride, int HiddenWalk)> ArrangeThreeAsync(HttpClient editor)
+    private static async Task SetPublishedAsync(HttpClient editor, int id, bool published) =>
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await editor.PutAsJsonAsync($"{Activities}/{id}", new { title = (string?)null, isPublished = published })).StatusCode);
+
+    /// <summary>Uploads and publishes, for the tests about what visitors see.</summary>
+    private static async Task<int> UploadPublishedAsync(HttpClient editor, byte[] file)
+    {
+        var id = await UploadAsync(editor, file);
+        await SetPublishedAsync(editor, id, true);
+        return id;
+    }
+
+    /// <summary>A published run, a published ride (not a public sport) and a walk that isn't published.</summary>
+    private static async Task<(int Run, int Ride, int UnpublishedWalk)> ArrangeThreeAsync(HttpClient editor)
     {
         var (lat, lon) = FitFiles.EastOfZone(2000);
-        var run = await UploadAsync(editor, OutdoorRun());
-        var ride = await UploadAsync(editor, FitFiles.Activity(FitFiles.East(lat, lon, 8, 600), Sport.Cycling,
+        var run = await UploadPublishedAsync(editor, OutdoorRun());
+        var ride = await UploadPublishedAsync(editor, FitFiles.Activity(FitFiles.East(lat, lon, 8, 600), Sport.Cycling,
             start: FitFiles.Start.AddHours(1)));
         var walk = await UploadAsync(editor, FitFiles.Activity(FitFiles.East(lat, lon, 1.4, 600), Sport.Walking,
             start: FitFiles.Start.AddHours(2)));
-        Assert.Equal(HttpStatusCode.NoContent,
-            (await editor.PutAsJsonAsync($"{Activities}/{walk}", new { title = (string?)null, isHidden = true })).StatusCode);
         return (run, ride, walk);
     }
 
     // ---------- What visitors see ----------
 
     [Fact]
-    public async Task List_Anonymous_ShowsOnlyPublicSportsThatAreNotHidden()
+    public async Task List_Anonymous_ShowsOnlyPublishedActivitiesOfPublicSports()
     {
         // Arrange
         using var factory = new PortfolioApiFactory();
@@ -71,8 +81,9 @@ public class ActivityPagesTests
 
         // Assert
         var item = Assert.Single(list!.Items);
-        Assert.Equal((run, true, false), (item.Id, item.IsPublic, item.IsHidden));
+        Assert.Equal((run, true, true), (item.Id, item.IsPublic, item.IsPublished));
         Assert.Equal(1, list.TotalCount);
+        Assert.Equal(0, list.UnpublishedCount);
         Assert.Equal(["running"], list.Sports);
         Assert.Equal([2026], list.Years);
     }
@@ -90,8 +101,9 @@ public class ActivityPagesTests
 
         // Assert: newest first.
         Assert.Equal([walk, ride, run], list!.Items.Select(a => a.Id));
-        Assert.Equal([(false, true), (false, false), (true, false)], list.Items.Select(a => (a.IsPublic, a.IsHidden)));
+        Assert.Equal([(false, false), (false, true), (true, true)], list.Items.Select(a => (a.IsPublic, a.IsPublished)));
         Assert.Equal(["cycling", "running", "walking"], list.Sports);
+        Assert.Equal(1, list.UnpublishedCount); // The walk; the ride is published, but no public sport.
     }
 
     [Fact]
@@ -100,7 +112,7 @@ public class ActivityPagesTests
         // Arrange: FitFiles.Start is 07:00 UTC, 09:00 in Dutch summer time.
         using var factory = new PortfolioApiFactory();
         var editor = await factory.CreateClientAsync(RoleNames.Editor);
-        var id = await UploadAsync(editor, OutdoorRun());
+        var id = await UploadPublishedAsync(editor, OutdoorRun());
         var anonymous = factory.CreateBrowserClient();
 
         // Act
@@ -125,8 +137,8 @@ public class ActivityPagesTests
         using var factory = new PortfolioApiFactory();
         var editor = await factory.CreateClientAsync(RoleNames.Editor);
         var (lat, lon) = FitFiles.EastOfZone(2000);
-        for (var day = 0; day < 3; day++) await UploadAsync(editor, OutdoorRun(start: FitFiles.Start.AddDays(day)));
-        await UploadAsync(editor, FitFiles.Activity(FitFiles.East(lat, lon, 1.4, 600), Sport.Walking,
+        for (var day = 0; day < 3; day++) await UploadPublishedAsync(editor, OutdoorRun(start: FitFiles.Start.AddDays(day)));
+        await UploadPublishedAsync(editor, FitFiles.Activity(FitFiles.East(lat, lon, 1.4, 600), Sport.Walking,
             start: FitFiles.Start.AddDays(5)));
         var anonymous = factory.CreateBrowserClient();
 
@@ -168,7 +180,7 @@ public class ActivityPagesTests
     }
 
     [Fact]
-    public async Task GetAndStreams_HiddenOrNotPublic_Return404ForVisitorsButNotForEditors()
+    public async Task GetAndStreams_UnpublishedOrNotPublic_Return404ForVisitorsButNotForEditors()
     {
         // Arrange
         using var factory = new PortfolioApiFactory();
@@ -202,7 +214,7 @@ public class ActivityPagesTests
         // Arrange: 3 km at 4 m/s (250 s per km), heart rate 150: zone 3 (144-156) for heart-rate reserve 184/49.
         using var factory = new PortfolioApiFactory();
         var editor = await factory.CreateClientAsync(RoleNames.Editor);
-        var id = await UploadAsync(editor, OutdoorRun());
+        var id = await UploadPublishedAsync(editor, OutdoorRun());
         var anonymous = factory.CreateBrowserClient();
 
         // Act
@@ -227,8 +239,8 @@ public class ActivityPagesTests
         // Arrange: a fast run (4 m/s) and a slow one (3 m/s), both over 1 km.
         using var factory = new PortfolioApiFactory();
         var editor = await factory.CreateClientAsync(RoleNames.Editor);
-        var fast = await UploadAsync(editor, OutdoorRun(4, 750));
-        var slow = await UploadAsync(editor, OutdoorRun(3, 1000, FitFiles.Start.AddDays(1)));
+        var fast = await UploadPublishedAsync(editor, OutdoorRun(4, 750));
+        var slow = await UploadPublishedAsync(editor, OutdoorRun(3, 1000, FitFiles.Start.AddDays(1)));
 
         async Task<bool> KilometreIsRecordAsync(int id) =>
             (await editor.GetFromJsonAsync<ActivityDetailDto>($"{Activities}/{id}", Json.Options))!
@@ -236,12 +248,12 @@ public class ActivityPagesTests
 
         // Act
         var before = (await KilometreIsRecordAsync(fast), await KilometreIsRecordAsync(slow));
-        await editor.PutAsJsonAsync($"{Activities}/{fast}", new { title = (string?)null, isHidden = true });
-        var afterHiding = (await KilometreIsRecordAsync(fast), await KilometreIsRecordAsync(slow));
+        await SetPublishedAsync(editor, fast, false);
+        var afterUnpublishing = (await KilometreIsRecordAsync(fast), await KilometreIsRecordAsync(slow));
 
-        // Assert: a hidden run doesn't hold a record.
+        // Assert: a run that isn't published doesn't hold a record.
         Assert.Equal((true, false), before);
-        Assert.Equal((false, true), afterHiding);
+        Assert.Equal((false, true), afterUnpublishing);
     }
 
     [Fact]
@@ -250,7 +262,7 @@ public class ActivityPagesTests
         // Arrange: a run from the zone's centre, so the stored stream has had the zone cut out.
         using var factory = new PortfolioApiFactory();
         var editor = await factory.CreateClientAsync(RoleNames.Editor);
-        var id = await UploadAsync(editor, FitFiles.Activity(FitFiles.East(FitFiles.ZoneLatitude, FitFiles.ZoneLongitude, 3.5, 857)));
+        var id = await UploadPublishedAsync(editor, FitFiles.Activity(FitFiles.East(FitFiles.ZoneLatitude, FitFiles.ZoneLongitude, 3.5, 857)));
         var anonymous = factory.CreateBrowserClient();
         var gzipped = new HttpRequestMessage(HttpMethod.Get, $"{Activities}/{id}/streams");
         gzipped.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("gzip"));
@@ -285,9 +297,9 @@ public class ActivityPagesTests
         string? TitleOf(ActivityDetailDto? detail) => detail!.Summary.Title;
 
         // Act
-        var set = await editor.PutAsJsonAsync($"{Activities}/{id}", new { title = "  Along the beach ", isHidden = false });
+        var set = await editor.PutAsJsonAsync($"{Activities}/{id}", new { title = "  Along the beach ", isPublished = false });
         var afterSet = TitleOf(await editor.GetFromJsonAsync<ActivityDetailDto>($"{Activities}/{id}", Json.Options));
-        await editor.PutAsJsonAsync($"{Activities}/{id}", new { title = "   ", isHidden = false });
+        await editor.PutAsJsonAsync($"{Activities}/{id}", new { title = "   ", isPublished = false });
         var afterClear = TitleOf(await editor.GetFromJsonAsync<ActivityDetailDto>($"{Activities}/{id}", Json.Options));
 
         // Assert
@@ -306,13 +318,13 @@ public class ActivityPagesTests
 
         // Act
         var tooLong = await editor.PutAsJsonAsync($"{Activities}/{id}",
-            new { title = new string('a', ActivityRules.MaxTitleLength + 1), isHidden = false });
-        var noHidden = await editor.PutAsJsonAsync($"{Activities}/{id}", new { title = "Run" });
-        var unknown = await editor.PutAsJsonAsync($"{Activities}/999", new { title = "Run", isHidden = false });
+            new { title = new string('a', ActivityRules.MaxTitleLength + 1), isPublished = false });
+        var noPublished = await editor.PutAsJsonAsync($"{Activities}/{id}", new { title = "Run" });
+        var unknown = await editor.PutAsJsonAsync($"{Activities}/999", new { title = "Run", isPublished = false });
 
         // Assert
         Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.NotFound),
-            (tooLong.StatusCode, noHidden.StatusCode, unknown.StatusCode));
+            (tooLong.StatusCode, noPublished.StatusCode, unknown.StatusCode));
     }
 
     [Fact]
@@ -350,12 +362,131 @@ public class ActivityPagesTests
         foreach (var (client, expected) in new[] { (anonymous, HttpStatusCode.Unauthorized), (guest, HttpStatusCode.Forbidden) })
         {
             // Act
-            var update = await client.PutAsJsonAsync($"{Activities}/{id}", new { title = "Mine now", isHidden = true });
+            var update = await client.PutAsJsonAsync($"{Activities}/{id}", new { title = "Mine now", isPublished = true });
+            var purpose = await client.PutAsJsonAsync($"{Activities}/{id}/purpose", new { purpose = "long" });
+            var publish = await client.PostAsync($"{Activities}/publish", null);
             var delete = await client.DeleteAsync($"{Activities}/{id}");
 
             // Assert
-            Assert.Equal((expected, expected), (update.StatusCode, delete.StatusCode));
+            Assert.Equal((expected, expected, expected, expected),
+                (update.StatusCode, purpose.StatusCode, publish.StatusCode, delete.StatusCode));
         }
-        Assert.Equal(1, await factory.WithDbAsync(db => db.Activities.CountAsync(a => !a.IsHidden && a.Title == null)));
+        Assert.Equal(1, await factory.WithDbAsync(db =>
+            db.Activities.CountAsync(a => !a.IsPublished && a.Title == null && a.Purpose == null)));
+    }
+
+    // ---------- Publishing ----------
+
+    [Fact]
+    public async Task Upload_IsNotPublished_SoVisitorsDoNotSeeIt()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var id = await UploadAsync(editor, OutdoorRun());
+        var anonymous = factory.CreateBrowserClient();
+
+        // Act
+        var list = (await anonymous.GetFromJsonAsync<ActivityListDto>(Activities, Json.Options))!;
+        var detail = await anonymous.GetAsync($"{Activities}/{id}");
+        var asEditor = (await editor.GetFromJsonAsync<ActivityListDto>(Activities, Json.Options))!;
+
+        // Assert
+        Assert.Empty(list.Items);
+        Assert.Equal(HttpStatusCode.NotFound, detail.StatusCode);
+        Assert.Equal((false, false), (asEditor.Items[0].IsPublished, asEditor.Items[0].IsPublic));
+        Assert.Equal(1, asEditor.UnpublishedCount);
+    }
+
+    [Fact]
+    public async Task PublishAll_PublishesOnlyPublicSportsInTheFilter()
+    {
+        // Arrange: two runs in 2026, one in 2025, and a ride in 2026.
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var (lat, lon) = FitFiles.EastOfZone(2000);
+        await UploadAsync(editor, OutdoorRun());
+        await UploadAsync(editor, OutdoorRun(start: FitFiles.Start.AddDays(1)));
+        var lastYear = await UploadAsync(editor, OutdoorRun(start: FitFiles.Start.AddYears(-1)));
+        var ride = await UploadAsync(editor, FitFiles.Activity(FitFiles.East(lat, lon, 8, 600), Sport.Cycling,
+            start: FitFiles.Start.AddHours(1)));
+
+        // Act
+        var first = await editor.PostAsync($"{Activities}/publish?year=2026", null);
+        var again = await editor.PostAsync($"{Activities}/publish?year=2026", null);
+
+        // Assert
+        Assert.Equal(2, (await first.ReadAsync<PublishResultDto>()).Published);
+        Assert.Equal(0, (await again.ReadAsync<PublishResultDto>()).Published);
+        var published = await factory.WithDbAsync(db =>
+            db.Activities.Where(a => a.IsPublished).Select(a => a.Id).ToListAsync());
+        Assert.DoesNotContain(lastYear, published);
+        Assert.DoesNotContain(ride, published);
+        Assert.Equal(2, published.Count);
+    }
+
+    // ---------- Purpose and grade ----------
+
+    [Fact]
+    public async Task Run_WithoutPurpose_GetsAGuess_AndIsGradedOnIt()
+    {
+        // Arrange: 12.5 minutes at heart rate 150, 75% of the reserve: the guess is a marathon-pace run.
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var id = await UploadAsync(editor, OutdoorRun());
+
+        // Act
+        var detail = (await editor.GetFromJsonAsync<ActivityDetailDto>($"{Activities}/{id}", Json.Options))!;
+
+        // Assert: 12.5 minutes in the band is less than half the 30 minutes asked for.
+        Assert.Equal(("marathon_pace", true), (detail.Summary.Purpose, detail.Summary.PurposeIsEstimated));
+        Assert.Equal(("off_target", "too_short"), (detail.Grade!.Verdict, detail.Grade.Reason));
+        Assert.Equal((149, 162), (detail.Grade.BandMinBpm, detail.Grade.BandMaxBpm));
+    }
+
+    [Fact]
+    public async Task SetPurpose_ChangesTheGrade_AndNullGoesBackToTheGuess()
+    {
+        // Arrange: heart rate 150 is inside the medium-long band (138-153).
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var id = await UploadAsync(editor, OutdoorRun());
+        async Task<ActivityDetailDto> DetailAsync() =>
+            (await editor.GetFromJsonAsync<ActivityDetailDto>($"{Activities}/{id}", Json.Options))!;
+
+        // Act
+        var set = await editor.PutAsJsonAsync($"{Activities}/{id}/purpose", new { purpose = "medium_long" });
+        var afterSet = await DetailAsync();
+        await editor.PutAsJsonAsync($"{Activities}/{id}/purpose", new { purpose = (string?)null });
+        var afterClear = await DetailAsync();
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, set.StatusCode);
+        Assert.Equal(("medium_long", false), (afterSet.Summary.Purpose, afterSet.Summary.PurposeIsEstimated));
+        Assert.Equal(("on_target", "in_band"), (afterSet.Grade!.Verdict, afterSet.Grade.Reason));
+        Assert.Equal(("marathon_pace", true), (afterClear.Summary.Purpose, afterClear.Summary.PurposeIsEstimated));
+    }
+
+    [Fact]
+    public async Task SetPurpose_UnknownTypeWalkOrUnknownId_Returns400Or404()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var (lat, lon) = FitFiles.EastOfZone(2000);
+        var run = await UploadAsync(editor, OutdoorRun());
+        var walk = await UploadAsync(editor, FitFiles.Activity(FitFiles.East(lat, lon, 1.4, 600), Sport.Walking,
+            start: FitFiles.Start.AddHours(2)));
+
+        // Act
+        var unknownType = await editor.PutAsJsonAsync($"{Activities}/{run}/purpose", new { purpose = "fartlek" });
+        var onWalk = await editor.PutAsJsonAsync($"{Activities}/{walk}/purpose", new { purpose = "long" });
+        var unknownId = await editor.PutAsJsonAsync($"{Activities}/999/purpose", new { purpose = "long" });
+        var walkDetail = (await editor.GetFromJsonAsync<ActivityDetailDto>($"{Activities}/{walk}", Json.Options))!;
+
+        // Assert
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.NotFound),
+            (unknownType.StatusCode, onWalk.StatusCode, unknownId.StatusCode));
+        Assert.Equal((null, false, null), (walkDetail.Summary.Purpose, walkDetail.Summary.PurposeIsEstimated, walkDetail.Grade));
     }
 }

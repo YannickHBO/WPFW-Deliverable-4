@@ -21,7 +21,7 @@ public interface IActivityService
     /// <summary>The lines of the corrections file: each goes to the indoor activity that started within a minute of it.</summary>
     Task<DistanceCorrectionsResultDto> ApplyCorrectionsAsync(IReadOnlyList<DistanceCorrectionLineDto> lines);
 
-    /// <summary>The overview, newest first. Visitors only get public activities; editors get all of them.</summary>
+    /// <summary>The overview, newest first. Visitors only get published activities of a public sport; editors get all.</summary>
     /// <param name="sport">Only this sport; null = all.</param>
     /// <param name="year">Only this year (by the watch's local date); null = all.</param>
     Task<ActivityListDto> ListAsync(string? sport, int? year, int skip, int take, bool asEditor);
@@ -32,9 +32,16 @@ public interface IActivityService
     /// <summary>The stored measurements as they are: gzip-compressed JSON. Null like GetAsync.</summary>
     Task<byte[]?> GetStreamAsync(int id, bool asEditor);
 
-    /// <summary>My own title (null or empty = the automatic one) and whether it is hidden.</summary>
+    /// <summary>My own title (null or empty = the automatic one) and whether it is published.</summary>
     /// <returns>False when there is no activity with this id.</returns>
-    Task<bool> UpdateAsync(int id, string? title, bool isHidden);
+    Task<bool> UpdateAsync(int id, string? title, bool isPublished);
+
+    /// <summary>Publishes every activity of a public sport in the filter that isn't published yet.</summary>
+    /// <returns>How many were published.</returns>
+    Task<int> PublishAllAsync(string? sport, int? year);
+
+    /// <summary>A run's purpose: one of RunTypes.All (checked by the controller), or null to go back to the guess.</summary>
+    Task<SetPurposeOutcome> SetPurposeAsync(int id, string? purpose);
 
     /// <summary>Deletes an activity with everything belonging to it. Its FIT file can then be uploaded again.</summary>
     /// <returns>False when there is no activity with this id.</returns>
@@ -43,6 +50,14 @@ public interface IActivityService
 
 /// <summary>What happened to an upload; Activity is only set when it was Stored.</summary>
 public record ActivityUploadResult(ActivityUploadOutcome Outcome, ActivityUploadDto? Activity = null, string? Reason = null);
+
+public enum SetPurposeOutcome
+{
+    Saved,
+    NotFound,
+    /// <summary>Only runs have a purpose.</summary>
+    NotARun
+}
 
 public enum ActivityUploadOutcome
 {

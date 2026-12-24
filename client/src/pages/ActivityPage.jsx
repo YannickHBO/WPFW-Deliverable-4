@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  activityTitle, dayPartName, formatDuration, formatKilometres, formatPace, formatSpeed, isOnFoot, sportName
+  activityTitle, dayPartName, formatDuration, formatKilometres, formatPace, formatSpeed, isOnFoot, runTypeName,
+  runTypes, sportName
 } from '../activities/activityFormat.js';
 import RouteMap from '../activities/RouteMap.jsx';
+import RunGrade from '../activities/RunGrade.jsx';
 import StreamCharts from '../activities/StreamCharts.jsx';
 import { buildSeries } from '../activities/streamSeries.js';
 import ZoneBar from '../activities/ZoneBar.jsx';
-import { deleteActivity, getActivity, getActivityStreams, updateActivity } from '../api/activities.js';
+import { deleteActivity, getActivity, getActivityStreams, setPurpose, updateActivity } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
-import FormField from '../components/FormField.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useApiData from '../hooks/useApiData.js';
@@ -49,6 +50,9 @@ function ActivityDetail({ activity }) {
   // What an editor changed here, on top of what the API sent: no reload, so the message after saving stays.
   const [changes, setChanges] = useState({});
   const summary = useMemo(() => ({ ...activity.summary, ...changes }), [activity.summary, changes]);
+  // The API grades: after a new purpose, the page asks again and keeps the new grade here.
+  const [grade, setGrade] = useState(activity.grade);
+  const change = (saved) => setChanges((current) => ({ ...current, ...saved }));
   const onFoot = isOnFoot(summary.sport);
 
   const stats = [
@@ -66,9 +70,9 @@ function ActivityDetail({ activity }) {
       <p className="activity-page__when">
         {formatDate(summary.date)} · {dayPartName(summary.dayPart)} · {sportName(summary.sport, summary.subSport)}
         {summary.isIndoor && ' · indoors'}
-        {canEdit && summary.isHidden && <span className="activity-flag">Hidden</span>}
-        {canEdit && !summary.isHidden && !summary.isPublic && <span className="activity-flag">Not public</span>}
+        {canEdit && summary.isPublished && !summary.isPublic && <span className="activity-flag">Not public</span>}
       </p>
+      {canEdit && <PublishSwitch summary={summary} onChanged={change} />}
 
       <dl className="stat-tiles">
         {stats.map(([label, value]) => (
@@ -80,6 +84,15 @@ function ActivityDetail({ activity }) {
       </dl>
       {summary.distanceIsCorrected && (
         <p className="activity-page__note">The distance comes from Garmin Connect: the watch can't measure it on a treadmill.</p>
+      )}
+
+      {grade && (
+        <RunGrade
+          purpose={summary.purpose}
+          isEstimated={summary.purposeIsEstimated}
+          grade={grade}
+          control={canEdit && <PurposeSelect summary={summary} onChanged={change} onGraded={setGrade} />}
+        />
       )}
 
       <Measurements summary={activity.summary} />
@@ -95,7 +108,7 @@ function ActivityDetail({ activity }) {
       {activity.splits.length > 0 && <Splits activity={activity} />}
       {activity.bestEfforts.length > 0 && <BestEfforts efforts={activity.bestEfforts} />}
 
-      {canEdit && <EditorTools summary={summary} onChanged={(saved) => setChanges((current) => ({ ...current, ...saved }))} />}
+      {canEdit && <EditorTools summary={summary} onChanged={change} />}
     </article>
   );
 }
@@ -200,25 +213,95 @@ function BestEfforts({ efforts }) {
   );
 }
 
-/** Rename, hide or delete: only for an Editor or Admin. The API checks the role itself. */
+/** For an editor: a switch that publishes or unpublishes the activity at once. */
+function PublishSwitch({ summary, onChanged }) {
+  const [state, setState] = useState({ busy: false, error: '' });
+
+  async function toggle() {
+    const isPublished = !summary.isPublished;
+    setState({ busy: true, error: '' });
+    try {
+      await updateActivity(summary.id, { title: summary.title, isPublished });
+      // The API decides what is public (published and a public sport), so the page asks instead of guessing.
+      const fresh = await getActivity(undefined, summary.id);
+      onChanged({ isPublished: fresh.summary.isPublished, isPublic: fresh.summary.isPublic });
+      setState({ busy: false, error: '' });
+    } catch (error) {
+      setState({ busy: false, error: error.message });
+    }
+  }
+
+  return (
+    <div className="publish-switch-row">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={summary.isPublished}
+        className="publish-switch"
+        onClick={toggle}
+        disabled={state.busy}
+      >
+        <span className="publish-switch__track" aria-hidden="true"><span className="publish-switch__thumb" /></span>
+        Published
+      </button>
+      {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
+    </div>
+  );
+}
+
+/** For an editor: the run type in place of its name. Saves on change; the API grades again. */
+function PurposeSelect({ summary, onChanged, onGraded }) {
+  const [state, setState] = useState({ busy: false, error: '', saved: false });
+
+  async function choose(event) {
+    setState({ busy: true, error: '', saved: false });
+    try {
+      await setPurpose(summary.id, event.target.value || null);
+      const fresh = await getActivity(undefined, summary.id);
+      onChanged({ purpose: fresh.summary.purpose, purposeIsEstimated: fresh.summary.purposeIsEstimated });
+      onGraded(fresh.grade);
+      setState({ busy: false, error: '', saved: true });
+    } catch (error) {
+      setState({ busy: false, error: error.title ?? error.message, saved: false });
+    }
+  }
+
+  return (
+    <>
+      <label htmlFor="activity-purpose" className="is-visually-hidden">Purpose</label>
+      <select
+        id="activity-purpose"
+        className="purpose-select"
+        value={summary.purposeIsEstimated ? '' : summary.purpose}
+        onChange={choose}
+        disabled={state.busy}
+      >
+        <option value="">{summary.purposeIsEstimated ? `${runTypeName(summary.purpose)} (estimate)` : 'Estimate'}</option>
+        {runTypes.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+      </select>
+      <span className="is-visually-hidden" role="status">{state.saved ? 'Saved.' : ''}</span>
+      {state.error && <span className="form-message is-error" role="alert">{state.error}</span>}
+    </>
+  );
+}
+
+/** Rename or delete: only for an Editor or Admin. The API checks the role itself. */
 function EditorTools({ summary, onChanged }) {
   const [title, setTitle] = useState(summary.title ?? '');
-  const [message, setMessage] = useState({ text: '', isError: false });
-  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState({ busy: false, error: '', saved: false });
   const goTo = useGoWithNotice();
+  const unchanged = (title.trim() || null) === summary.title;
 
-  async function save(changes, done) {
-    setBusy(true);
-    setMessage({ text: '', isError: false });
+  async function saveTitle(event) {
+    event.preventDefault();
+    setState({ busy: true, error: '', saved: false });
     try {
-      const saved = { title: title.trim() || null, isHidden: summary.isHidden, ...changes };
+      const saved = { title: title.trim() || null, isPublished: summary.isPublished };
       await updateActivity(summary.id, saved);
-      setMessage({ text: done, isError: false });
       onChanged(saved);
+      setState({ busy: false, error: '', saved: true });
     } catch (error) {
-      setMessage({ text: error.errors?.Title?.[0] ?? error.message, isError: true });
-    } finally {
-      setBusy(false);
+      setState({ busy: false, error: error.errors?.Title?.[0] ?? error.message, saved: false });
     }
   }
 
@@ -230,32 +313,24 @@ function EditorTools({ summary, onChanged }) {
   return (
     <section className="activity-section activity-editor">
       <h2>Edit</h2>
-      <form onSubmit={(event) => { event.preventDefault(); save({}, 'The title has been saved.'); }}>
-        <FormField
-          label="Own title"
-          name="activity-title"
-          hint={`Empty: "${activityTitle({ ...summary, title: null })}".`}
-          value={title}
-          maxLength={100}
-          onChange={(event) => setTitle(event.target.value)}
-        />
-        <div className="actions">
-          <button type="submit" className="button" disabled={busy}>Save title</button>
-          <button
-            type="button"
-            className="button button--secondary"
-            disabled={busy}
-            onClick={() => save({ isHidden: !summary.isHidden },
-              summary.isHidden ? 'The activity is on the public pages again.' : 'The activity is hidden from the public pages.')}
-          >
-            {summary.isHidden ? 'Show on the public pages' : 'Hide from the public pages'}
-          </button>
-          <ConfirmDelete what={`"${activityTitle(summary)}"`} onDelete={remove} />
+      <form className="form-field activity-editor__title" onSubmit={saveTitle}>
+        <label htmlFor="activity-title">Title</label>
+        <div className="activity-editor__row">
+          <input
+            id="activity-title"
+            value={title}
+            placeholder={activityTitle({ ...summary, title: null })}
+            maxLength={100}
+            aria-invalid={Boolean(state.error)}
+            onChange={(event) => { setTitle(event.target.value); setState({ busy: false, error: '', saved: false }); }}
+          />
+          <button type="submit" className="button" disabled={state.busy || unchanged}>Save</button>
         </div>
-        <p className={`form-message${message.isError ? ' is-error' : ''}`} role={message.isError ? 'alert' : 'status'}>
-          {message.text}
+        <p className={`form-message${state.error ? ' is-error' : ''}`} role={state.error ? 'alert' : 'status'}>
+          {state.error || (state.saved ? 'Saved.' : '')}
         </p>
       </form>
+      <ConfirmDelete what={`"${activityTitle(summary)}"`} onDelete={remove} />
     </section>
   );
 }

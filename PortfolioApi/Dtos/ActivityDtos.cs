@@ -48,8 +48,10 @@ public record ApplyDistanceCorrectionsDto(
 /// <param name="Title">My own title; null = the page makes one from sport and distance.</param>
 /// <param name="DistanceM">Null for a treadmill run that still needs its distance from Garmin Connect.</param>
 /// <param name="DistanceIsCorrected">True when the distance came from Garmin Connect instead of the watch.</param>
-/// <param name="IsHidden">Hidden by an editor (editors only see these).</param>
-/// <param name="IsPublic">On the public pages: a public sport and not hidden.</param>
+/// <param name="IsPublished">Published by an editor; visitors only see published activities of a public sport.</param>
+/// <param name="IsPublic">On the public pages: a public sport and published.</param>
+/// <param name="Purpose">A run's purpose (see RunTypes); null for walks and hikes.</param>
+/// <param name="PurposeIsEstimated">True when the purpose is a guess from the totals, not set by me.</param>
 public record ActivitySummaryDto(
     int Id,
     DateOnly Date,
@@ -64,20 +66,24 @@ public record ActivitySummaryDto(
     int? AvgHr,
     int? AscentM,
     bool HasRoute,
-    bool IsHidden,
-    bool IsPublic);
+    bool IsPublished,
+    bool IsPublic,
+    string? Purpose,
+    bool PurposeIsEstimated);
 
 /// <summary>One page of the overview, with the totals of everything that matches the filter.</summary>
 /// <param name="TotalCount">All activities that match the filter, not only this page.</param>
 /// <param name="Years">The years with activities, newest first, for the filter.</param>
 /// <param name="Sports">The sports with activities, for the filter.</param>
+/// <param name="UnpublishedCount">For editors: activities of a public sport in the filter that aren't published yet.</param>
 public record ActivityListDto(
     IReadOnlyList<ActivitySummaryDto> Items,
     int TotalCount,
     double TotalDistanceM,
     double TotalSeconds,
     IReadOnlyList<int> Years,
-    IReadOnlyList<string> Sports);
+    IReadOnlyList<string> Sports,
+    int UnpublishedCount);
 
 /// <param name="IsRecord">The fastest of all my visible runs over this distance.</param>
 public record BestEffortDto(int DistanceM, double Seconds, bool IsRecord);
@@ -85,18 +91,26 @@ public record BestEffortDto(int DistanceM, double Seconds, bool IsRecord);
 /// <summary>One activity with everything worked out for its page. The measurements themselves come from /streams.</summary>
 /// <param name="Splits">Per kilometre; empty indoors, where no distance along the way is stored.</param>
 /// <param name="Zones">Time per heart-rate zone, zone 0 (below zone 1) to 5; empty without heart rate.</param>
+/// <param name="Grade">How well a run did what its purpose asked; null for walks and hikes.</param>
 public record ActivityDetailDto(
     ActivitySummaryDto Summary,
     int? MaxHr,
     double ElapsedSeconds,
     IReadOnlyList<Split> Splits,
     IReadOnlyList<ZoneTime> Zones,
-    IReadOnlyList<BestEffortDto> BestEfforts);
+    IReadOnlyList<BestEffortDto> BestEfforts,
+    RunGrade? Grade);
 
 /// <summary>Request body for PUT /api/activities/{id}. An empty title goes back to the one made from sport and distance.</summary>
 public record UpdateActivityDto(
     [MaxLength(ActivityRules.MaxTitleLength)] string? Title,
-    [Required] bool? IsHidden);
+    [Required] bool? IsPublished);
+
+/// <summary>Request body for PUT /api/activities/{id}/purpose: one of RunTypes.All, or null to go back to the guess.</summary>
+public record SetPurposeDto([StringLength(RunTypes.MaxCodeLength)] string? Purpose);
+
+/// <param name="Published">How many activities were published by this request.</param>
+public record PublishResultDto(int Published);
 
 /// <param name="Applied">Indoor runs that got the distance from their line.</param>
 /// <param name="NotFound">Start times of lines without an activity that started within a minute of them.</param>

@@ -24,8 +24,8 @@ public static class ActivityRules
     /// </summary>
     public static readonly IReadOnlySet<string> PublicSports = new HashSet<string> { "running", "walking", "hiking" };
 
-    /// <summary>On the public pages: a public sport, and not hidden by an editor.</summary>
-    public static bool IsPublic(string sport, bool isHidden) => !isHidden && PublicSports.Contains(sport);
+    /// <summary>On the public pages: a public sport, and published by an editor.</summary>
+    public static bool IsPublic(string sport, bool isPublished) => isPublished && PublicSports.Contains(sport);
 
     /// <summary>The longest own title of an activity.</summary>
     public const int MaxTitleLength = 100;

@@ -211,6 +211,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             activity.Property(a => a.Sport).HasMaxLength(40).IsRequired();
             activity.Property(a => a.SubSport).HasMaxLength(40);
             activity.Property(a => a.Title).HasMaxLength(ActivityRules.MaxTitleLength);
+            activity.Property(a => a.Purpose).HasMaxLength(RunTypes.MaxCodeLength).IsUnicode(false);
             activity.Property(a => a.FileHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
             activity.HasIndex(a => a.FileHash).IsUnique(); // The same file can't be stored twice.
             activity.HasIndex(a => a.StartTime);

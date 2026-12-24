@@ -233,14 +233,19 @@ namespace PortfolioApi.Migrations
                     b.Property<DateTime>("ImportedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<bool>("IsHidden")
+                    b.Property<bool>("IsIndoor")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsIndoor")
+                    b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 
                     b.Property<int?>("MaxHr")
                         .HasColumnType("int");
+
+                    b.Property<string>("Purpose")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
 
                     b.Property<string>("Sport")
                         .IsRequired()

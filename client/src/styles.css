@@ -3571,3 +3571,201 @@ body.theme-dark .zone-bar {
 .activity-editor .actions {
     justify-content: flex-start;
 }
+
+/* ---- Purpose and grade of a run ---- */
+/* The verdict is a word with an icon; the icon has a fixed status colour (good, warning, critical), the word stays in
+   the text colour. Not graded is an outline only. */
+.run-grade__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0 0 6px;
+    text-align: left;
+}
+
+.run-grade__line .activity-flag {
+    margin-left: 0;
+}
+
+.run-verdict {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+}
+
+.run-verdict svg {
+    flex: none;
+}
+
+.run-verdict__glyph {
+    fill: none;
+    stroke: #0f172a;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.run-verdict--on_target .run-verdict__disc { fill: #0aac23; }
+.run-verdict--partly .run-verdict__disc { fill: #fbb315; }
+.run-verdict--off_target .run-verdict__disc { fill: #dc3c3d; }
+
+.run-verdict--not_judged .run-verdict__disc {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+
+.run-verdict--not_judged .run-verdict__glyph {
+    stroke: currentColor;
+}
+
+.a11y-high-contrast #root .run-verdict__disc {
+    fill: #ffd800;
+}
+
+.a11y-high-contrast #root .run-verdict--not_judged .run-verdict__disc {
+    fill: none;
+    stroke: #ffffff;
+}
+
+.a11y-high-contrast #root .run-verdict__glyph {
+    stroke: #000000;
+}
+
+.a11y-high-contrast #root .run-verdict--not_judged .run-verdict__glyph {
+    stroke: #ffffff;
+}
+
+/* The purpose as a select in place of its name (editors only): compact, the verdict stays next to it. */
+.purpose-select {
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid #64748b;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1f2937;
+    font: inherit;
+    font-weight: 700;
+}
+
+body.theme-dark .purpose-select {
+    border-color: #94a3b8;
+    background: #1f2933;
+    color: #f3f4f6;
+}
+
+.purpose-select:focus-visible,
+.publish-switch:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+/* Published: a switch under the date line. The word stays; the track only shows on or off. */
+.publish-switch-row {
+    margin: -4px 0 12px;
+    text-align: left;
+}
+
+.publish-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.publish-switch__track {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border: 2px solid #64748b;
+    border-radius: 999px;
+    transition: background-color 0.15s;
+}
+
+.publish-switch__thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #64748b;
+    transition: transform 0.15s;
+}
+
+.publish-switch[aria-checked="true"] .publish-switch__track {
+    border-color: var(--chart-line);
+    background: var(--chart-line);
+}
+
+.publish-switch[aria-checked="true"] .publish-switch__thumb {
+    background: #ffffff;
+    transform: translateX(18px);
+}
+
+body.theme-dark .publish-switch__track { border-color: #94a3b8; }
+body.theme-dark .publish-switch__thumb { background: #94a3b8; }
+body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__track { border-color: var(--chart-line); }
+body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__thumb { background: #0f172a; }
+
+/* The global high-contrast rules frame every button and paint every element black: the switch keeps its own shape. */
+.a11y-high-contrast #root button.publish-switch { border: 0 !important; }
+.a11y-high-contrast #root .publish-switch .publish-switch__track { border: 2px solid #ffffff !important; background: #000000 !important; }
+.a11y-high-contrast #root .publish-switch .publish-switch__thumb { background: #ffffff !important; }
+.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__track { border-color: #ffd800 !important; background: #ffd800 !important; }
+.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__thumb { background: #000000 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    .publish-switch__track,
+    .publish-switch__thumb {
+        transition: none;
+    }
+}
+
+/* The title with its Save button on one line; Delete below it. */
+.activity-editor__title {
+    margin-bottom: 12px;
+    text-align: left;
+}
+
+.activity-editor__row {
+    display: flex;
+    gap: 8px;
+}
+
+.activity-editor__row input {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
+.activity-editor__row .button {
+    flex: none;
+}
+
+.activity-editor .form-message:empty {
+    display: none;
+}
+
+/* Publish all: a short button at the end of the totals line. */
+.activity-totals-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin: 12px 0 16px;
+}
+
+.activity-totals-row .activity-totals {
+    margin: 0;
+}
