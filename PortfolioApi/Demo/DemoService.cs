@@ -18,6 +18,12 @@ public interface IDemoService
 
     Task<ActivityDetailDto?> RunAsync(int id, DemoStateDto state);
 
+    /// <summary>The demo's activity list, like the real overview, with the visitor's uploads in it.</summary>
+    Task<ActivityListDto> RunsAsync(DemoStateDto state, string? sport, int? year, int skip, int take);
+
+    /// <summary>The demo's plans overview: its one plan, with the score after the visitor's changes.</summary>
+    Task<IReadOnlyList<TrainingPlanSummaryDto>> PlansAsync(DemoStateDto state);
+
     /// <summary>A run's measurements, gzipped JSON.</summary>
     Task<byte[]?> StreamAsync(int id, DemoStateDto state);
 
@@ -60,6 +66,18 @@ public sealed class DemoService(TimeProvider time) : IDemoService, IDisposable
     {
         await using var sandbox = await OpenAsync(state);
         return await sandbox.Activities.GetAsync(id, asEditor: true);
+    }
+
+    public async Task<ActivityListDto> RunsAsync(DemoStateDto state, string? sport, int? year, int skip, int take)
+    {
+        await using var sandbox = await OpenAsync(state);
+        return await sandbox.Activities.ListAsync(sport, year, skip, take, asEditor: true);
+    }
+
+    public async Task<IReadOnlyList<TrainingPlanSummaryDto>> PlansAsync(DemoStateDto state)
+    {
+        await using var sandbox = await OpenAsync(state);
+        return await sandbox.Plans.ListAsync(asEditor: true);
     }
 
     public async Task<byte[]?> StreamAsync(int id, DemoStateDto state)

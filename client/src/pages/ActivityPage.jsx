@@ -11,7 +11,8 @@ import StreamCharts from '../activities/StreamCharts.jsx';
 import { buildSeries } from '../activities/streamSeries.js';
 import { useDataSource } from '../activities/dataSource.js';
 import ZoneBar from '../activities/ZoneBar.jsx';
-import { deleteActivity, getActivity, setPurpose, updateActivity } from '../api/activities.js';
+import DemoStrip from '../activities/DemoStrip.jsx';
+import { deleteActivity, setPurpose, updateActivity } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
@@ -27,11 +28,13 @@ const effortNames = {
 /** /activities/:activityId: one activity with its route, charts, zones, splits and best efforts. */
 export default function ActivityPage() {
   const { activityId } = useParams();
+  const { demo, paths, getActivity } = useDataSource();
   const { data: activity, status, reload } = useApiData(getActivity, activityId);
   useDocumentTitle(status === 'success' ? activityTitle(activity.summary) : 'Activity');
 
   return (
     <main className="page-content detail-page activity-page">
+      {demo && <DemoStrip />}
       {status === 'success' ? (
         <ActivityDetail activity={activity} />
       ) : (
@@ -41,7 +44,7 @@ export default function ActivityPage() {
         </>
       )}
       <p className="detail-page__back">
-        <Link to="/activities" className="text-link">Back to all activities</Link>
+        <Link to={paths.activities} className="text-link">Back to all activities</Link>
       </p>
     </main>
   );
@@ -56,7 +59,7 @@ export function ActivityView({ activityId }) {
 
 function ActivityDetail({ activity, inPlan = false }) {
   // The demo's runs are made up: nothing there edits a real activity.
-  const { demo } = useDataSource();
+  const { demo, paths } = useDataSource();
   const canEdit = useAuth().canEdit && !demo;
   // What an editor changed here, on top of what the API sent: no reload, so the message after saving stays.
   const [changes, setChanges] = useState({});
@@ -114,7 +117,7 @@ function ActivityDetail({ activity, inPlan = false }) {
           grade={grade}
           control={canEdit && !activity.plan && <PurposeSelect summary={summary} onChanged={change} onGraded={setGrade} />}
           plan={activity.plan && !inPlan && (
-            <Link to={`/training?plan=${activity.plan.planId}`} className="activity-flag activity-flag--link">
+            <Link to={paths.plan(activity.plan.planId)} className="activity-flag activity-flag--link">
               {activity.plan.week === 0 ? 'Race week' : `Week ${activity.plan.week}`}, {formatWeekday(activity.plan.date)}
             </Link>
           )}

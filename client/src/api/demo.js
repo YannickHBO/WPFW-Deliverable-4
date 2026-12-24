@@ -13,6 +13,17 @@ export const getDemoStart = (signal) => apiRequest('/demo', { signal });
 /** @returns the plan like getPlan (plans.js) gives it to an editor; 400 for an event that isn't valid */
 export const getDemoPlan = (state, signal) => apiRequest('/demo/plan', { method: 'POST', body: state, signal });
 
+/** @returns the activity list like getActivities (activities.js) gives it, with the visitor's uploads in it */
+export function getDemoRuns(state, { sport, year, skip = 0, take = 30 } = {}, signal) {
+  const query = new URLSearchParams({ skip: String(skip), take: String(take) });
+  if (sport) query.set('sport', sport);
+  if (year) query.set('year', String(year));
+  return apiRequest(`/demo/runs?${query}`, { method: 'POST', body: state, signal });
+}
+
+/** @returns the plans overview like getPlans (plans.js): the demo's one plan, with its score */
+export const getDemoPlans = (state, signal) => apiRequest('/demo/plans', { method: 'POST', body: state, signal });
+
 export const getDemoRun = (state, id, signal) =>
   apiRequest(`/demo/runs/${encodeURIComponent(id)}`, { method: 'POST', body: state, signal });
 

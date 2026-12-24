@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDate } from '../format.js';
 import { formatDuration, formatSpeed, runTypeCode, runTypeName, sportName } from './activityFormat.js';
+import { useDataSource } from './dataSource.js';
 
 /** "2026-06" as the month a separator line names. */
 const monthOf = (activity) => activity.date.slice(0, 7);
@@ -90,6 +91,7 @@ export default function ActivityLog({ items, totalCount, canEdit, onMore, busy, 
 }
 
 function LogLine({ activity, canEdit }) {
+  const { paths } = useDataSource();
   const pace = formatSpeed(activity.sport, activity.distanceM, activity.timerSeconds);
   const name = activity.title ?? sportName(activity.sport, activity.subSport);
   const hidden = canEdit && !activity.isPublic;
@@ -98,7 +100,7 @@ function LogLine({ activity, canEdit }) {
     <tr className={hidden ? 'is-hidden' : undefined}>
       <td className="activity-log__date">{formatDate(activity.date)}</td>
       <td className="activity-log__name">
-        <Link to={`/activities/${activity.id}`}>{name}</Link>
+        <Link to={paths.activity(activity.id)}>{name}</Link>
       </td>
       <td className="activity-log__type">
         {activity.purpose && (

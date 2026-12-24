@@ -3,9 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import ActivityLog from '../activities/ActivityLog.jsx';
 import { sportName } from '../activities/activityFormat.js';
 import RunningNav from '../activities/RunningNav.jsx';
-import { getActivities, publishAll } from '../api/activities.js';
+import { useDataSource } from '../activities/dataSource.js';
+import DemoStrip from '../activities/DemoStrip.jsx';
+import { publishAll } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
+import NothingYet from '../activities/NothingYet.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 
 const PAGE_SIZE = 30;
@@ -18,10 +21,14 @@ function describeTotals(list) {
   return `${count} · ${km} km · ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }
 
-/** /activities: my runs, walks and hikes from my Garmin watch, newest first, with a filter on sport and year. */
+/**
+ * /activities: my runs, walks and hikes from my Garmin watch, newest first, with a filter on sport and year. The demo
+ * shows the same page on its own runs (/training/demo/activities).
+ */
 export default function ActivitiesPage() {
   useDocumentTitle('Activities');
-  const { canEdit } = useAuth();
+  const { demo, getActivities } = useDataSource();
+  const canEdit = useAuth().canEdit && !demo;
   // The filter is in the address, so the back button and a shared link keep it.
   const [params, setParams] = useSearchParams();
   const sport = params.get('sport') ?? '';
@@ -46,7 +53,7 @@ export default function ActivitiesPage() {
         if (!controller.signal.aborted) setStatus('error');
       });
     return () => controller.abort();
-  }, [sport, year, attempt, canEdit]);
+  }, [sport, year, attempt, canEdit, getActivities]);
 
   const loadMore = useCallback(async () => {
     if (loading.current || !list) return;
@@ -61,7 +68,7 @@ export default function ActivitiesPage() {
     } finally {
       loading.current = false;
     }
-  }, [list, sport, year]);
+  }, [list, sport, year, getActivities]);
 
   function setFilter(name, value) {
     const next = new URLSearchParams(params);
@@ -74,9 +81,9 @@ export default function ActivitiesPage() {
     <main className="page-content activities-page">
       <h1>Activities</h1>
       <RunningNav />
-      <p className="page-intro">My runs, walks and hikes, straight from my Garmin watch.</p>
+      {demo ? <DemoStrip /> : <p className="page-intro">My runs, walks and hikes, straight from my Garmin watch.</p>}
 
-      {list && (
+      {list && status !== 'empty' && (
         <form className="activity-filter" onSubmit={(event) => event.preventDefault()}>
           <div className="activity-filter__field">
             <label htmlFor="activity-sport">Sport</label>
@@ -95,7 +102,9 @@ export default function ActivitiesPage() {
         </form>
       )}
 
-      <LoadMessage status={status} what="activities" onRetry={() => setAttempt((n) => n + 1)} />
+      {status === 'empty'
+        ? <NothingYet what="activities" />
+        : <LoadMessage status={status} what="activities" onRetry={() => setAttempt((n) => n + 1)} />}
 
       {status === 'success' && (
         <>

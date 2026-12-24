@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DataSource } from '../activities/dataSource.js';
+import { demoSource, savedState, STORAGE_KEY } from '../activities/demoState.js';
 import PlanCalendar from '../activities/PlanCalendar.jsx';
 import PlanDayDialog from '../activities/PlanDayDialog.jsx';
 import PlanScore from '../activities/PlanScore.jsx';
 import RunningNav from '../activities/RunningNav.jsx';
 import UploadLog, { describe, explain } from '../activities/UploadLog.jsx';
 import useOpenDay from '../activities/useOpenDay.js';
-import { getDemoPlan, getDemoRun, getDemoStart, getDemoStreams, uploadDemoSample } from '../api/demo.js';
+import { getDemoPlan, getDemoStart, uploadDemoSample } from '../api/demo.js';
 import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate } from '../format.js';
-
-// What the visitor changed, for this tab only: the server keeps nothing.
-const STORAGE_KEY = 'training-demo';
 
 /** What a visitor can try, one at a time, ticked off once done (also kept for this tab). */
 const steps = [
@@ -68,19 +66,14 @@ function NextStep({ next, done, onReset }) {
 /** Beyond this many moves, only a run's last one is kept: the request carries them all. */
 const MAX_MOVES = 200;
 
-function savedState() {
-  try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-  } catch {
-    return null;
-  }
-}
-
 /** Every run's last move only, in the order of those last moves. */
 function compact(moves) {
   const last = new Map(moves.map((move, index) => [move.runId, index]));
   return moves.filter((move, index) => last.get(move.runId) === index);
 }
+
+// Around the page before the demo has loaded: enough for the row of links, which stays inside the demo.
+const shell = demoSource(null);
 
 /**
  * /training/demo: the training calendar for anyone to try, on a made-up plan and made-up runs. The grading, the
@@ -91,13 +84,15 @@ export default function TrainingDemoPage() {
   const start = useApiData(getDemoStart);
 
   return (
-    <main className="page-content training-page">
-      <h1>Training</h1>
-      <RunningNav />
-      {start.status === 'success'
-        ? <Demo start={start.data} />
-        : <LoadMessage status={start.status} what="demo" onRetry={start.reload} />}
-    </main>
+    <DataSource.Provider value={shell}>
+      <main className="page-content training-page">
+        <h1>Training</h1>
+        <RunningNav />
+        {start.status === 'success'
+          ? <Demo start={start.data} />
+          : <LoadMessage status={start.status} what="demo" onRetry={start.reload} />}
+      </main>
+    </DataSource.Provider>
   );
 }
 
@@ -163,9 +158,7 @@ function Demo({ start }) {
   }, []);
 
   const source = useMemo(() => ({
-    demo: true,
-    getActivity: (signal, id) => getDemoRun(state, id, signal),
-    getActivityStreams: (signal, id) => getDemoStreams(state, id, signal),
+    ...demoSource(state),
     createEvent: (body) => commit((current) => ({ ...current, events: [...current.events, body] }))
       .then(() => mark('event')),
     // An event's id is its place in the list, from 1.
