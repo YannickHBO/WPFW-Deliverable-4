@@ -92,7 +92,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                     Tags = ["Python", "Image processing", "OpenType"] },
                 // "/try/training" sends an editor or admin to the real calendar, anyone else to the demo
                 // (client/src/pages/TryTrainingPage.jsx).
-                new Project { Id = 10, Title = "Running Analysis", Category = "Web development", Date = new DateOnly(2026, 12, 1),
+                new Project { Id = 10, Title = "Running Analysis", Category = "Web development", Date = new DateOnly(2025, 12, 1),
                     InProgress = true,
                     Description = "My own analysis of the runs from my Garmin watch, built into this site.\n\nI upload the files from the watch, and the site draws the route, pace and heart rate, splits and personal records. A privacy zone around my home cuts the start and end off every route before anything is stored.\n\nOn a training calendar I drag every run onto a day of my marathon plan. The site grades each session on heart rate (on target, partly or off target) and says why. A finished plan gets a score from the distance I ran and how well the sessions went.\n\nPress \"try it\" for a demo with a made-up plan and made-up runs: drag runs onto days, open a day and upload sample files. Nothing is saved.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
