@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { applySettings, colours, defaults, readSettings, textSizes } from '../accessibility.js';
+import { applyHandwriting } from '../handwriting.js';
 import useReadAloud from '../hooks/useReadAloud.js';
 import BarIcon from './BarIcon.jsx';
 import Magnifier from './Magnifier.jsx';
@@ -54,7 +55,10 @@ export default function AccessibilityBar() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const change = (name, value) => setSettings((current) => ({ ...current, [name]: value }));
+  function change(name, value) {
+    if (name === 'readableFont' && value) applyHandwriting(false); // Another font chosen: the handwriting is off.
+    setSettings((current) => ({ ...current, [name]: value }));
+  }
 
   function reset() {
     stop();

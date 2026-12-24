@@ -5,6 +5,7 @@ import App from './App.jsx';
 import { AuthProvider } from './auth/AuthContext.jsx';
 import { NoticeProvider } from './components/Notice.jsx';
 import { applySettings, readSettings } from './accessibility.js';
+import { restoreHandwriting } from './handwriting.js';
 // Courier Prime: typewriter font, bundled with the site (no Google Fonts request at runtime).
 import '@fontsource/courier-prime/400.css';
 import '@fontsource/courier-prime/700.css';
@@ -13,6 +14,7 @@ import './styles.css';
 
 // Before the first render, so a visitor's own settings don't appear with a flash.
 applySettings(readSettings());
+restoreHandwriting();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
