@@ -33,10 +33,9 @@ const PlansPage = lazy(() => import('./pages/PlansPage.jsx'));
 const TrainingPage = lazy(() => import('./pages/TrainingPage.jsx'));
 const NewTrainingPlanPage = lazy(() => import('./pages/NewTrainingPlanPage.jsx'));
 const TrainingDemoPage = lazy(() => import('./pages/TrainingDemoPage.jsx'));
-// The demo's other pages: the real ones on made-up data.
-const DemoActivitiesPage = lazy(() => import('./pages/DemoPages.jsx').then((m) => ({ default: m.DemoActivitiesPage })));
-const DemoActivityPage = lazy(() => import('./pages/DemoPages.jsx').then((m) => ({ default: m.DemoActivityPage })));
-const DemoPlansPage = lazy(() => import('./pages/DemoPages.jsx').then((m) => ({ default: m.DemoPlansPage })));
+// The demo: the real running pages on made-up data, inside one layout that keeps the visitor's changes and the tour.
+const DemoLayout = lazy(() => import('./pages/DemoLayout.jsx'));
+const DemoUploadPage = lazy(() => import('./pages/DemoUploadPage.jsx'));
 
 const loadingPage = (
   <main className="page-content">
@@ -97,22 +96,13 @@ export default function App() {
           path="training/plans"
           element={<Suspense fallback={loadingPage}><PlansPage /></Suspense>}
         />
-        <Route
-          path="training/demo"
-          element={<Suspense fallback={loadingPage}><TrainingDemoPage /></Suspense>}
-        />
-        <Route
-          path="training/demo/activities"
-          element={<Suspense fallback={loadingPage}><DemoActivitiesPage /></Suspense>}
-        />
-        <Route
-          path="training/demo/activities/:activityId"
-          element={<Suspense fallback={loadingPage}><DemoActivityPage /></Suspense>}
-        />
-        <Route
-          path="training/demo/plans"
-          element={<Suspense fallback={loadingPage}><DemoPlansPage /></Suspense>}
-        />
+        <Route path="training/demo" element={<Suspense fallback={loadingPage}><DemoLayout /></Suspense>}>
+          <Route index element={<Suspense fallback={loadingPage}><TrainingDemoPage /></Suspense>} />
+          <Route path="activities" element={<Suspense fallback={loadingPage}><ActivitiesPage /></Suspense>} />
+          <Route path="activities/:activityId" element={<Suspense fallback={loadingPage}><ActivityPage /></Suspense>} />
+          <Route path="plans" element={<Suspense fallback={loadingPage}><PlansPage /></Suspense>} />
+          <Route path="upload" element={<Suspense fallback={loadingPage}><DemoUploadPage /></Suspense>} />
+        </Route>
         <Route
           path="training/new"
           element={<Suspense fallback={loadingPage}><NewTrainingPlanPage /></Suspense>}

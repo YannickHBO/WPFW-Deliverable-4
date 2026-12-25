@@ -17,41 +17,62 @@ export function sportName(sport, subSport) {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-/** Pete Pfitzinger's run types (Advanced Marathoning), from easy to race, as the API names them. */
+/**
+ * Pete Pfitzinger's run types (Advanced Marathoning), from easy to race, as the API names them, in plain words: the
+ * site is also for people who don't run. The book's own terms are in runTypeBookName.
+ */
 export const runTypes = [
-  ['recovery', 'Recovery'],
-  ['recovery_speed', 'Recovery + speed'],
-  ['general_aerobic', 'General aerobic'],
-  ['general_aerobic_speed', 'General aerobic + speed'],
-  ['medium_long', 'Medium-long'],
-  ['long', 'Long'],
-  ['marathon_pace', 'Marathon pace'],
-  ['lactate_threshold', 'Lactate threshold'],
-  ['vo2max', 'VO2max'],
-  ['tune_up_race', 'Tune-up race'],
-  ['dress_rehearsal', 'Dress rehearsal'],
+  ['recovery', 'Recovery run'],
+  ['recovery_speed', 'Recovery run + sprints'],
+  ['general_aerobic', 'Easy run'],
+  ['general_aerobic_speed', 'Easy run + sprints'],
+  ['medium_long', 'Mid-long run'],
+  ['long', 'Long run'],
+  ['marathon_pace', 'Race-pace run'],
+  ['lactate_threshold', 'Tempo run'],
+  ['vo2max', 'Intervals'],
+  ['tune_up_race', 'Test race'],
+  ['dress_rehearsal', 'Race rehearsal'],
   ['race', 'Race']
 ];
 
 const runTypeNames = new Map([...runTypes, ['rest', 'Rest']]);
 
-/** "general_aerobic" as "General aerobic". */
+/** "lactate_threshold" as "Tempo run". */
 export const runTypeName = (code) => runTypeNames.get(code) ?? code.replaceAll('_', ' ');
 
-/** The short names in the calendar, as runners write them; rest days stay empty. */
+const bookNames = {
+  recovery: 'Recovery',
+  recovery_speed: 'Recovery + speed',
+  general_aerobic: 'General aerobic',
+  general_aerobic_speed: 'General aerobic + speed',
+  medium_long: 'Medium-long',
+  long: 'Long',
+  marathon_pace: 'Marathon pace',
+  lactate_threshold: 'Lactate threshold',
+  vo2max: 'VO2max',
+  tune_up_race: 'Tune-up race',
+  dress_rehearsal: 'Dress rehearsal',
+  race: 'Race'
+};
+
+/** The book's term ("Lactate threshold"), for the small print; null for a rest day. */
+export const runTypeBookName = (code) => bookNames[code] ?? null;
+
+/** The short names in the calendar, in plain words; rest days stay empty. "+": with short sprints. */
 const runTypeCodes = {
   rest: '',
-  recovery: 'Rec',
-  recovery_speed: 'Rec+S',
-  general_aerobic: 'GA',
-  general_aerobic_speed: 'GA+S',
-  medium_long: 'ML',
+  recovery: 'Recovery',
+  recovery_speed: 'Recovery+',
+  general_aerobic: 'Easy',
+  general_aerobic_speed: 'Easy+',
+  medium_long: 'Mid-long',
   long: 'Long',
-  marathon_pace: 'MP',
-  lactate_threshold: 'LT',
-  vo2max: 'VO2',
-  tune_up_race: 'Tune-up',
-  dress_rehearsal: 'DR',
+  marathon_pace: 'Race pace',
+  lactate_threshold: 'Tempo',
+  vo2max: 'Intervals',
+  tune_up_race: 'Test race',
+  dress_rehearsal: 'Rehearsal',
   race: 'Race'
 };
 

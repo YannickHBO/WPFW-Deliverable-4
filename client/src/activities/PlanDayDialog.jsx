@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatDate, formatDayDate } from '../format.js';
 import { ActivityView } from '../pages/ActivityPage.jsx';
-import { formatDuration, formatKilometres, runTypeCode, runTypeName } from './activityFormat.js';
+import { formatDuration, formatKilometres, runTypeBookName, runTypeCode, runTypeName } from './activityFormat.js';
 import { useDataSource } from './dataSource.js';
 import { EventIcon, eventKinds, eventName, eventsOn, NoteIcon } from './EventIcon.jsx';
 import { BandChart, RunHeartRate } from './HeartRateCharts.jsx';
@@ -96,6 +96,7 @@ function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged }) {
       <h2>{formatDayDate(day.date)}</h2>
       <p className="plan-dialog__meta">{details}</p>
       <p className="plan-dialog__type">{runTypeName(day.runType)}</p>
+      <BookTerm runType={day.runType} />
       {canEdit && day.session && <p>{day.session}</p>}
       {canEdit && <DayNote plan={plan} day={day} onChanged={onChanged} />}
       <DayEvents events={eventsOn(plan.events, day.date)} date={day.date} canEdit={canEdit} onChanged={onChanged} />
@@ -182,6 +183,13 @@ function DayNote({ plan, day, onChanged }) {
       <button type="button" className="button button--secondary" onClick={edit}>Note</button>
     </div>
   );
+}
+
+/** The book's term under the plain name, small, for runners: "Pfitzinger: Lactate threshold". */
+function BookTerm({ runType }) {
+  const term = runTypeBookName(runType);
+  if (!term || runTypeName(runType).toLowerCase().startsWith(term.toLowerCase())) return null;
+  return <p className="plan-dialog__book">Pfitzinger: {term}</p>;
 }
 
 /** "2026-05-11" for one day, "2026-05-11 – 2026-05-24" for more. */

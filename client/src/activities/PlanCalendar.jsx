@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { formatDate } from '../format.js';
-import { runTypeCode, runTypeFamily, runTypeName } from './activityFormat.js';
+import { runTypeBookName, runTypeCode, runTypeFamily, runTypeName } from './activityFormat.js';
 import { EventIcon, eventKinds, eventName, eventsOn, NoteIcon } from './EventIcon.jsx';
 import { VerdictMark, verdictLabel } from './RunGrade.jsx';
 
@@ -110,7 +110,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
   const shown = block ? weeks.filter((row) => row.block === block) : weeks;
   const shownDays = shown.flatMap((row) => row.days.filter(Boolean));
 
-  // The key names what this block has. A day "with speed" is the base run plus strides: "+S" is explained once.
+  // The key names what this block has. A day "with speed" is the base run plus sprints: "+" is explained once.
   const used = new Set(shownDays.map((day) => day.runType.replace(/_speed$/, '')));
   const withSpeed = shownDays.some((day) => day.runType.endsWith('_speed'));
   const shownKinds = new Set(shownDays.flatMap((day) => eventsOn(plan.events, day.date).map((event) => event.kind)));
@@ -220,13 +220,13 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
           {legend.filter((code) => used.has(code)).map((code) => (
             <div key={code}>
               <dt><span className={`plan-legend__swatch plan-type-${runTypeFamily(code)}`} aria-hidden="true" />{runTypeCode(code)}</dt>
-              <dd>{runTypeName(code)}</dd>
+              <dd>{runTypeBookName(code)}</dd>
             </div>
           ))}
           {withSpeed && (
             <div>
-              <dt>+S</dt>
-              <dd>with strides or hill sprints</dd>
+              <dt>+</dt>
+              <dd>with short sprints</dd>
             </div>
           )}
         </dl>

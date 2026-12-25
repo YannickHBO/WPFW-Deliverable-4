@@ -9,7 +9,8 @@ export const realPaths = {
   activity: (id) => `/activities/${encodeURIComponent(id)}`,
   training: '/training',
   plans: '/training/plans',
-  plan: (id) => `/training?plan=${encodeURIComponent(id)}`
+  plan: (id) => `/training?plan=${encodeURIComponent(id)}`,
+  upload: '/activities/upload'
 };
 
 export const realSource = {

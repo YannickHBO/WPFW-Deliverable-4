@@ -3,7 +3,7 @@ import { eventName } from '../activities/EventIcon.jsx';
 import NothingYet from '../activities/NothingYet.jsx';
 import RunningNav from '../activities/RunningNav.jsx';
 import { useDataSource } from '../activities/dataSource.js';
-import DemoStrip from '../activities/DemoStrip.jsx';
+import DemoTour from '../activities/DemoTour.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
@@ -39,12 +39,12 @@ export default function PlansPage() {
     <main className="page-content training-page plans-page">
       <h1>Plans</h1>
       <RunningNav />
-      {demo && <DemoStrip />}
+      {demo && <DemoTour />}
       {!demo && (canEdit || plans.length > 0) && (
         <p className="training-page__try">
           {canEdit
             ? <Link to="/training/new" className="button">New plan</Link>
-            : <Link to="/training/demo" className="button button--secondary">Try it</Link>}
+            : <Link to="/training/demo/activities" className="button button--secondary">Try it</Link>}
         </p>
       )}
       {loadStatus === 'empty'

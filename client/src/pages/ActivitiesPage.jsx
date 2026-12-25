@@ -4,7 +4,7 @@ import ActivityLog from '../activities/ActivityLog.jsx';
 import { sportName } from '../activities/activityFormat.js';
 import RunningNav from '../activities/RunningNav.jsx';
 import { useDataSource } from '../activities/dataSource.js';
-import DemoStrip from '../activities/DemoStrip.jsx';
+import DemoTour from '../activities/DemoTour.jsx';
 import { publishAll } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
@@ -81,7 +81,7 @@ export default function ActivitiesPage() {
     <main className="page-content activities-page">
       <h1>Activities</h1>
       <RunningNav />
-      {demo ? <DemoStrip /> : <p className="page-intro">My runs, walks and hikes, straight from my Garmin watch.</p>}
+      {demo ? <DemoTour /> : <p className="page-intro">My runs, walks and hikes, straight from my Garmin watch.</p>}
 
       {list && status !== 'empty' && (
         <form className="activity-filter" onSubmit={(event) => event.preventDefault()}>

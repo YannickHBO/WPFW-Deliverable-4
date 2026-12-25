@@ -114,6 +114,9 @@ public sealed class DemoService(TimeProvider time) : IDemoService, IDisposable
         {
             if (DemoData.SampleFile(name) is { } bytes) await sandbox.Activities.UploadAsync(bytes);
         }
+        // The demo has no publishing: an upload counts like the runs that were there, its records included.
+        if (state.Uploads is { Count: > 0 })
+            await sandbox.Db.Activities.ExecuteUpdateAsync(set => set.SetProperty(a => a.IsPublished, true));
         // A move the demo doesn't allow (an unknown run, a date outside the plan) changes nothing.
         foreach (var move in state.Moves ?? [])
         {

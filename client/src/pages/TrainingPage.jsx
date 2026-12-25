@@ -45,7 +45,7 @@ export default function TrainingPage() {
       <RunningNav />
       <p className="page-intro">A marathon plan from Pete Pfitzinger's Advanced Marathoning.</p>
       {!canEdit && list.length > 0 && (
-        <p className="training-page__try"><Link to="/training/demo" className="button button--secondary">Try it</Link></p>
+        <p className="training-page__try"><Link to="/training/demo/activities" className="button button--secondary">Try it</Link></p>
       )}
 
       {list.length > 1 && (

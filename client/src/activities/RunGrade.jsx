@@ -1,4 +1,4 @@
-import { runTypeName } from './activityFormat.js';
+import { runTypeBookName, runTypeName } from './activityFormat.js';
 
 // The verdict as a word with an icon in a status colour: the word carries the meaning, the colour only helps.
 const verdicts = {
@@ -7,6 +7,12 @@ const verdicts = {
   off_target: { label: 'Off target', glyph: 'M6 6l8 8M14 6l-8 8' },
   not_judged: { label: 'Not graded', glyph: 'M7 10h6' }
 };
+
+/** The book's term when the plain name says something else ("Tempo run" is "Lactate threshold"). */
+function bookTerm(purpose) {
+  const term = runTypeBookName(purpose);
+  return term && !runTypeName(purpose).toLowerCase().startsWith(term.toLowerCase()) ? term : null;
+}
 
 const share = (part, whole) => `${Math.round((part / whole) * 100)}%`;
 const minutes = (seconds) => Math.round(seconds / 60);
@@ -117,7 +123,11 @@ export default function RunGrade({ purpose, isEstimated, grade, control, plan })
         {explainGrade(grade)}
         {grade.runCount > 1 && ` ${grade.runCount} runs together.`}
       </p>
-      <p className="activity-page__note">Run types from Pete Pfitzinger's Advanced Marathoning.</p>
+      <p className="activity-page__note">
+        {bookTerm(purpose)
+          ? `In Pete Pfitzinger's Advanced Marathoning: ${bookTerm(purpose)}.`
+          : "Run types from Pete Pfitzinger's Advanced Marathoning."}
+      </p>
     </section>
   );
 }

@@ -4026,12 +4026,6 @@ body.theme-dark .demo-card {
     --plan-accent: #67e8f9;
 }
 
-/* The demo's other pages: only the tag and the note, smaller. */
-.demo-card--strip {
-    padding: 8px 12px;
-    margin-bottom: 16px;
-}
-
 .demo-card__tag {
     padding: 2px 8px;
     border-radius: 4px;
@@ -4511,6 +4505,17 @@ body.theme-dark .plan-dialog {
     font-weight: 700;
 }
 
+.plan-dialog__type:has(+ .plan-dialog__book) {
+    margin-bottom: 0;
+}
+
+.plan-dialog__book {
+    margin-top: 2px;
+    color: var(--plan-muted);
+    font-family: var(--plan-sans);
+    font-size: 0.75rem;
+}
+
 .plan-day-runs__open {
     padding: 0;
     border: 0;
@@ -4539,7 +4544,8 @@ body.theme-dark .plan-dialog {
 
 @media (max-width: 520px) {
     .plan-calendar__table thead th:first-child { width: 34px; }
-    .plan-day__type { font-size: 0.7rem; padding: 2px 3px 4px; }
+    /* Too narrow for the words: the day's colour shows the type, the key and the panel name it. */
+    .plan-day__type { display: none; }
     .plan-day__date { padding: 2px 3px 0; }
     .plan-day__runs { padding: 0 2px 4px; }
     .plan-day.has-events .plan-day__runs { padding-right: 14px; }

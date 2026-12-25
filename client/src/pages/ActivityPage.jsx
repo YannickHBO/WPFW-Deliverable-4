@@ -11,7 +11,7 @@ import StreamCharts from '../activities/StreamCharts.jsx';
 import { buildSeries } from '../activities/streamSeries.js';
 import { useDataSource } from '../activities/dataSource.js';
 import ZoneBar from '../activities/ZoneBar.jsx';
-import DemoStrip from '../activities/DemoStrip.jsx';
+import DemoTour from '../activities/DemoTour.jsx';
 import { deleteActivity, setPurpose, updateActivity } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
@@ -34,7 +34,7 @@ export default function ActivityPage() {
 
   return (
     <main className="page-content detail-page activity-page">
-      {demo && <DemoStrip />}
+      {demo && <DemoTour />}
       {status === 'success' ? (
         <ActivityDetail activity={activity} />
       ) : (

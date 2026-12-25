@@ -8,5 +8,5 @@ import { useAuth } from '../auth/AuthContext.jsx';
 export default function TryTrainingPage() {
   const { user, canEdit } = useAuth();
   if (user === undefined) return <p role="status">Checking your account...</p>;
-  return <Navigate to={canEdit ? '/training' : '/training/demo'} replace />;
+  return <Navigate to={canEdit ? '/training' : '/training/demo/activities'} replace />;
 }
