@@ -1784,6 +1784,11 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
 
     .a11y-bar__button {
         padding: 0 5px;
+        /* Two rows of small icons: shallow cuts and no facets, so the row stays calm. */
+        --crystal-scale: 0.5;
+        --facet-light: transparent;
+        --facet-dark: transparent;
+        --facet-line: transparent;
     }
 }
 
@@ -5159,17 +5164,27 @@ body.theme-dark {
 
 /* Defaults without weight, so an element's own rules (its colours, a fixed or absolute position) always win. */
 :where([data-crystal]) {
+    /* The corner cuts from crystal.js, scaled: a small button on a phone gets shallower cuts. */
+    --crystal-scale: 1;
+    --kx0: calc(var(--cx0) * var(--crystal-scale));
+    --kx1: calc(var(--cx1) * var(--crystal-scale));
+    --kx2: calc(var(--cx2) * var(--crystal-scale));
+    --kx3: calc(var(--cx3) * var(--crystal-scale));
+    --ky0: calc(var(--cy0) * var(--crystal-scale));
+    --ky1: calc(var(--cy1) * var(--crystal-scale));
+    --ky2: calc(var(--cy2) * var(--crystal-scale));
+    --ky3: calc(var(--cy3) * var(--crystal-scale));
     --crystal-shape: polygon(
-        var(--cx0) 0, calc(100% - var(--cx1)) 0, 100% var(--cy1), 100% calc(100% - var(--cy2)),
-        calc(100% - var(--cx2)) 100%, var(--cx3) 100%, 0 calc(100% - var(--cy3)), 0 var(--cy0));
+        var(--kx0) 0, calc(100% - var(--kx1)) 0, 100% var(--ky1), 100% calc(100% - var(--ky2)),
+        calc(100% - var(--kx2)) 100%, var(--kx3) 100%, 0 calc(100% - var(--ky3)), 0 var(--ky0));
     /* The outline minus the same outline 1px inside it: exactly the edge around the face. */
     --crystal-ring: polygon(evenodd,
-        var(--cx0) 0, calc(100% - var(--cx1)) 0, 100% var(--cy1), 100% calc(100% - var(--cy2)),
-        calc(100% - var(--cx2)) 100%, var(--cx3) 100%, 0 calc(100% - var(--cy3)), 0 var(--cy0), var(--cx0) 0,
-        calc(var(--cx0) + 1px) 1px, calc(100% - var(--cx1) - 1px) 1px, calc(100% - 1px) calc(var(--cy1) + 1px),
-        calc(100% - 1px) calc(100% - var(--cy2) - 1px), calc(100% - var(--cx2) - 1px) calc(100% - 1px),
-        calc(var(--cx3) + 1px) calc(100% - 1px), 1px calc(100% - var(--cy3) - 1px), 1px calc(var(--cy0) + 1px),
-        calc(var(--cx0) + 1px) 1px);
+        var(--kx0) 0, calc(100% - var(--kx1)) 0, 100% var(--ky1), 100% calc(100% - var(--ky2)),
+        calc(100% - var(--kx2)) 100%, var(--kx3) 100%, 0 calc(100% - var(--ky3)), 0 var(--ky0), var(--kx0) 0,
+        calc(var(--kx0) + 1px) 1px, calc(100% - var(--kx1) - 1px) 1px, calc(100% - 1px) calc(var(--ky1) + 1px),
+        calc(100% - 1px) calc(100% - var(--ky2) - 1px), calc(100% - var(--kx2) - 1px) calc(100% - 1px),
+        calc(var(--kx3) + 1px) calc(100% - 1px), 1px calc(100% - var(--ky3) - 1px), 1px calc(var(--ky0) + 1px),
+        calc(var(--kx0) + 1px) 1px);
     --crystal-face: var(--crystal-fill);
     --crystal-shadow: drop-shadow(0 0 0 transparent);
     --crystal-focus: var(--focus);
