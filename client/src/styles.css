@@ -102,13 +102,37 @@ body {
     text-align: left;
 }
 
+/* The photos are cut as crystals (crystal.js); a frame around them traces that outline: four 2px shadows, one per
+   side, as a border would be cut off at the corners. The profile photo and each blog photo. */
+:is(.profile-frame, .blog-gallery__item) {
+    --frame: #94a3b8;
+    filter: drop-shadow(2px 0 0 var(--frame)) drop-shadow(-2px 0 0 var(--frame)) drop-shadow(0 2px 0 var(--frame))
+        drop-shadow(0 -2px 0 var(--frame)) drop-shadow(0 8px 14px rgba(15, 23, 42, 0.14));
+}
+
+body.theme-dark :is(.profile-frame, .blog-gallery__item) {
+    --frame: #526273;
+}
+
+.a11y-high-contrast #root :is(.profile-frame, .blog-gallery__item) {
+    --frame: #ffffff;
+}
+
+.a11y-hide-images :is(.profile-frame, .blog-gallery__item) {
+    filter: none;
+}
+
+.profile-frame {
+    flex-shrink: 0;
+    margin-top: 24px;
+}
+
 .profile-image {
+    display: block;
     width: 170px;
     height: 170px;
     object-fit: cover;
     border-radius: 0;
-    margin-top: 24px;
-    flex-shrink: 0;
     background: transparent;
     border: none;
     box-shadow: none;
@@ -117,7 +141,6 @@ body {
 /* With images hidden, the description takes the place of the photo. */
 .profile-layout .image-text {
     max-width: 13rem;
-    margin-top: 24px;
 }
 
 .profile-copy {
@@ -227,7 +250,12 @@ body.theme-dark .search-status {
 }
 
 body.theme-dark .form-field input,
-body.theme-dark .form-field textarea,
+body.theme-dark .form-field textarea {
+    --crystal-face: #17212b;
+    --crystal-edge: #526273;
+    color: #f3f4f6;
+}
+
 body.theme-dark .project-search input {
     background: #17212b;
     border-color: #526273;
@@ -262,7 +290,7 @@ body.theme-dark .search-status.is-error {
 
 body.theme-dark .form-field input[aria-invalid="true"],
 body.theme-dark .form-field textarea[aria-invalid="true"] {
-    border-color: #fca5a5;
+    --crystal-edge: #fca5a5;
 }
 
 body.theme-dark .nav-menu {
@@ -321,9 +349,10 @@ body.theme-dark .scroll-cue {
     display: block;
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #64748b;
+    border: 1px solid var(--crystal-edge);
     border-radius: 0;
-    background: #ffffff;
+    --crystal-edge: #64748b;
+    --crystal-face: #ffffff;
     color: #1f2937;
     font: inherit;
 }
@@ -337,15 +366,10 @@ body.theme-dark .scroll-cue {
     resize: vertical;
 }
 
-.form-field input:focus-visible,
-.form-field textarea:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-}
-
+/* Focus: the cut's ring just inside the edge (crystal block). */
 .form-field input[aria-invalid="true"],
 .form-field textarea[aria-invalid="true"] {
-    border-color: #b91c1c;
+    --crystal-edge: #b91c1c;
 }
 
 .form-error {
@@ -1444,11 +1468,34 @@ body.theme-dark .skills dd {
     color: #e5e7eb;
 }
 
-/* Work and education: a line on the left, like a timeline. */
+/* Work and education: each a crystal panel, like the project cards. */
+.background-entry,
+.home-panel {
+    --crystal-face: #ffffff;
+    --crystal-edge: #cbd5e1;
+    --crystal-shadow: drop-shadow(0 8px 24px rgba(15, 23, 42, 0.06));
+    border: 1px solid transparent;
+}
+
+body.theme-dark :is(.background-entry, .home-panel) {
+    --crystal-face: #1f2933;
+    --crystal-edge: #394653;
+    --crystal-shadow: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.2));
+}
+
 .background-entry {
-    margin: 0 0 28px;
-    padding-left: 18px;
-    border-left: 3px solid currentColor;
+    margin: 0 0 18px;
+    padding: 18px 22px;
+}
+
+/* The home page's sections: crystal panels too. */
+.home-panel {
+    margin-top: 28px;
+    padding: 20px 24px 18px;
+}
+
+.home-panel h2 {
+    margin-top: 0;
 }
 
 .background-entry h3 {
@@ -5430,7 +5477,8 @@ body.theme-dark .nav-menu[data-crystal] {
 
 /* Cards and panels are large: their facets only a breath lighter or darker, like the menu's. */
 :is(.notice, .stat-tile, .plan-tray, .content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused,
-    .quiz__map-message, .demo-card, .route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog)[data-crystal] {
+    .quiz__map-message, .demo-card, .route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog, .background-entry,
+    .home-panel)[data-crystal] {
     --facet-light: var(--crystal-light);
     --facet-dark: var(--crystal-dark);
     --facet-depth: 0.45;
@@ -5503,7 +5551,7 @@ body.theme-dark .nav-menu[data-crystal] {
     background: var(--crystal-cut-background) !important;
 }
 
-.a11y-high-contrast #root :is(.activity-log, .upload-log) {
+.a11y-high-contrast #root :is(.activity-log, .upload-log, .form-field input, .form-field textarea) {
     --crystal-edge: #ffffff;
     --crystal-face: #000000;
 }

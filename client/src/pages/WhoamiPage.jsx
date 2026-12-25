@@ -41,7 +41,9 @@ export default function WhoamiPage() {
   return (
     <main className="page-content profile-page">
       <div className="profile-layout">
-        <Picture className="profile-image" src={profilePicture} alt="Yannick, smiling outdoors on a sunny day" />
+        <div className="profile-frame">
+          <Picture className="profile-image" src={profilePicture} alt="Yannick, smiling outdoors on a sunny day" />
+        </div>
         <div className="profile-copy">
           <h1>Who am I?</h1>
           <p>

@@ -53,7 +53,7 @@ export default function GitHubActivity() {
   const { data: activity, status } = useApiData(getGitHubActivity);
 
   return (
-    <section>
+    <section className="home-panel">
       <h2>GitHub activity</h2>
 
       {status === 'loading' && <p role="status">Loading GitHub activity...</p>}
