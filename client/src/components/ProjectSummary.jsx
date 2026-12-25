@@ -21,11 +21,11 @@ function TryItLink({ project }) {
   const label = <span className="is-visually-hidden">: {project.title}</span>;
   return project.tryItUrl.startsWith('/') ? (
     <Link className="badge badge--link badge--try" to={project.tryItUrl}>
-      try it{label} <span aria-hidden="true">→</span>
+      try it{label}<span aria-hidden="true">{'\u00a0'}→</span>
     </Link>
   ) : (
     <a className="badge badge--link badge--try" href={project.tryItUrl} target="_blank" rel="noreferrer">
-      try it{label} <span aria-hidden="true">↗</span>
+      try it{label}<span aria-hidden="true">{'\u00a0'}↗</span>
       <span className="is-visually-hidden"> (opens in a new tab)</span>
     </a>
   );
@@ -41,7 +41,7 @@ export default function ProjectSummary({ project }) {
           {project.inProgress && <span className="badge badge--progress">in progress</span>}
           {project.gitHubUrl && (
             <a className="badge badge--link" href={project.gitHubUrl} target="_blank" rel="noreferrer">
-              open source <span aria-hidden="true">↗</span>
+              open source<span aria-hidden="true">{'\u00a0'}↗</span>
               <span className="is-visually-hidden">: view on GitHub (opens in a new tab)</span>
             </a>
           )}

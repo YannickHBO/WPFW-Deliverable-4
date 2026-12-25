@@ -43,8 +43,8 @@ export default function HomePage() {
       <section className="home-panel">
         <h2>AI Disclosure</h2>
         <p>
-          I set the requirements, make the design decisions and review the code. An LLM assists my coding efforts, so I
-          can build faster.
+          I use an LLM to help me write code faster, but I set the requirements, make the design decisions and review the
+          code.
         </p>
         <MoreAbout label="More about how I use AI">
           <p>

@@ -12,6 +12,8 @@ function ActivityCalendar({ days }) {
   const weeks = [];
   for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
   const busiest = Math.max(...days.map((day) => day.count));
+  // High contrast has no shades: there, a day at or above the average stands out.
+  const average = days.reduce((sum, day) => sum + day.count, 0) / days.length;
 
   return (
     <table className="activity-calendar">
@@ -35,7 +37,8 @@ function ActivityCalendar({ days }) {
             {week.map((day) => (
               <td
                 key={day.date}
-                className={`activity-day activity-day--${levelOf(day.count, busiest)}`}
+                className={`activity-day activity-day--${levelOf(day.count, busiest)}${
+                  day.count > 0 && day.count >= average ? ' is-busy' : ''}`}
                 title={`${formatDayDate(day.date)}: ${day.count} contributions`}
               >
                 {day.count}

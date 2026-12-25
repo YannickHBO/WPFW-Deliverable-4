@@ -6,7 +6,7 @@ export default function CommitLink({ post }) {
   return (
     <a className="badge badge--link blog-commit" href={post.commitUrl} target="_blank" rel="noreferrer"
       title={post.commitSha}>
-      commit {post.commitSha.slice(0, 7)} <span aria-hidden="true">↗</span>
+      commit {post.commitSha.slice(0, 7)}<span aria-hidden="true">{'\u00a0'}↗</span>
       <span className="is-visually-hidden">: view on GitHub (opens in a new tab)</span>
     </a>
   );
