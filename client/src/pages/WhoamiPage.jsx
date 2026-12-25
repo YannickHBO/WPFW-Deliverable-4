@@ -16,6 +16,12 @@ const skills = [
 /** Work and education, newest first. */
 const background = [
   {
+    title: 'Freelance web developer',
+    place: 'Self-employed',
+    period: 'January 2024 - present',
+    text: 'Alongside my studies I help websites meet accessibility standards (WCAG) and security standards (OWASP).'
+  },
+  {
     title: 'BSc Software Engineering',
     place: 'The Hague University of Applied Sciences',
     period: 'September 2022 - present',
@@ -28,10 +34,10 @@ const background = [
     text: 'I added new plugins, fixed bugs on the test and live servers, and helped with quest design and the roadmap. My focus was on reducing technical debt, and many of the systems I built are still in use.'
   },
   {
-    title: 'History',
+    title: 'History (BA)',
     place: 'Leiden University',
     period: '2018 - 2022',
-    text: 'I specialized in the history of nomadic peoples. It taught me to research thoroughly, question my sources and explain complex subjects clearly.'
+    text: 'I attended the bachelor\'s programme in History and specialized in the history of nomadic peoples. It taught me to research thoroughly, question my sources and explain complex subjects clearly.'
   }
 ];
 

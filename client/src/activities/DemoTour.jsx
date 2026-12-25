@@ -34,6 +34,7 @@ export default function DemoTour() {
           : <Link to={next.path} className="demo-card__link">{next.text} <span aria-hidden="true">→</span></Link>)}
       </p>
       <button type="button" className="demo-card__reset" onClick={reset}>Reset</button>
+      <Link to="/projects" className="demo-card__reset">Back to projects</Link>
     </div>
   );
 }

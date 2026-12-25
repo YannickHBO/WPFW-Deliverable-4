@@ -118,6 +118,12 @@ body.theme-dark :is(.profile-frame, .blog-gallery__item) {
     --frame: #ffffff;
 }
 
+/* High contrast paints every box black; around the photo that would make the frame square. */
+.a11y-high-contrast #root :is(.profile-frame, .blog-gallery__item),
+.a11y-high-contrast #root :is(.profile-frame, .blog-gallery__item) :not([data-crystal-cut]) {
+    background: transparent !important;
+}
+
 .a11y-hide-images :is(.profile-frame, .blog-gallery__item) {
     filter: none;
 }
@@ -1565,6 +1571,12 @@ body.theme-dark .activity-day--2 { background: #006d32; color: #ffffff; }
 body.theme-dark .activity-day--3 { background: #26a641; color: #0b0f14; }
 body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
 
+/* High contrast has no shades of green: the days at or above the average are yellow, the rest black. */
+.a11y-high-contrast #root .activity-day.is-busy {
+    background: #ffd800 !important;
+    color: #000000 !important;
+}
+
 @media (max-width: 700px) {
     .activity-calendar {
         margin-left: 0;
@@ -2044,6 +2056,25 @@ body.theme-dark .handwriting-toggle[aria-pressed='true'] {
 .a11y-high-contrast #root a * {
     color: #ffd800 !important;
     text-decoration: underline;
+}
+
+/* The font project's "try it" is a button, but next to the other "try it" links it should look like one of them. */
+.a11y-high-contrast #root button.badge--link,
+.a11y-high-contrast #root button.badge--link * {
+    color: #ffd800 !important;
+    text-decoration: underline;
+}
+
+/* An icon, not words: an underline under the arrow would read as part of it. */
+.a11y-high-contrast #root .scroll-cue,
+.a11y-high-contrast #root .scroll-cue * {
+    text-decoration: none;
+}
+
+/* The same for the arrow after "try it" and "open source": as an inline-block it doesn't get the link's underline. */
+.a11y-high-contrast #root .badge--link > [aria-hidden="true"] {
+    display: inline-block;
+    text-decoration: none;
 }
 
 /* The pen overlaps the words: a black background on a word would cover part of it. */
