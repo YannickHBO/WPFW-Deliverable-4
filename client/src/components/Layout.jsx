@@ -54,18 +54,16 @@ export default function Layout() {
       <AccessibilityBar />
 
       <Link to="/" className="brand-logo" aria-label="Vulpen Design, go to the home page">
-        {/* Logo mark: a terminal console, black with a white border and a ">_" prompt. */}
+        {/* Logo mark: a terminal console as a crystal, black with a white border and a ">_" prompt (as favicon.svg). */}
         <svg className="brand-logo__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-          <rect x="1.25" y="1.25" width="37.5" height="37.5" rx="9" fill="#0b0f14" stroke="#ffffff" strokeWidth="2.5" />
-          <path
-            d="M11 13 L18 20 L11 27"
-            fill="none"
+          <polygon
+            points="8.25,1.25 36.25,1.25 38.75,3.75 38.75,29.75 29.75,38.75 4.75,38.75 1.25,35.25 1.25,8.25"
+            fill="#0b0f14"
             stroke="#ffffff"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            strokeWidth="2.5"
           />
-          <rect className="brand-logo__cursor" x="21" y="25" width="9" height="3.2" rx="1.6" fill="#ffffff" />
+          <path d="M11 13 L18 20 L11 27" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinejoin="miter" />
+          <rect className="brand-logo__cursor" x="21" y="25" width="9" height="3.2" fill="#ffffff" />
         </svg>
         <span className="brand-logo__text" aria-hidden="true">
           <span className="brand-logo__name">
@@ -94,7 +92,9 @@ export default function Layout() {
         <Outlet />
       </div>
 
-      <Link className="scroll-cue" to={next.path} aria-label={`Continue to ${next.label}`} />
+      <Link className="scroll-cue" to={next.path} aria-label={`Continue to ${next.label}`}>
+        <span className="scroll-cue__arrow" aria-hidden="true">↓</span>
+      </Link>
 
       <footer className="site-footer">
         <p>© 2026 Vulpen Design. All rights reserved. Running in Docker containers on Azure.</p>

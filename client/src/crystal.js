@@ -60,8 +60,8 @@ export function crystal(key, size = 'm') {
  * layers behind their content: what scrolls (the layers would scroll along) and what fills its box to the corners.
  */
 const crystals = [
-  ['.menu-toggle, .button, .photo-viewer__button, .skip-link, .handwriting-toggle, .a11y-bar__button', 's'],
-  ['.quiz-regions__link, .running-nav a, .stream-charts__toggle, .plan-blocks__button, .plan-dialog__button', 's'],
+  ['.menu-toggle, .button, .photo-viewer__button, .skip-link, .handwriting-toggle, .a11y-bar__button, .scroll-cue', 's'],
+  ['.quiz-regions__link, .running-nav a, .stream-charts__toggle, .plan-blocks__button, .plan-dialog__button, .quiz__toggle', 's'],
   ['.badge, .tag, .activity-flag, .demo-card__tag', 'xs'],
   ['.notice, .stat-tile, .plan-tray', 's'],
   ['.content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused, .quiz__map-message, .demo-card', 'm'],
@@ -70,6 +70,9 @@ const crystals = [
   ['.quiz-map', 'm', 'cut'],
   ['.upload-log', 's', 'cut'],
   ['.activity-log', 'xs', 'cut'],
+  // Photos: cut like the rest, the image fills the face.
+  ['.profile-image', 'l', 'cut'],
+  ['.blog-gallery__open, .photo-viewer__image', 'm', 'cut'],
   ['.nav-menu', 'l']
 ];
 
