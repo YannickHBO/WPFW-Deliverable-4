@@ -4,7 +4,8 @@ import ActivityLog from '../activities/ActivityLog.jsx';
 import { sportName } from '../activities/activityFormat.js';
 import RunningNav from '../activities/RunningNav.jsx';
 import { useDataSource } from '../activities/dataSource.js';
-import DemoStrip from '../activities/DemoStrip.jsx';
+import DemoTour from '../activities/DemoTour.jsx';
+import DemoUpload from '../activities/DemoUpload.jsx';
 import { publishAll } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
@@ -23,7 +24,8 @@ function describeTotals(list) {
 
 /**
  * /activities: my runs, walks and hikes from my Garmin watch, newest first, with a filter on sport and year. The demo
- * shows the same page on its own runs (/training/demo/activities).
+ * shows the same page on its own runs (/training/demo/activities), with the upload on top: that is where its tour
+ * starts.
  */
 export default function ActivitiesPage() {
   useDocumentTitle('Activities');
@@ -81,7 +83,8 @@ export default function ActivitiesPage() {
     <main className="page-content activities-page">
       <h1>Activities</h1>
       <RunningNav />
-      {demo ? <DemoStrip /> : <p className="page-intro">My runs, walks and hikes, straight from my Garmin watch.</p>}
+      {demo ? <DemoTour /> : <p className="page-intro">My runs, walks and hikes, straight from my Garmin watch.</p>}
+      {demo && <DemoUpload />}
 
       {list && status !== 'empty' && (
         <form className="activity-filter" onSubmit={(event) => event.preventDefault()}>

@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { getDemoPlans, getDemoRun, getDemoRuns, getDemoStreams } from '../api/demo.js';
 import { realSource } from './dataSource.js';
 
@@ -18,8 +19,26 @@ export const demoPaths = {
   activity: (id) => `/training/demo/activities/${encodeURIComponent(id)}`,
   training: '/training/demo',
   plans: '/training/demo/plans',
-  plan: () => '/training/demo'
+  // The visitor's plan is 1 (DemoService); the earlier one is there for its score and doesn't open.
+  plan: (id) => (id === 1 ? '/training/demo' : null)
 };
+
+/**
+ * The tour, in the order I use the feature myself: upload, put the runs on their days, read the grades, note what
+ * happened, and compare the plan with the earlier ones. Each step names the page where it happens.
+ */
+export const tourSteps = [
+  { key: 'upload', text: 'Upload the sample files', path: demoPaths.activities },
+  { key: 'assign', text: 'Put your new runs on their days', path: demoPaths.training },
+  { key: 'open', text: 'Open a day to see its grade', path: demoPaths.training },
+  { key: 'note', text: 'Add a note or an event to a day', path: demoPaths.training },
+  { key: 'score', text: 'See how this plan stacked up against your previous plans', path: demoPaths.plans }
+];
+export const TOUR_KEY = 'training-demo-tour';
+
+/** The demo's state, plan and tour, shared by its pages (DemoLayout). */
+export const DemoContext = createContext(null);
+export const useDemo = () => useContext(DemoContext);
 
 /**
  * The demo as a data source: every read goes to /api/demo with the visitor's state. Saving an event or a note is the

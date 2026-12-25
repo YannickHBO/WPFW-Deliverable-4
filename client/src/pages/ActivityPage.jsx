@@ -11,7 +11,7 @@ import StreamCharts from '../activities/StreamCharts.jsx';
 import { buildSeries } from '../activities/streamSeries.js';
 import { useDataSource } from '../activities/dataSource.js';
 import ZoneBar from '../activities/ZoneBar.jsx';
-import DemoStrip from '../activities/DemoStrip.jsx';
+import DemoTour from '../activities/DemoTour.jsx';
 import { deleteActivity, setPurpose, updateActivity } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
@@ -34,7 +34,7 @@ export default function ActivityPage() {
 
   return (
     <main className="page-content detail-page activity-page">
-      {demo && <DemoStrip />}
+      {demo && <DemoTour />}
       {status === 'success' ? (
         <ActivityDetail activity={activity} />
       ) : (
@@ -116,10 +116,13 @@ function ActivityDetail({ activity, inPlan = false }) {
           isEstimated={summary.purposeIsEstimated}
           grade={grade}
           control={canEdit && !activity.plan && <PurposeSelect summary={summary} onChanged={change} onGraded={setGrade} />}
-          plan={activity.plan && !inPlan && (
-            <Link to={paths.plan(activity.plan.planId)} className="activity-flag activity-flag--link">
-              {activity.plan.week === 0 ? 'Race week' : `Week ${activity.plan.week}`}, {formatWeekday(activity.plan.date)}
-            </Link>
+          plan={activity.plan && !inPlan && (paths.plan(activity.plan.planId)
+            ? (
+              <Link to={paths.plan(activity.plan.planId)} className="activity-flag activity-flag--link">
+                {planDay(activity.plan)}
+              </Link>
+            )
+            : <span className="activity-flag">{planDay(activity.plan)}</span>
           )}
         />
       )}
@@ -143,6 +146,11 @@ function ActivityDetail({ activity, inPlan = false }) {
 }
 
 /** The map and the charts, which share one cursor. Loaded after the rest: they need the measurements. */
+/** The plan day a run is on: "Week 2, Tue" or "Race week, Sun". */
+function planDay(plan) {
+  return `${plan.week === 0 ? 'Race week' : `Week ${plan.week}`}, ${formatWeekday(plan.date)}`;
+}
+
 function Measurements({ summary }) {
   const { data: streams, status, reload } = useApiData(useDataSource().getActivityStreams, summary.id);
   const [hover, setHover] = useState(null);

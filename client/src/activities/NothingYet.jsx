@@ -10,7 +10,7 @@ export default function NothingYet({ what }) {
   return (
     <div className="running-empty" role="status">
       <p>{canEdit ? `No ${what} yet.` : `No ${what} published yet.`}</p>
-      {!canEdit && <Link to="/training/demo" className="button button--secondary">Try it</Link>}
+      {!canEdit && <Link to="/training/demo/activities" className="button button--secondary">Try it</Link>}
     </div>
   );
 }

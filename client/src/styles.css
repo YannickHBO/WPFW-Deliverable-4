@@ -57,10 +57,11 @@ body {
     margin: -69px auto 25px;
     width: 44px;
     height: 44px;
-    border-radius: 50%;
-    border: 1px solid rgba(17, 24, 39, 0.18);
-    background: rgba(255, 255, 255, 0.5);
-    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.12);
+    border-radius: 0;
+    border: 1px solid transparent;
+    --crystal-edge: rgba(17, 24, 39, 0.18);
+    --crystal-face: rgba(255, 255, 255, 0.75);
+    --crystal-shadow: drop-shadow(0 12px 18px rgba(15, 23, 42, 0.12));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -69,7 +70,6 @@ body {
     visibility: visible;
     transition: opacity 0.25s ease, visibility 0.25s ease;
     z-index: 9997;
-    backdrop-filter: blur(3px);
     cursor: pointer;
 }
 
@@ -78,8 +78,7 @@ body {
     outline-offset: 4px;
 }
 
-.scroll-cue::before {
-    content: "↓";
+.scroll-cue__arrow {
     font-size: 20px;
     line-height: 1;
     transform: translateY(-1px);
@@ -103,13 +102,37 @@ body {
     text-align: left;
 }
 
+/* The photos are cut as crystals (crystal.js); a frame around them traces that outline: four 2px shadows, one per
+   side, as a border would be cut off at the corners. The profile photo and each blog photo. */
+:is(.profile-frame, .blog-gallery__item) {
+    --frame: #94a3b8;
+    filter: drop-shadow(2px 0 0 var(--frame)) drop-shadow(-2px 0 0 var(--frame)) drop-shadow(0 2px 0 var(--frame))
+        drop-shadow(0 -2px 0 var(--frame)) drop-shadow(0 8px 14px rgba(15, 23, 42, 0.14));
+}
+
+body.theme-dark :is(.profile-frame, .blog-gallery__item) {
+    --frame: #526273;
+}
+
+.a11y-high-contrast #root :is(.profile-frame, .blog-gallery__item) {
+    --frame: #ffffff;
+}
+
+.a11y-hide-images :is(.profile-frame, .blog-gallery__item) {
+    filter: none;
+}
+
+.profile-frame {
+    flex-shrink: 0;
+    margin-top: 24px;
+}
+
 .profile-image {
+    display: block;
     width: 170px;
     height: 170px;
     object-fit: cover;
-    border-radius: 50%;
-    margin-top: 24px;
-    flex-shrink: 0;
+    border-radius: 0;
     background: transparent;
     border: none;
     box-shadow: none;
@@ -118,7 +141,6 @@ body {
 /* With images hidden, the description takes the place of the photo. */
 .profile-layout .image-text {
     max-width: 13rem;
-    margin-top: 24px;
 }
 
 .profile-copy {
@@ -215,9 +237,9 @@ body.theme-dark .blog-entry__body p {
 }
 
 body.theme-dark .content-card {
-    background: #1f2933;
-    border-color: #394653;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    --crystal-face: #1f2933;
+    --crystal-edge: #394653;
+    --crystal-shadow: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.2));
 }
 
 body.theme-dark .content-card h2,
@@ -230,8 +252,8 @@ body.theme-dark .search-status {
 body.theme-dark .form-field input,
 body.theme-dark .form-field textarea,
 body.theme-dark .project-search input {
-    background: #17212b;
-    border-color: #526273;
+    --crystal-face: #17212b;
+    --crystal-edge: #526273;
     color: #f3f4f6;
 }
 
@@ -263,7 +285,7 @@ body.theme-dark .search-status.is-error {
 
 body.theme-dark .form-field input[aria-invalid="true"],
 body.theme-dark .form-field textarea[aria-invalid="true"] {
-    border-color: #fca5a5;
+    --crystal-edge: #fca5a5;
 }
 
 body.theme-dark .nav-menu {
@@ -276,7 +298,7 @@ body.theme-dark .top-nav a {
 
 body.theme-dark .menu-toggle,
 body.theme-dark .button {
-    background: #e5e7eb;
+    --crystal-face: #e5e7eb;
 }
 
 body.theme-dark .menu-toggle span,
@@ -289,8 +311,8 @@ body.theme-dark .menu-toggle span {
 }
 
 body.theme-dark .scroll-cue {
-    background: rgba(31, 41, 51, 0.9);
-    border-color: rgba(203, 213, 225, 0.35);
+    --crystal-face: rgba(31, 41, 51, 0.9);
+    --crystal-edge: rgba(203, 213, 225, 0.35);
     color: #f3f4f6;
 }
 
@@ -322,9 +344,10 @@ body.theme-dark .scroll-cue {
     display: block;
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #64748b;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--crystal-edge);
+    border-radius: 0;
+    --crystal-edge: #64748b;
+    --crystal-face: #ffffff;
     color: #1f2937;
     font: inherit;
 }
@@ -338,15 +361,10 @@ body.theme-dark .scroll-cue {
     resize: vertical;
 }
 
-.form-field input:focus-visible,
-.form-field textarea:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-}
-
+/* Focus: the cut's ring just inside the edge (crystal block). */
 .form-field input[aria-invalid="true"],
 .form-field textarea[aria-invalid="true"] {
-    border-color: #b91c1c;
+    --crystal-edge: #b91c1c;
 }
 
 .form-error {
@@ -382,8 +400,7 @@ body.theme-dark .scroll-cue {
     justify-self: start;
     padding: 10px 16px;
     border: 0;
-    border-radius: 6px;
-    background: #111827;
+    --crystal-face: #111827;
     color: #ffffff;
     font: inherit;
     font-weight: 700;
@@ -422,16 +439,12 @@ body.theme-dark .scroll-cue {
     width: 100%;
     min-height: 44px;
     padding: 10px 12px;
-    border: 1px solid #64748b;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--crystal-edge);
+    border-radius: 0;
+    --crystal-edge: #64748b;
+    --crystal-face: #ffffff;
     color: #1f2937;
     font: inherit;
-}
-
-.project-search input:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
 }
 
 .search-status {
@@ -467,11 +480,11 @@ body.theme-dark .scroll-cue {
 }
 
 .content-card {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 18px;
+    --crystal-face: #ffffff;
+    --crystal-edge: #cbd5e1;
+    --crystal-shadow: drop-shadow(0 8px 24px rgba(15, 23, 42, 0.06));
+    border: 1px solid transparent;
     padding: 22px 20px;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     text-align: left;
 }
 
@@ -561,7 +574,7 @@ p {
     width: 18px;
     height: 2px;
     background: #ffffff;
-    border-radius: 2px;
+    border-radius: 0;
 }
 
 .nav-menu {
@@ -796,7 +809,7 @@ p {
     width: 100%;
     padding: 0;
     border: 0;
-    border-radius: 12px;
+    border-radius: 0;
     background: none;
     cursor: zoom-in;
 }
@@ -809,8 +822,7 @@ p {
 .blog-gallery__image {
     width: 100%;
     height: auto;
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    border-radius: 0;
     transition: filter 0.2s ease;
 }
 
@@ -825,7 +837,7 @@ p {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 12px;
+    border-radius: 0;
     background: rgba(10, 14, 20, 0.55);
     color: #ffffff;
     font-size: 1.4rem;
@@ -851,7 +863,7 @@ p {
 .blog-gallery__track:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 4px;
-    border-radius: 12px;
+    border-radius: 0;
 }
 
 /* Dots are only needed when one photo is visible at a time. */
@@ -936,11 +948,11 @@ p {
     .blog-gallery__dot::before {
         content: "";
         display: block;
-        width: 9px;
-        height: 9px;
+        width: 8px;
+        height: 8px;
         margin: auto;
         border: 1.5px solid #334155;
-        border-radius: 50%;
+        transform: rotate(45deg);
     }
 
     .blog-gallery__dot[aria-current="true"]::before {
@@ -950,7 +962,7 @@ p {
     .blog-gallery__dot:focus-visible {
         outline: 3px solid var(--focus);
         outline-offset: 0;
-        border-radius: 50%;
+        border-radius: 0;
     }
 
     body.theme-dark .blog-gallery__dot::before {
@@ -994,7 +1006,7 @@ p {
     max-width: 100%;
     max-height: calc(100vh - 110px);
     object-fit: contain;
-    border-radius: 8px;
+    border-radius: 0;
     pointer-events: auto;
 }
 
@@ -1017,9 +1029,11 @@ p {
 .photo-viewer__button {
     min-height: 44px;
     padding: 8px 14px;
-    border: 1px solid #94a3b8;
-    border-radius: 6px;
-    background: #111827;
+    border: 1px solid transparent;
+    --crystal-edge: #94a3b8;
+    --crystal-face: #111827;
+    /* The viewer is dark in both themes. */
+    --crystal-focus: #93c5fd;
     color: #f3f4f6;
     font: inherit;
     font-weight: 700;
@@ -1027,7 +1041,7 @@ p {
 }
 
 .photo-viewer__button:hover {
-    background: #1f2937;
+    --crystal-face: #1f2937;
 }
 
 .photo-viewer__button:focus-visible {
@@ -1045,7 +1059,7 @@ p {
 .text-link:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: 0;
 }
 
 /* Short explainer under a page title. */
@@ -1088,9 +1102,9 @@ body.theme-dark .page-intro {
 /* Outlined pill in the top-right corner. */
 .badge {
     padding: 2px 12px;
-    border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, currentColor 8%, transparent);
+    border: 1px solid transparent;
+    --crystal-edge: color-mix(in srgb, currentColor 55%, transparent);
+    --crystal-face: color-mix(in srgb, currentColor 8%, transparent);
     font-size: 0.8rem;
     font-weight: 700;
     line-height: 1.6;
@@ -1107,7 +1121,7 @@ body.theme-dark .page-intro {
 }
 
 .badge--link:hover {
-    background: color-mix(in srgb, currentColor 16%, transparent);
+    --crystal-face: color-mix(in srgb, currentColor 16%, transparent);
 }
 
 .badge--link:focus-visible {
@@ -1152,9 +1166,9 @@ body.theme-dark .page-intro {
 
 .tag {
     padding: 2px 10px;
-    border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
-    border-radius: 6px;
-    background: color-mix(in srgb, currentColor 8%, transparent);
+    border: 1px solid transparent;
+    --crystal-edge: color-mix(in srgb, currentColor 50%, transparent);
+    --crystal-face: color-mix(in srgb, currentColor 8%, transparent);
     font-size: 0.82rem;
     font-weight: 700;
     line-height: 1.6;
@@ -1217,7 +1231,7 @@ body.theme-dark .project-card .project-card__description {
     align-items: center;
     gap: 10px;
     padding: 2px 10px 2px 2px;
-    border-radius: 14px;
+    border-radius: 0;
     color: #111827;
     text-decoration: none;
     transition: transform 0.2s ease;
@@ -1236,8 +1250,7 @@ body.theme-dark .project-card .project-card__description {
     width: 42px;
     height: 42px;
     flex-shrink: 0;
-    border-radius: 11px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.28));
 }
 
 .brand-logo__cursor {
@@ -1360,7 +1373,7 @@ body.theme-dark .brand-logo__sub {
 .more-about summary:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: 0;
 }
 
 .more-about p {
@@ -1415,9 +1428,14 @@ body.theme-dark .brand-logo__sub {
     text-align: left;
 }
 
-/* The field on the left, its skills on the right; on a phone below each other. */
+/* The field on the left, its skills on the right; on a phone below each other. One crystal panel (see .home-panel). */
 .skills {
     margin: 0 0 20px;
+    padding: 6px 22px;
+}
+
+.skills__row:last-child {
+    border-bottom: 0;
 }
 
 .skills__row {
@@ -1446,11 +1464,35 @@ body.theme-dark .skills dd {
     color: #e5e7eb;
 }
 
-/* Work and education: a line on the left, like a timeline. */
+/* Work and education: each a crystal panel, like the project cards. */
+.background-entry,
+.home-panel,
+.skills {
+    --crystal-face: #ffffff;
+    --crystal-edge: #cbd5e1;
+    --crystal-shadow: drop-shadow(0 8px 24px rgba(15, 23, 42, 0.06));
+    border: 1px solid transparent;
+}
+
+body.theme-dark :is(.background-entry, .home-panel, .skills) {
+    --crystal-face: #1f2933;
+    --crystal-edge: #394653;
+    --crystal-shadow: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.2));
+}
+
 .background-entry {
-    margin: 0 0 28px;
-    padding-left: 18px;
-    border-left: 3px solid currentColor;
+    margin: 0 0 18px;
+    padding: 18px 22px;
+}
+
+/* The home page's sections: crystal panels too. */
+.home-panel {
+    margin-top: 28px;
+    padding: 20px 24px 18px;
+}
+
+.home-panel h2 {
+    margin-top: 0;
 }
 
 .background-entry h3 {
@@ -1506,7 +1548,7 @@ body.theme-dark .skills dd {
     min-width: 1.75rem;
     height: 1.75rem;
     padding: 0;
-    border-radius: 4px;
+    border-radius: 0;
     text-align: center;
 }
 
@@ -1592,20 +1634,23 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     min-width: 36px;
     height: 36px;
     padding: 0 10px;
-    border: 1px solid #64748b;
-    border-radius: 6px;
-    background: transparent;
+    border: 1px solid transparent;
+    --crystal-edge: #64748b;
+    --crystal-face: transparent;
+    /* The bar is dark in every theme: a light glow, the bar's own focus colour. */
+    --crystal-glow: rgba(243, 244, 246, 0.55);
+    --crystal-focus: #67e8f9;
     color: #f3f4f6;
     font: 700 13px/1 'Courier Prime', 'Courier New', Courier, monospace;
     cursor: pointer;
 }
 
 .a11y-bar__button:hover {
-    border-color: #f3f4f6;
+    --crystal-edge: #f3f4f6;
 }
 
 .a11y-bar__button[aria-pressed="true"] {
-    background: #f3f4f6;
+    --crystal-face: #f3f4f6;
     color: #0b0f14;
 }
 
@@ -1617,7 +1662,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
 /* The buttons that don't change a setting have no border. */
 .a11y-bar__button--toggle,
 .a11y-bar__button--reset {
-    border-color: transparent;
+    --crystal-edge: transparent;
 }
 
 /* Always in the top right corner, above the menu button. */
@@ -1663,7 +1708,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     z-index: 1;
     padding: 7px 9px;
     border: 1px solid #f3f4f6;
-    border-radius: 6px;
+    border-radius: 0;
     background: #f3f4f6;
     color: #0b0f14;
     font-size: 13px;
@@ -1780,6 +1825,11 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
 
     .a11y-bar__button {
         padding: 0 5px;
+        /* Two rows of small icons: shallow cuts and no facets, so the row stays calm. */
+        --crystal-scale: 0.5;
+        --facet-light: transparent;
+        --facet-dark: transparent;
+        --facet-line: transparent;
     }
 }
 
@@ -1796,7 +1846,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     display: block;
     padding: 12px 14px;
     border: 1px dashed currentColor;
-    border-radius: 8px;
+    border-radius: 0;
     font-size: 0.9rem;
     text-align: left;
 }
@@ -1834,7 +1884,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
 
 /* Read aloud: the piece of text that is being read. */
 [data-reading] {
-    border-radius: 4px;
+    border-radius: 0;
     outline: 3px solid var(--focus);
     outline-offset: 6px;
 }
@@ -1845,8 +1895,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     left: 8px;
     z-index: 10001;
     padding: 10px 14px;
-    border-radius: 6px;
-    background: #f3f4f6;
+    --crystal-face: #f3f4f6;
     color: #0b0f14;
     font-weight: 700;
     transform: translateY(-110%); /* Its own height, so it stays hidden with large text too. */
@@ -1911,11 +1960,11 @@ html {
     align-items: center;
     gap: 8px;
     padding: 6px 14px;
-    border: 1px solid #6d28d9;
-    border-radius: 999px;
-    background: #ffffff;
+    border: 1px solid transparent;
+    --crystal-edge: #6d28d9;
+    --crystal-face: #ffffff;
+    --crystal-shadow: drop-shadow(0 6px 18px rgba(15, 23, 42, 0.15));
     color: #6d28d9;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
     font-size: 0.85rem;
     font-weight: 700;
     line-height: 1.4;
@@ -1929,7 +1978,7 @@ html {
 }
 
 .handwriting-toggle[aria-pressed='true'] {
-    background: #6d28d9;
+    --crystal-face: #6d28d9;
     color: #ffffff;
 }
 
@@ -1939,13 +1988,13 @@ html {
 }
 
 body.theme-dark .handwriting-toggle {
-    border-color: #c4b5fd;
-    background: #1f2933;
+    --crystal-edge: #c4b5fd;
+    --crystal-face: #1f2933;
     color: #c4b5fd;
 }
 
 body.theme-dark .handwriting-toggle[aria-pressed='true'] {
-    background: #c4b5fd;
+    --crystal-face: #c4b5fd;
     color: #1f2933;
 }
 
@@ -2099,7 +2148,10 @@ body.theme-dark .detail-page__text {
 
 /* In light mode these labels are on a coloured gradient here instead of on a white card. */
 body:not(.theme-dark) .detail-page .badge,
-body:not(.theme-dark) .detail-page .tag,
+body:not(.theme-dark) .detail-page .tag {
+    --crystal-face: #ffffff;
+}
+
 body:not(.theme-dark) .blog-commit {
     background: #ffffff;
 }
@@ -2119,7 +2171,7 @@ body:not(.theme-dark) .blog-commit {
 
 .project-card h2 a:focus-visible,
 .blog-entry h2 a:focus-visible {
-    border-radius: 4px;
+    border-radius: 0;
     outline: 3px solid currentColor;
     outline-offset: 4px;
 }
@@ -2142,23 +2194,26 @@ body.theme-dark .form-hint {
 /* ---- Result of an action, at the top of the next page ---- */
 .notice {
     margin: 0;
+    /* Nothing to see until there is a message. */
+    --crystal-face: transparent;
+    --crystal-edge: transparent;
 }
 
 .notice--visible {
     width: min(760px, calc(100% - 32px));
     margin: 84px auto -64px;
     padding: 10px 16px;
-    border: 1px solid #166534;
-    border-radius: 8px;
-    background: #f0fdf4;
+    border: 1px solid transparent;
+    --crystal-edge: #166534;
+    --crystal-face: #f0fdf4;
     color: #14532d;
     font-weight: 700;
     overflow-wrap: anywhere;
 }
 
 body.theme-dark .notice--visible {
-    border-color: #86efac;
-    background: #10261a;
+    --crystal-edge: #86efac;
+    --crystal-face: #10261a;
     color: #bbf7d0;
 }
 
@@ -2196,14 +2251,15 @@ a.button {
 
 .button--secondary,
 body.theme-dark .button--secondary {
-    border: 1px solid currentColor;
-    background: transparent;
+    border: 1px solid transparent;
+    --crystal-edge: currentColor;
+    --crystal-face: transparent;
     color: inherit;
 }
 
 .button--danger,
 body.theme-dark .button--danger {
-    background: #b91c1c;
+    --crystal-face: #b91c1c;
     color: #ffffff;
 }
 
@@ -2230,11 +2286,13 @@ body.theme-dark .form-check label {
 }
 
 .confirm-dialog {
+    /* The browser places a modal dialog with position: fixed; the crystal's default (relative) must not undo that. */
+    position: fixed;
     width: min(460px, calc(100vw - 32px));
     padding: 22px;
-    border: 1px solid #64748b;
-    border-radius: 12px;
-    background: #ffffff;
+    border: 1px solid transparent;
+    --crystal-edge: #64748b;
+    --crystal-face: #ffffff;
     color: #1f2937;
     text-align: left;
     overflow-wrap: anywhere;
@@ -2249,7 +2307,7 @@ body.theme-dark .form-check label {
 }
 
 body.theme-dark .confirm-dialog {
-    background: #1f2933;
+    --crystal-face: #1f2933;
     color: #e5e7eb;
 }
 
@@ -2319,49 +2377,48 @@ body.theme-dark .photo-fields legend {
 
 .quiz-regions__link {
     padding: 7px 16px;
-    border: 1px solid #94a3b8;
-    border-radius: 999px;
-    background: #ffffff;
+    border: 1px solid transparent;
+    --crystal-edge: #94a3b8;
+    --crystal-face: #ffffff;
     color: #0f172a;
     font-weight: 700;
     text-decoration: none;
 }
 
 .quiz-regions__link:hover {
-    border-color: #1d4ed8;
+    --crystal-edge: #1d4ed8;
     color: #1d4ed8;
 }
 
 .quiz-regions__link[aria-current="page"] {
-    border-color: #1d4ed8;
-    background: #1d4ed8;
+    --crystal-edge: #1d4ed8;
+    --crystal-face: #1d4ed8;
     color: #ffffff;
 }
 
 body.theme-dark .quiz-regions__link {
-    border-color: #475569;
-    background: #1f2933;
+    --crystal-edge: #475569;
+    --crystal-face: #1f2933;
     color: #e5e7eb;
 }
 
 body.theme-dark .quiz-regions__link:hover {
-    border-color: #93c5fd;
+    --crystal-edge: #93c5fd;
     color: #93c5fd;
 }
 
 body.theme-dark .quiz-regions__link[aria-current="page"] {
-    border-color: #93c5fd;
-    background: #93c5fd;
+    --crystal-edge: #93c5fd;
+    --crystal-face: #93c5fd;
     color: #0f172a;
 }
 
 .a11y-high-contrast #root .quiz-regions__link {
-    border: 1px solid #ffd800 !important;
     text-decoration: none;
 }
 
+/* The shown region filled yellow (the crystal's face, see the high contrast crystal rules). */
 .a11y-high-contrast #root .quiz-regions__link[aria-current="page"] {
-    background: #ffd800 !important;
     color: #000000 !important;
 }
 
@@ -2386,16 +2443,16 @@ body.theme-dark .quiz-regions__link[aria-current="page"] {
 .quiz__game,
 .quiz-board {
     padding: 18px;
-    border: 1px solid #cbd5e1;
-    border-radius: 18px;
-    background: #ffffff;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    border: 1px solid transparent;
+    --crystal-edge: #cbd5e1;
+    --crystal-face: #ffffff;
+    --crystal-shadow: drop-shadow(0 8px 24px rgba(15, 23, 42, 0.06));
 }
 
 body.theme-dark .quiz__game,
 body.theme-dark .quiz-board {
-    border-color: #394653;
-    background: #1f2933;
+    --crystal-edge: #394653;
+    --crystal-face: #1f2933;
     color: #e5e7eb;
 }
 
@@ -2483,9 +2540,10 @@ body.theme-dark .quiz__controls {
     width: 36px;
     height: 36px;
     padding: 0;
-    border: 1px solid currentColor;
-    border-radius: 6px;
-    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0;
+    --crystal-edge: currentColor;
+    --crystal-face: transparent;
     color: inherit;
     font: inherit;
     cursor: pointer;
@@ -2508,7 +2566,7 @@ body.theme-dark .quiz__controls {
     right: 0;
     z-index: 2;
     padding: 6px 8px;
-    border-radius: 6px;
+    border-radius: 0;
     background: #1f2937;
     color: #ffffff;
     font-size: 0.8rem;
@@ -2555,8 +2613,8 @@ body.theme-dark .quiz__toggle-label {
     width: 100%;
     height: auto;
     margin-top: 12px;
-    border-radius: 10px;
-    background: var(--ocean);
+    --crystal-edge: transparent;
+    --crystal-face: var(--ocean);
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 }
@@ -2613,12 +2671,12 @@ body.theme-dark .quiz-map {
     align-items: center;
     justify-content: center;
     gap: 12px;
-    border-radius: 10px;
-    background: #f1f5f9;
+    --crystal-edge: transparent;
+    --crystal-face: #f1f5f9;
 }
 
 body.theme-dark .quiz__paused {
-    background: #15202b;
+    --crystal-face: #15202b;
 }
 
 .quiz__paused p {
@@ -2725,8 +2783,8 @@ body.theme-dark .quiz__paused {
     gap: 12px;
     aspect-ratio: 1000 / 794;
     margin: 12px 0 0;
-    border-radius: 10px;
-    background: #f1f5f9;
+    --crystal-edge: transparent;
+    --crystal-face: #f1f5f9;
 }
 
 .quiz__map-message p {
@@ -2734,7 +2792,7 @@ body.theme-dark .quiz__paused {
 }
 
 body.theme-dark .quiz__map-message {
-    background: #15202b;
+    --crystal-face: #15202b;
 }
 
 .quiz__rotate-hint {
@@ -2800,18 +2858,19 @@ body.theme-dark .quiz-result {
 
 /* "How to play": a blue panel in a plain sans-serif font, so it stands apart from the typewriter text. */
 .quiz-help {
-    padding: 12px 18px;
-    border: 1px solid #93c5fd;
-    border-left: 5px solid #1d4ed8;
-    border-radius: 18px;
-    background: #eff6ff;
+    padding: 12px 18px 12px 22px;
+    border: 1px solid transparent;
+    --crystal-edge: #93c5fd;
+    --crystal-face: #eff6ff;
+    /* The thick left edge, as a band along that side of the crystal. */
+    --crystal-band: linear-gradient(to right, #1d4ed8 0 5px, transparent 5px);
     color: #1e3a8a;
 }
 
 body.theme-dark .quiz-help {
-    border-color: #1e40af;
-    border-left-color: #60a5fa;
-    background: #172a46;
+    --crystal-edge: #1e40af;
+    --crystal-face: #172a46;
+    --crystal-band: linear-gradient(to right, #60a5fa 0 5px, transparent 5px);
     color: #dbeafe;
 }
 
@@ -2823,7 +2882,7 @@ body.theme-dark .quiz-help {
 .quiz-help summary:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: 0;
 }
 
 .quiz-help__body {
@@ -2849,7 +2908,7 @@ body.theme-dark .quiz-help {
 .quiz-board summary:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: 0;
 }
 
 .quiz-board__list {
@@ -2962,7 +3021,8 @@ button.badge {
     display: inline-block;
     padding: 4px 14px;
     border: 1px solid transparent;
-    border-radius: 999px;
+    --crystal-edge: transparent;
+    --crystal-face: transparent;
     color: inherit;
     text-decoration: none;
 }
@@ -2972,13 +3032,30 @@ button.badge {
 }
 
 .running-nav a[aria-current="page"] {
-    border-color: currentColor;
+    --crystal-edge: currentColor;
     font-weight: 700;
 }
 
 .running-nav a:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+}
+
+/* In the demo: the tab where the tour's next step happens, outlined in the demo's accent (the DEMO label's cyan)
+   with a pulsing glow (see hint-pulse). */
+.running-nav a.is-hinted {
+    --hint: #0e7490;
+    --crystal-edge: var(--hint);
+    font-weight: 700;
+}
+
+body.theme-dark .running-nav a.is-hinted {
+    --hint: #67e8f9;
+}
+
+/* High contrast: a yellow edge, as the links there are yellow. */
+.a11y-high-contrast #root .running-nav a.is-hinted[data-crystal]::before {
+    background: #ffd800 !important;
 }
 
 .running-nav__tools {
@@ -3049,9 +3126,9 @@ body.theme-dark .data-table th {
     overflow: auto;
     margin: 12px 0;
     padding: 12px 14px;
-    border: 1px solid #334155;
-    border-radius: 8px;
-    background: #0b0f14;
+    border: 1px solid;
+    --crystal-edge: #334155;
+    --crystal-face: #0b0f14;
     color: #d1d5db;
     font-size: 0.8rem;
     line-height: 1.5;
@@ -3113,7 +3190,7 @@ body.theme-dark .data-table th {
     min-height: 40px;
     padding: 6px 8px;
     border: 1px solid #64748b;
-    border-radius: 6px;
+    border-radius: 0;
     background: #ffffff;
     color: #1f2937;
     font: inherit;
@@ -3227,7 +3304,7 @@ body.theme-dark .plan-dialog {
     min-height: 44px;
     padding: 8px 10px;
     border: 1px solid #64748b;
-    border-radius: 6px;
+    border-radius: 0;
     background: #ffffff;
     color: #1f2937;
     font: inherit;
@@ -3258,9 +3335,9 @@ body.theme-dark .event-form select {
 .activity-log {
     height: min(560px, 70vh);
     overflow: auto;
-    border: 1px solid #334155;
-    border-radius: 8px;
-    background: #0b0f14;
+    border: 1px solid;
+    --crystal-edge: #334155;
+    --crystal-face: #0b0f14;
     color: #d1d5db;
     font-size: 0.85rem;
     text-align: left;
@@ -3415,8 +3492,9 @@ body.theme-dark .activity-page__note {
     display: inline-block;
     margin-left: 8px;
     padding: 0 8px;
-    border: 1px solid currentColor;
-    border-radius: 999px;
+    border: 1px solid transparent;
+    --crystal-edge: currentColor;
+    --crystal-face: transparent;
     font-size: 0.8rem;
     font-weight: 700;
     line-height: 1.6;
@@ -3446,9 +3524,9 @@ body.theme-dark .activity-page__note {
 
 .stat-tile {
     padding: 12px 14px;
-    border: 1px solid #cbd5e1;
-    border-radius: 12px;
-    background: var(--chart-surface);
+    border: 1px solid transparent;
+    --crystal-edge: #cbd5e1;
+    --crystal-face: var(--chart-surface);
 }
 
 .stat-tile dd {
@@ -3459,7 +3537,7 @@ body.theme-dark .activity-page__note {
 }
 
 body.theme-dark .stat-tile {
-    border-color: #394653;
+    --crystal-edge: #394653;
 }
 
 .activity-section {
@@ -3476,15 +3554,15 @@ body.theme-dark .stat-tile {
 .zone-bar {
     margin: 0;
     padding: 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 14px;
-    background: var(--chart-surface);
+    border: 1px solid transparent;
+    --crystal-edge: #cbd5e1;
+    --crystal-face: var(--chart-surface);
 }
 
 body.theme-dark .route-map,
 body.theme-dark .stream-charts,
 body.theme-dark .zone-bar {
-    border-color: #394653;
+    --crystal-edge: #394653;
 }
 
 .route-map svg,
@@ -3567,7 +3645,6 @@ body.theme-dark .zone-bar {
 /* A drag sideways moves the cursor; a drag up or down still scrolls the page. */
 .stream-charts__plots {
     touch-action: pan-y;
-    border-radius: 6px;
 }
 
 .stream-charts__plots:focus-visible {
@@ -3638,8 +3715,8 @@ body.theme-dark .zone-bar {
     min-height: 32px;
     padding: 2px 12px;
     border: 1px solid transparent;
-    border-radius: 999px;
-    background: transparent;
+    --crystal-edge: transparent;
+    --crystal-face: transparent;
     color: var(--chart-ink);
     font: inherit;
     font-size: 0.85rem;
@@ -3648,7 +3725,7 @@ body.theme-dark .zone-bar {
 }
 
 .stream-charts__toggle[aria-pressed="true"] {
-    border-color: var(--chart-muted);
+    --crystal-edge: var(--chart-muted);
     color: inherit;
     font-weight: 700;
     opacity: 1;
@@ -3812,7 +3889,7 @@ body.theme-dark .zone-bar {
     min-height: 44px;
     padding: 6px 10px;
     border: 1px solid #64748b;
-    border-radius: 6px;
+    border-radius: 0;
     background: #ffffff;
     color: #1f2937;
     font: inherit;
@@ -3856,18 +3933,18 @@ body.theme-dark .purpose-select {
     width: 42px;
     height: 24px;
     border: 2px solid #64748b;
-    border-radius: 999px;
+    border-radius: 0;
     transition: background-color 0.15s;
 }
 
 .publish-switch__thumb {
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
+    top: 4px;
+    left: 4px;
+    width: 12px;
+    height: 12px;
     background: #64748b;
+    transform: rotate(45deg);
     transition: transform 0.15s;
 }
 
@@ -3878,7 +3955,7 @@ body.theme-dark .purpose-select {
 
 .publish-switch[aria-checked="true"] .publish-switch__thumb {
     background: #ffffff;
-    transform: translateX(18px);
+    transform: translateX(18px) rotate(45deg);
 }
 
 body.theme-dark .publish-switch__track { border-color: #94a3b8; }
@@ -4010,8 +4087,9 @@ body.theme-dark .training-page {
     gap: 8px 16px;
     margin: 0 0 24px;
     padding: 12px 16px;
-    border: 1px solid var(--plan-accent);
-    border-radius: 10px;
+    border: 1px solid transparent;
+    --crystal-edge: var(--plan-accent);
+    --crystal-face: transparent;
     text-align: left;
 }
 
@@ -4026,16 +4104,10 @@ body.theme-dark .demo-card {
     --plan-accent: #67e8f9;
 }
 
-/* The demo's other pages: only the tag and the note, smaller. */
-.demo-card--strip {
-    padding: 8px 12px;
-    margin-bottom: 16px;
-}
-
 .demo-card__tag {
     padding: 2px 8px;
-    border-radius: 4px;
-    background: var(--plan-accent);
+    --crystal-edge: var(--plan-accent);
+    --crystal-face: var(--plan-accent);
     color: #0f172a;
     font-size: 0.75rem;
     font-weight: 700;
@@ -4055,17 +4127,18 @@ body:not(.theme-dark) .demo-card__tag {
 
 .demo-card__dots {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 9px;
     margin: 0 0 0 auto;
     padding: 0;
     list-style: none;
 }
 
 .demo-card__dots li {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     border: 2px solid var(--plan-accent);
-    border-radius: 50%;
+    transform: rotate(45deg);
 }
 
 .demo-card__dots li.is-done {
@@ -4103,15 +4176,40 @@ body:not(.theme-dark) .demo-card__tag {
 }
 
 /* What the next step points at. */
-.plan-tray.is-hinted,
+/* Lit up along its own outline. */
 .button.is-hinted {
-    outline: 2px solid var(--plan-accent);
-    outline-offset: 2px;
-    box-shadow: 0 0 18px -4px var(--plan-accent);
+    --hint: var(--plan-accent);
+    --crystal-edge: var(--hint);
+}
+
+/* The demo's next step: its outline in the accent and a glow that comes and goes. Hover and focus show their own
+   glow; with reduced motion the glow stays still. */
+@keyframes hint-pulse {
+    0%, 100% { filter: drop-shadow(0 0 1px var(--hint)) drop-shadow(0 0 0 transparent); }
+    50% { filter: drop-shadow(0 0 1px var(--hint)) drop-shadow(0 0 9px var(--hint)); }
+}
+
+:is(.running-nav a, .button).is-hinted {
+    --crystal-shadow: drop-shadow(0 0 1px var(--hint)) drop-shadow(0 0 6px var(--hint));
+    animation: hint-pulse 1.6s ease-in-out infinite;
+}
+
+:is(.running-nav a, .button).is-hinted:is(:hover, :focus-visible) {
+    animation: none;
+}
+
+.a11y-high-contrast #root :is(.running-nav a, .button).is-hinted {
+    --hint: #ffd800;
 }
 
 .demo-upload {
+    /* The demo's accent for the hinted button: this sits on the activities page, outside the training page. */
+    --plan-accent: #0e7490;
     text-align: left;
+}
+
+body.theme-dark .demo-upload {
+    --plan-accent: #67e8f9;
 }
 
 
@@ -4132,8 +4230,8 @@ body:not(.theme-dark) .demo-card__tag {
     min-height: 36px;
     padding: 2px 14px;
     border: 1px solid transparent;
-    border-radius: 999px;
-    background: transparent;
+    --crystal-edge: transparent;
+    --crystal-face: transparent;
     color: var(--plan-muted);
     font: inherit;
     font-size: 0.9rem;
@@ -4141,7 +4239,7 @@ body:not(.theme-dark) .demo-card__tag {
 }
 
 .plan-blocks__button[aria-pressed="true"] {
-    border-color: currentColor;
+    --crystal-edge: currentColor;
     color: inherit;
     font-weight: 700;
 }
@@ -4186,7 +4284,7 @@ body:not(.theme-dark) .demo-card__tag {
     height: 50px;
     padding: 0;
     border: 1px solid var(--plan-rest);
-    border-radius: 6px;
+    border-radius: 0;
     vertical-align: top;
 }
 
@@ -4201,7 +4299,7 @@ body:not(.theme-dark) .demo-card__tag {
     min-height: 48px;
     padding: 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: 0;
     background: none;
     color: inherit;
     font: inherit;
@@ -4249,7 +4347,7 @@ body:not(.theme-dark) .demo-card__tag {
     max-width: 100%;
     padding: 1px 6px;
     border: 1px solid currentColor;
-    border-radius: 999px;
+    border-radius: 0;
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.3;
@@ -4274,8 +4372,9 @@ body:not(.theme-dark) .demo-card__tag {
     min-height: 40px;
     margin: 0 0 10px;
     padding: 6px 10px;
-    border: 1px solid var(--plan-rest);
-    border-radius: 6px;
+    border: 1px solid transparent;
+    --crystal-edge: var(--plan-rest);
+    --crystal-face: transparent;
 }
 
 .plan-tray .plan-run {
@@ -4299,8 +4398,8 @@ body:not(.theme-dark) .demo-card__tag {
 }
 
 .plan-tray.is-drop-target {
-    outline: 3px solid var(--focus);
-    outline-offset: -3px;
+    --crystal-edge: var(--focus);
+    --crystal-shadow: drop-shadow(0 0 1px var(--focus)) drop-shadow(0 0 1px var(--focus)) drop-shadow(0 0 1px var(--focus));
 }
 
 /* The grade as a mark in the text colour (of the day, or of the key): green, yellow and red would clash with the
@@ -4370,6 +4469,35 @@ body.theme-dark .plan-type-recovery { border-color: transparent; }
     box-shadow: inset 0 0 0 4px currentColor;
 }
 
+/* The demo's next step is to open this day: framed in the accent with a line of the page between frame and day,
+   so it shows on light and dark days alike, and a glow around it that comes and goes. */
+@keyframes hint-box {
+    0%, 100% {
+        box-shadow: inset 0 0 0 3px var(--plan-accent), inset 0 0 0 5px var(--page-surface, #ffffff),
+            0 0 0 0 transparent;
+    }
+    50% {
+        box-shadow: inset 0 0 0 3px var(--plan-accent), inset 0 0 0 5px var(--page-surface, #ffffff),
+            0 0 14px 3px var(--plan-accent);
+    }
+}
+
+.plan-day.is-hinted {
+    box-shadow: inset 0 0 0 3px var(--plan-accent), inset 0 0 0 5px var(--page-surface, #ffffff),
+        0 0 14px 3px var(--plan-accent);
+    animation: hint-box 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .is-hinted { animation: none !important; }
+}
+
+body.theme-dark .plan-day.is-hinted {
+    --page-surface: #111820;
+}
+
+.a11y-high-contrast #root .plan-day.is-hinted { box-shadow: inset 0 0 0 5px #ffd800 !important; }
+
 /* The key, folded away under the calendar. */
 .plan-key {
     margin: 10px 0 0;
@@ -4430,7 +4558,7 @@ body.theme-dark .plan-type-recovery { border-color: transparent; }
     display: inline-block;
     width: 12px;
     height: 12px;
-    border-radius: 3px;
+    border-radius: 0;
 }
 
 /* A day, or one of its runs, in a panel from the right over the calendar, which stays as it was. */
@@ -4472,9 +4600,9 @@ body.theme-dark .plan-dialog {
 .plan-dialog__button {
     min-height: 40px;
     padding: 6px 14px;
-    border: 1px solid currentColor;
-    border-radius: 999px;
-    background: transparent;
+    border: 1px solid transparent;
+    --crystal-edge: currentColor;
+    --crystal-face: transparent;
     color: inherit;
     font: inherit;
     font-weight: 700;
@@ -4511,6 +4639,17 @@ body.theme-dark .plan-dialog {
     font-weight: 700;
 }
 
+.plan-dialog__type:has(+ .plan-dialog__book) {
+    margin-bottom: 0;
+}
+
+.plan-dialog__book {
+    margin-top: 2px;
+    color: var(--plan-muted);
+    font-family: var(--plan-sans);
+    font-size: 0.75rem;
+}
+
 .plan-day-runs__open {
     padding: 0;
     border: 0;
@@ -4539,7 +4678,8 @@ body.theme-dark .plan-dialog {
 
 @media (max-width: 520px) {
     .plan-calendar__table thead th:first-child { width: 34px; }
-    .plan-day__type { font-size: 0.7rem; padding: 2px 3px 4px; }
+    /* Too narrow for the words: the day's colour shows the type, the key and the panel name it. */
+    .plan-day__type { display: none; }
     .plan-day__date { padding: 2px 3px 0; }
     .plan-day__runs { padding: 0 2px 4px; }
     .plan-day.has-events .plan-day__runs { padding-right: 14px; }
@@ -4583,18 +4723,77 @@ body.theme-dark .plan-dialog {
 }
 
 /* Why the runs of a day got their grade: the verdict in words, then the numbers. */
-.plan-grade {
-    display: grid;
-    justify-items: start;
-    gap: 4px;
-    margin: 14px 0 8px;
+/* The grade: the verdict large, then per check its mark and name, goal → done, and under that what it needed. */
+.grade-checks {
+    margin: 16px 0 10px;
 }
 
-.plan-dialog__day .plan-grade p {
+.grade-checks p {
+    margin: 0 0 6px;
+}
+
+.grade-checks__verdict {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.3rem;
+}
+
+.grade-checks__verdict .run-verdict svg {
+    width: 22px;
+    height: 22px;
+    align-self: center;
+}
+
+.grade-checks__as {
+    font-size: 0.95rem;
+    font-weight: 400;
+}
+
+.grade-checks__list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: baseline;
+    gap: 10px 16px;
+    margin: 10px 0 0;
+}
+
+.grade-checks__row {
+    display: contents;
+}
+
+.grade-checks__list dt {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-weight: 700;
+}
+
+.grade-checks__list dt svg {
+    align-self: center;
+}
+
+.grade-checks__blank {
+    width: 16px;
+}
+
+.grade-checks__list dd {
+    display: grid;
+    gap: 2px;
     margin: 0;
 }
 
-.plan-day-runs li > .plan-grade,
+.grade-checks__note,
+.grade-checks__reason {
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+.a11y-high-contrast #root :is(.grade-checks__note, .grade-checks__reason) {
+    opacity: 1;
+}
+
+.plan-day-runs li > .grade-checks,
 .plan-day-runs li > .hr-run {
     flex-basis: 100%;
     margin: 0;
@@ -4606,9 +4805,9 @@ body.theme-dark .plan-dialog {
 .hr-run {
     margin: 4px 0 12px;
     padding: 6px 8px 2px;
-    border: 1px solid var(--chart-grid);
-    border-radius: 8px;
-    background: var(--chart-surface);
+    border: 1px solid transparent;
+    --crystal-edge: var(--chart-grid);
+    --crystal-face: var(--chart-surface);
 }
 
 .hr-run svg {
@@ -4718,7 +4917,7 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
     position: absolute;
     top: 50%;
     height: 10px;
-    border-radius: 4px;
+    border-radius: 0;
     opacity: 0.5;
     transform: translateY(-50%);
 }
@@ -5004,7 +5203,7 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
     position: relative;
     width: 140px;
     height: 8px;
-    border-radius: 4px;
+    border-radius: 0;
     background: var(--plan-rest);
     overflow: hidden;
 }
@@ -5012,9 +5211,13 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
 .plan-meter__bar > span {
     position: absolute;
     inset: 0 auto 0 0;
-    border-radius: 4px;
+    border-radius: 0;
     background: var(--plan-accent);
 }
+
+/* High contrast paints every element black: the track as a white outline, the share filled yellow, like the bands. */
+.a11y-high-contrast #root .plan-meter__bar { border: 1px solid #ffffff !important; }
+.a11y-high-contrast #root .plan-meter__bar > span { background: #ffd800 !important; }
 
 .plan-meter strong {
     min-width: 3.2em;
@@ -5110,4 +5313,251 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
 .plans-table__none {
     color: var(--plan-muted);
     font-size: 0.85rem;
+}
+
+/* ---- Crystal shapes (crystal.js): an uneven faceted outline instead of rounded corners ----
+   The element itself isn't cut, only its two layers behind the content: ::before is a 1px ring for the edge, ::after
+   the face with its facets inside that ring. So a drop shadow or a glow on the element follows the crystal's outline,
+   and an outlined button stays see-through. An element's own rules give its colours as variables: --crystal-face
+   (its background), --crystal-edge (its border colour) and --crystal-shadow (its shadow). The facets are a shade of
+   the face, lighter on one side and darker on the other. */
+body {
+    --crystal-fill: #efededf5;
+    --crystal-light: rgba(255, 255, 255, 0.55);
+    --crystal-dark: rgba(15, 23, 42, 0.04);
+    --crystal-edge: rgba(15, 23, 42, 0.16);
+    --crystal-glow: rgba(15, 23, 42, 0.45);
+    --crystal-solid: #111827;
+    --crystal-ink: #ffffff;
+}
+
+body.theme-dark {
+    --crystal-fill: #1f2933;
+    --crystal-light: rgba(255, 255, 255, 0.04);
+    --crystal-dark: rgba(0, 0, 0, 0.2);
+    --crystal-edge: rgba(229, 231, 235, 0.2);
+    --crystal-glow: rgba(229, 231, 235, 0.55);
+    --crystal-solid: #e5e7eb;
+    --crystal-ink: #111820;
+}
+
+/* Defaults without weight, so an element's own rules (its colours, a fixed or absolute position) always win. */
+:where([data-crystal]) {
+    /* The corner cuts from crystal.js, scaled: a small button on a phone gets shallower cuts. */
+    --crystal-scale: 1;
+    --kx0: calc(var(--cx0) * var(--crystal-scale));
+    --kx1: calc(var(--cx1) * var(--crystal-scale));
+    --kx2: calc(var(--cx2) * var(--crystal-scale));
+    --kx3: calc(var(--cx3) * var(--crystal-scale));
+    --ky0: calc(var(--cy0) * var(--crystal-scale));
+    --ky1: calc(var(--cy1) * var(--crystal-scale));
+    --ky2: calc(var(--cy2) * var(--crystal-scale));
+    --ky3: calc(var(--cy3) * var(--crystal-scale));
+    --crystal-shape: polygon(
+        var(--kx0) 0, calc(100% - var(--kx1)) 0, 100% var(--ky1), 100% calc(100% - var(--ky2)),
+        calc(100% - var(--kx2)) 100%, var(--kx3) 100%, 0 calc(100% - var(--ky3)), 0 var(--ky0));
+    /* The outline minus the same outline 1px inside it: exactly the edge around the face. */
+    --crystal-ring: polygon(evenodd,
+        var(--kx0) 0, calc(100% - var(--kx1)) 0, 100% var(--ky1), 100% calc(100% - var(--ky2)),
+        calc(100% - var(--kx2)) 100%, var(--kx3) 100%, 0 calc(100% - var(--ky3)), 0 var(--ky0), var(--kx0) 0,
+        calc(var(--kx0) + 1px) 1px, calc(100% - var(--kx1) - 1px) 1px, calc(100% - 1px) calc(var(--ky1) + 1px),
+        calc(100% - 1px) calc(100% - var(--ky2) - 1px), calc(100% - var(--kx2) - 1px) calc(100% - 1px),
+        calc(var(--kx3) + 1px) calc(100% - 1px), 1px calc(100% - var(--ky3) - 1px), 1px calc(var(--ky0) + 1px),
+        calc(var(--kx0) + 1px) 1px);
+    --crystal-face: var(--crystal-fill);
+    /* An extra layer on the face, such as a thick edge along one side. */
+    --crystal-band: none;
+    /* How far the facets reach into the face: on a large panel a plane of the same share would be huge. */
+    --facet-depth: 1;
+    --fd1: calc(var(--fp1) * var(--facet-depth));
+    --fd2: calc(var(--fp2) * var(--facet-depth));
+    --crystal-shadow: drop-shadow(0 0 0 transparent);
+    --crystal-focus: var(--focus);
+    --facet-light: oklch(from var(--crystal-face) calc(l + 0.07) c h / alpha);
+    --facet-dark: oklch(from var(--crystal-face) calc(l - 0.05) c h / alpha);
+    /* Never stronger than a hairline: on an outlined pill the line crosses the text. */
+    --facet-line: oklch(from var(--crystal-edge) l c h / min(calc(alpha * 0.5), 0.12));
+    position: relative;
+    isolation: isolate;
+}
+
+[data-crystal] {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    filter: var(--crystal-shadow);
+}
+
+[data-crystal]::before,
+[data-crystal]::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+}
+
+[data-crystal]::before {
+    inset: 0;
+    clip-path: var(--crystal-ring);
+    background: var(--crystal-edge);
+}
+
+/* The face: a light facet from one side and a dark one from the other, each ending in a thin line. */
+[data-crystal]::after {
+    inset: 1px;
+    clip-path: var(--crystal-shape);
+    background:
+        var(--crystal-band),
+        linear-gradient(var(--fa1), var(--facet-light) 0 var(--fd1), var(--facet-line) var(--fd1) calc(var(--fd1) + 1px), transparent calc(var(--fd1) + 1px)),
+        linear-gradient(var(--fa2), var(--facet-dark) 0 var(--fd2), var(--facet-line) var(--fd2) calc(var(--fd2) + 1px), transparent calc(var(--fd2) + 1px)),
+        var(--crystal-face);
+}
+
+/* A glow along the outline on hover and keyboard focus, only on what can be clicked: the shape stays, no round focus
+   ring around it. */
+:is(a, button)[data-crystal]:hover {
+    filter: drop-shadow(0 0 2px var(--crystal-glow)) drop-shadow(0 0 8px var(--crystal-glow)) var(--crystal-shadow);
+}
+
+[data-crystal]:disabled:hover {
+    filter: var(--crystal-shadow);
+}
+
+[data-crystal]:focus-visible {
+    outline: none !important;
+}
+
+:is(a, button)[data-crystal]:focus-visible {
+    filter: drop-shadow(0 0 1px var(--crystal-focus)) drop-shadow(0 0 1px var(--crystal-focus)) drop-shadow(0 0 4px var(--crystal-focus));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-crystal] {
+        transition: filter 0.15s ease;
+    }
+}
+
+/* The menu button: a gem in the button colours (dark on light, light on dark) with three uneven lines. */
+.menu-toggle[data-crystal],
+body.theme-dark .menu-toggle[data-crystal] {
+    --crystal-face: var(--crystal-solid);
+    --crystal-shadow: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18));
+    --facet-light: var(--crystal-light);
+    --facet-dark: var(--crystal-dark);
+    align-items: flex-start;
+    padding-left: 12px;
+    background: transparent;
+    box-shadow: none;
+}
+
+.menu-toggle[data-crystal] span,
+body.theme-dark .menu-toggle[data-crystal] span {
+    height: 2px;
+    border-radius: 0;
+    background: var(--crystal-ink);
+}
+
+.menu-toggle[data-crystal] span:nth-child(1) { width: 18px; }
+.menu-toggle[data-crystal] span:nth-child(2) { width: 11px; }
+.menu-toggle[data-crystal] span:nth-child(3) { width: 15px; }
+
+/* The menu: a shard under the button, its shadow following the outline. */
+.nav-menu[data-crystal],
+body.theme-dark .nav-menu[data-crystal] {
+    --crystal-shadow: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.14));
+    --facet-light: var(--crystal-light);
+    --facet-dark: var(--crystal-dark);
+    background: transparent;
+    box-shadow: none;
+    padding: 18px 20px;
+}
+
+/* Cards and panels are large: their facets only a breath lighter or darker, like the menu's. */
+:is(.notice, .stat-tile, .plan-tray, .content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused,
+    .quiz__map-message, .demo-card, .route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog, .background-entry,
+    .home-panel, .skills)[data-crystal] {
+    --facet-light: var(--crystal-light);
+    --facet-dark: var(--crystal-dark);
+    --facet-depth: 0.45;
+}
+
+/* A cut crystal (crystal.js 'cut': the logs that scroll, the quiz map) is clipped itself. Its own border is the edge
+   along the sides; a line across each cut corner closes it, drawn as a background so it stays put while the content
+   scrolls. */
+[data-crystal-cut] {
+    --crystal-corner: var(--crystal-edge);
+    --crystal-corner-width: 1px;
+    --crystal-cut-background:
+        linear-gradient(to bottom right, transparent 50%, var(--crystal-corner) 50% calc(50% + var(--crystal-corner-width)), transparent 0) top left / var(--kx0) var(--ky0) no-repeat border-box,
+        linear-gradient(to bottom left, transparent 50%, var(--crystal-corner) 50% calc(50% + var(--crystal-corner-width)), transparent 0) top right / var(--kx1) var(--ky1) no-repeat border-box,
+        linear-gradient(to top left, transparent 50%, var(--crystal-corner) 50% calc(50% + var(--crystal-corner-width)), transparent 0) bottom right / var(--kx2) var(--ky2) no-repeat border-box,
+        linear-gradient(to top right, transparent 50%, var(--crystal-corner) 50% calc(50% + var(--crystal-corner-width)), transparent 0) bottom left / var(--kx3) var(--ky3) no-repeat border-box,
+        var(--crystal-face);
+    clip-path: var(--crystal-shape);
+    border-color: var(--crystal-corner);
+    background: var(--crystal-cut-background);
+    filter: none;
+}
+
+[data-crystal-cut]::before,
+[data-crystal-cut]::after {
+    content: none;
+}
+
+/* An outline would be cut off: a ring just inside the edge instead, the corners included. */
+[data-crystal-cut]:focus-visible {
+    --crystal-corner: var(--crystal-focus);
+    --crystal-corner-width: 3px;
+    outline: 3px solid var(--crystal-focus) !important;
+    outline-offset: -3px;
+}
+
+/* High contrast: a white edge and a black face, no facets; what is pressed is filled yellow, as before. */
+.a11y-high-contrast #root [data-crystal],
+.a11y-high-contrast #root [data-crystal][aria-pressed] {
+    filter: none !important;
+    /* The crystal's own edge replaces the square border high contrast gives buttons and the menu. */
+    border-color: transparent !important;
+    /* The face is drawn by ::after; a background here would make the glow square. */
+    background: transparent !important;
+}
+
+.a11y-high-contrast #root [data-crystal]::before {
+    background: #ffffff !important;
+}
+
+.a11y-high-contrast #root [data-crystal]::after {
+    background: #000000 !important;
+}
+
+.a11y-high-contrast #root [data-crystal][aria-pressed="true"]::after,
+.a11y-high-contrast #root .quiz-regions__link[aria-current="page"]::after {
+    background: #ffd800 !important;
+}
+
+.a11y-high-contrast #root .quiz-regions__link::before {
+    background: #ffd800 !important;
+}
+
+.a11y-high-contrast #root :is(a, button)[data-crystal]:hover {
+    filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 8px #ffffff) !important;
+}
+
+.a11y-high-contrast #root [data-crystal-cut] {
+    border-color: var(--crystal-corner) !important;
+    background: var(--crystal-cut-background) !important;
+}
+
+.a11y-high-contrast #root :is(.activity-log, .upload-log, .form-field input, .form-field textarea, .project-search input) {
+    --crystal-edge: #ffffff;
+    --crystal-face: #000000;
+}
+
+.a11y-high-contrast #root [data-crystal-cut]:focus-visible {
+    --crystal-corner: #ffd800;
+}
+
+/* The quiz help keeps its thick left edge. */
+.a11y-high-contrast #root .quiz-help[data-crystal]::after {
+    background: linear-gradient(to right, #ffffff 0 5px, #000000 5px) !important;
 }

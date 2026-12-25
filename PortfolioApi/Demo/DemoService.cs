@@ -21,7 +21,7 @@ public interface IDemoService
     /// <summary>The demo's activity list, like the real overview, with the visitor's uploads in it.</summary>
     Task<ActivityListDto> RunsAsync(DemoStateDto state, string? sport, int? year, int skip, int take);
 
-    /// <summary>The demo's plans overview: its one plan, with the score after the visitor's changes.</summary>
+    /// <summary>The demo's plans overview: its plan, with the score after the visitor's changes, and an earlier one.</summary>
     Task<IReadOnlyList<TrainingPlanSummaryDto>> PlansAsync(DemoStateDto state);
 
     /// <summary>A run's measurements, gzipped JSON.</summary>
@@ -114,6 +114,9 @@ public sealed class DemoService(TimeProvider time) : IDemoService, IDisposable
         {
             if (DemoData.SampleFile(name) is { } bytes) await sandbox.Activities.UploadAsync(bytes);
         }
+        // The demo has no publishing: an upload counts like the runs that were there, its records included.
+        if (state.Uploads is { Count: > 0 })
+            await sandbox.Db.Activities.ExecuteUpdateAsync(set => set.SetProperty(a => a.IsPublished, true));
         // A move the demo doesn't allow (an unknown run, a date outside the plan) changes nothing.
         foreach (var move in state.Moves ?? [])
         {
@@ -147,6 +150,18 @@ public sealed class DemoService(TimeProvider time) : IDemoService, IDisposable
                 throw new InvalidOperationException($"A demo run was refused: {result.Outcome} {result.Reason}");
             if (run.OnPlanDay)
                 await sandbox.Activities.SetPlanDayAsync(uploaded.Id, plan.Id, DateOnly.FromDateTime(run.LocalStart));
+        }
+
+        // After the demo plan, so that one keeps id 1 (Sandbox.PlanId).
+        var (past, pastErrors) =
+            await sandbox.Plans.CreateAsync(DemoData.PastPlanName, DemoData.PastPlanStart, DemoData.PastPlanLines);
+        if (past is null) throw new InvalidOperationException($"The earlier demo plan is invalid: {string.Join(" ", pastErrors)}");
+        foreach (var run in DemoData.PastRuns)
+        {
+            var result = await sandbox.Activities.UploadAsync(DemoData.File(run));
+            if (result.Activity is not { } uploaded)
+                throw new InvalidOperationException($"An earlier demo run was refused: {result.Outcome} {result.Reason}");
+            await sandbox.Activities.SetPlanDayAsync(uploaded.Id, past.Id, DateOnly.FromDateTime(run.LocalStart));
         }
         // Published, like my own runs: the best efforts count as records.
         await sandbox.Db.Activities.ExecuteUpdateAsync(set => set.SetProperty(a => a.IsPublished, true));
@@ -185,7 +200,7 @@ public sealed class DemoService(TimeProvider time) : IDemoService, IDisposable
         public ActivityService Activities { get; }
         public TrainingEventService Events { get; }
 
-        /// <summary>The only plan in the demo database.</summary>
+        /// <summary>The demo plan, the one the visitor works on; the earlier plan is 2.</summary>
         public int PlanId => 1;
 
         public async ValueTask DisposeAsync()

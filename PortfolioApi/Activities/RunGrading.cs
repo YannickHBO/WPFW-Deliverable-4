@@ -43,7 +43,18 @@ public sealed record RunGrade(
     double? PlannedKmMin = null,
     double? PlannedKmMax = null,
     int RunCount = 1,
-    int MarginBpm = 0);
+    int MarginBpm = 0)
+{
+    /// <summary>What each verdict needs, so the page can say why without a copy of the numbers.</summary>
+    public GradeRules Rules => RunGrading.Rules;
+}
+
+/// <param name="EasyInBandShare">An easy run is on target with this share of its time in the band.</param>
+/// <param name="EasyTooHardShare">An easy run is off target with this share above the band.</param>
+/// <param name="WorkoutOnTargetShare">A workout is on target when its stretch in the band reaches this share.</param>
+/// <param name="ShortRunShare">A run under this share of the plan day's distance is at best partly done.</param>
+public sealed record GradeRules(double EasyInBandShare, double EasyTooHardShare, double WorkoutOnTargetShare,
+    double ShortRunShare);
 
 /// <summary>
 /// Grades a run against the heart-rate band of its purpose (see RunTypes), and against its plan day's session when it
@@ -83,6 +94,10 @@ public static class RunGrading
 
     /// <summary>A run well under the plan day's distance is at best partly done, whatever its heart rate.</summary>
     private const double ShortRunShare = 0.8;
+
+    /// <summary>The thresholds above, sent with every grade.</summary>
+    public static GradeRules Rules { get; } =
+        new(EasyOnTargetShare, EasyTooHardShare, WorkoutOnTargetShare, ShortRunShare);
 
     /// <summary>One run on its own, without a plan day.</summary>
     public static RunGrade Grade(StreamColumns? columns, RunType type, HeartRateOptions heartRate) =>

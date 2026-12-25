@@ -39,39 +39,41 @@ public class DemoTests : IClassFixture<PortfolioApiFactory>
         var plan = await PlanAsync(start.State);
 
         // Assert: the editor's view of a made-up plan, its sessions included.
-        Assert.Equal("Half marathon (demo)", plan.Summary.Name);
+        Assert.Equal("4 weeks to a half marathon", plan.Summary.Name);
         Assert.All(plan.Days.Where(d => d.RunType != "rest"), d => Assert.NotNull(d.Session));
         var verdicts = plan.Runs.Select(r => r.Grade?.Verdict).ToHashSet();
         Assert.Superset(new HashSet<string?> { "on_target", "partly", "off_target", "not_judged" }, verdicts);
-        Assert.Equal(2, plan.Runs.Count(r => r.SuggestedDate is not null));
+        Assert.Equal(16, plan.Runs.Count);
+        Assert.DoesNotContain(plan.Runs, r => r.SuggestedDate is not null);
         Assert.NotNull(plan.Summary.Score?.Score);
         Assert.Equal(["illness"], plan.Summary.Score!.Tags);
         Assert.Single(plan.Events);
-        Assert.Equal(4, start.Samples.Count);
+        Assert.Equal(6, start.Samples.Count);
     }
 
     [Fact]
     public async Task Moves_AreGradedOnTheirNewDay_AndForgottenOnTheNextRequest_NothingIsStored()
     {
-        // Arrange: the run that waits for Thursday 2026-09-24.
+        // Arrange: the easy run on Thursday 2026-09-24.
         var start = await StartAsync();
-        var waiting = (await PlanAsync(start.State)).Runs.First(r => r.SuggestedDate is not null);
+        var thursday = new DateOnly(2026, 9, 24);
+        var easy = (await PlanAsync(start.State)).Runs.Single(r => r.Date == thursday);
 
-        // Act: on its day, and then onto a rest day.
-        var onDay = await PlanAsync(start.State with { Moves = [new DemoMoveDto(waiting.Id, waiting.SuggestedDate)] });
+        // Act: off its day, and then onto the rest day after it.
+        var offDay = await PlanAsync(start.State with { Moves = [new DemoMoveDto(easy.Id, null)] });
         var onRestDay = await PlanAsync(start.State with
         {
-            Moves = [new DemoMoveDto(waiting.Id, waiting.SuggestedDate), new DemoMoveDto(waiting.Id, new DateOnly(2026, 9, 25))]
+            Moves = [new DemoMoveDto(easy.Id, null), new DemoMoveDto(easy.Id, new DateOnly(2026, 9, 25))]
         });
         var again = await PlanAsync(start.State);
 
         // Assert
-        var run = onDay.Runs.Single(r => r.Id == waiting.Id);
-        Assert.Equal(waiting.SuggestedDate, run.PlanDate);
-        Assert.Equal("general_aerobic", run.Purpose);
-        Assert.Equal(new DateOnly(2026, 9, 25), onRestDay.Runs.Single(r => r.Id == waiting.Id).PlanDate);
-        Assert.Null(again.Runs.Single(r => r.Id == waiting.Id).PlanDate);
-        Assert.True(onDay.Summary.Score!.DoneKm > again.Summary.Score!.DoneKm);
+        var waiting = offDay.Runs.Single(r => r.Id == easy.Id);
+        Assert.Null(waiting.PlanDate);
+        Assert.Equal(thursday, waiting.SuggestedDate);
+        Assert.Equal(new DateOnly(2026, 9, 25), onRestDay.Runs.Single(r => r.Id == easy.Id).PlanDate);
+        Assert.Equal(thursday, again.Runs.Single(r => r.Id == easy.Id).PlanDate);
+        Assert.True(again.Summary.Score!.DoneKm > offDay.Summary.Score!.DoneKm);
         Assert.Equal(0, await factory.WithDbAsync(db => db.Activities.CountAsync()));
         Assert.Equal(0, await factory.WithDbAsync(db => db.TrainingPlans.CountAsync()));
     }
@@ -95,45 +97,54 @@ public class DemoTests : IClassFixture<PortfolioApiFactory>
     }
 
     [Fact]
-    public async Task Upload_StoresInTheCopyOnly_ThenTheRunWaitsForItsDay_TwiceIsADuplicate()
+    public async Task Upload_TheLastWeek_WaitsForItsDays_AndAssigningItRaisesTheScore_NothingIsStored()
     {
         // Arrange
         var start = await StartAsync();
-        var recovery = start.Samples[0];
+        string[] lastWeek = ["2026-09-29-rehearsal.fit", "2026-09-30-recovery.fit", "2026-10-01-treadmill.fit",
+            "2026-10-04-half-marathon.fit"];
 
         // Act
-        var first = await visitor.PostAsJsonAsync("/api/demo/upload", new DemoUploadDto(start.State, recovery));
-        var withUpload = start.State with { Uploads = [recovery] };
-        var twice = await visitor.PostAsJsonAsync("/api/demo/upload", new DemoUploadDto(withUpload, recovery));
-        var plan = await PlanAsync(withUpload);
-        var race = await visitor.PostAsJsonAsync("/api/demo/upload", new DemoUploadDto(start.State, "2026-10-04-race.fit"));
+        var first = await visitor.PostAsJsonAsync("/api/demo/upload", new DemoUploadDto(start.State, lastWeek[1]));
+        var withUploads = start.State with { Uploads = [.. lastWeek] };
+        var twice = await visitor.PostAsJsonAsync("/api/demo/upload", new DemoUploadDto(withUploads, lastWeek[1]));
+        var duplicate = await visitor.PostAsJsonAsync("/api/demo/upload", new DemoUploadDto(start.State, "2026-09-27-mid-long.fit"));
         var cutOff = await visitor.PostAsJsonAsync("/api/demo/upload", new DemoUploadDto(start.State, "2026-10-02-cut-off.fit"));
         var unknown = await visitor.PostAsJsonAsync("/api/demo/upload", new DemoUploadDto(start.State, "mine.fit"));
+        var waiting = await PlanAsync(withUploads);
+        var assigned = await PlanAsync(withUploads with
+        {
+            Moves = [.. waiting.Runs.Where(r => r.SuggestedDate is not null).Select(r => new DemoMoveDto(r.Id, r.SuggestedDate))]
+        });
+        var before = await PlanAsync(start.State);
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
-        var uploaded = await first.ReadAsync<ActivityUploadDto>();
-        Assert.True(uploaded.HasRoute);
+        Assert.True((await first.ReadAsync<ActivityUploadDto>()).HasRoute);
         Assert.Equal(HttpStatusCode.Conflict, twice.StatusCode);
-        Assert.Equal(new DateOnly(2026, 9, 30), plan.Runs.Single(r => r.Id == uploaded.Id).SuggestedDate);
-        Assert.Equal(HttpStatusCode.Conflict, race.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, cutOff.StatusCode);
-        Assert.Contains("checksum", (await cutOff.Content.ReadAsStringAsync()));
+        Assert.Contains("checksum", await cutOff.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(4, waiting.Runs.Count(r => r.SuggestedDate is not null));
+        Assert.DoesNotContain(assigned.Runs, r => r.PlanDate is null);
+        Assert.True(assigned.Summary.Score!.Score > before.Summary.Score!.Score);
         Assert.Equal(0, await factory.WithDbAsync(db => db.Activities.CountAsync()));
     }
 
     [Fact]
     public async Task Run_HasItsGradeRecordsAndMeasurements()
     {
-        // Arrange: the race, the last run.
+        // Arrange: the uploaded race, put on race day (until then its type is only an estimate).
         var start = await StartAsync();
-        var race = (await PlanAsync(start.State)).Runs.Last();
+        var uploaded = start.State with { Uploads = ["2026-10-04-half-marathon.fit"] };
+        var race = (await PlanAsync(uploaded)).Runs.Last();
+        var state = uploaded with { Moves = [new DemoMoveDto(race.Id, new DateOnly(2026, 10, 4))] };
 
         // Act
-        var detail = await visitor.PostAsJsonAsync($"/api/demo/runs/{race.Id}", start.State);
-        var streams = await visitor.PostAsJsonAsync($"/api/demo/runs/{race.Id}/streams", start.State);
-        var missing = await visitor.PostAsJsonAsync("/api/demo/runs/9999", start.State);
+        var detail = await visitor.PostAsJsonAsync($"/api/demo/runs/{race.Id}", state);
+        var streams = await visitor.PostAsJsonAsync($"/api/demo/runs/{race.Id}/streams", state);
+        var missing = await visitor.PostAsJsonAsync("/api/demo/runs/9999", state);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
@@ -146,7 +157,7 @@ public class DemoTests : IClassFixture<PortfolioApiFactory>
     }
 
     [Fact]
-    public async Task Runs_ListTheDemoRuns_WithTheVisitorsUploads_AndPlans_ListTheDemoPlanWithItsScore()
+    public async Task Runs_ListTheDemoRuns_WithTheVisitorsUploads_AndPlans_ListTheDemoPlanAboveAWorseEarlierOne()
     {
         // Arrange
         var start = await StartAsync();
@@ -159,11 +170,12 @@ public class DemoTests : IClassFixture<PortfolioApiFactory>
 
         // Assert
         var first = await before.ReadAsync<ActivityListDto>();
-        Assert.Equal(18, first.TotalCount);
+        Assert.Equal(22, first.TotalCount);
         Assert.Equal(5, first.Items.Count);
-        Assert.Equal(19, (await after.ReadAsync<ActivityListDto>()).TotalCount);
-        var plan = Assert.Single(await plans.ReadAsync<List<TrainingPlanSummaryDto>>());
-        Assert.Equal("Half marathon (demo)", plan.Name);
-        Assert.NotNull(plan.Score?.Score);
+        Assert.Equal(23, (await after.ReadAsync<ActivityListDto>()).TotalCount);
+        var list = await plans.ReadAsync<List<TrainingPlanSummaryDto>>();
+        Assert.Equal(["4 weeks to a half marathon", "4 weeks to a 10K"], list.Select(p => p.Name));
+        Assert.True(list[0].Score!.Score > list[1].Score!.Score);
+        Assert.Equal(["injury"], list[1].Score!.Tags);
     }
 }

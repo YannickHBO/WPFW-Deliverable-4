@@ -1,4 +1,4 @@
-import { runTypeName } from './activityFormat.js';
+import { runTypeBookName, runTypeName } from './activityFormat.js';
 
 // The verdict as a word with an icon in a status colour: the word carries the meaning, the colour only helps.
 const verdicts = {
@@ -7,6 +7,12 @@ const verdicts = {
   off_target: { label: 'Off target', glyph: 'M6 6l8 8M14 6l-8 8' },
   not_judged: { label: 'Not graded', glyph: 'M7 10h6' }
 };
+
+/** The book's term when the plain name says something else ("Tempo run" is "Lactate threshold"). */
+function bookTerm(purpose) {
+  const term = runTypeBookName(purpose);
+  return term && !runTypeName(purpose).toLowerCase().startsWith(term.toLowerCase()) ? term : null;
+}
 
 const share = (part, whole) => `${Math.round((part / whole) * 100)}%`;
 const minutes = (seconds) => Math.round(seconds / 60);
@@ -28,12 +34,6 @@ export function VerdictMark({ verdict, size = 14 }) {
   );
 }
 
-/** "12.1 of 16–19 km." for a run well under its plan day's distance. */
-function planned(grade) {
-  const range = grade.plannedKmMin === grade.plannedKmMax ? grade.plannedKmMin : `${grade.plannedKmMin}–${grade.plannedKmMax}`;
-  return `${km(grade.distanceM)} of ${range} km.`;
-}
-
 /** "133–149 bpm", or "138 bpm or lower" for recovery runs, which have no bottom. */
 function band(grade) {
   return grade.bandMinBpm === null
@@ -41,37 +41,108 @@ function band(grade) {
     : `${grade.bandMinBpm}–${grade.bandMaxBpm} bpm`;
 }
 
-/** A workout's heart rate a little under its band still counts: ", or up to 3 bpm under". */
-const margin = (grade) => (grade.marginBpm > 0 && grade.bandMinBpm !== null ? `, or up to ${grade.marginBpm} bpm under` : '');
+/** Why a run has no grade. */
+const notGraded = {
+  no_heart_rate: 'No heart rate to grade it by.',
+  intervals: 'Intervals are too short to grade by heart rate.',
+  race: 'Races aren\'t graded.'
+};
 
-/** The numbers behind the verdict, in one or two sentences. */
-export function explainGrade(grade) {
-  const main = explainHeartRate(grade);
-  return grade.reason === 'short_run' ? `${main} ${planned(grade)}` : main;
+const percent = (fraction) => `${Math.round(fraction * 100)}%`;
+
+const kmRange = (min, max) => (min === max || max === null ? `${min}` : `${min}–${max}`);
+
+/**
+ * What was graded, one line each: what the day asked, what the run did, and what that needed. The distance counts on
+ * a plan day; the heart rate is a share of the time for an easy run, and a stretch in the band for a workout.
+ */
+function gradeChecks(grade) {
+  const { rules } = grade; // What each verdict needs, from the server that graded it (RunGrading.cs).
+  const checks = [];
+  const judged = grade.verdict !== 'not_judged';
+  if (grade.plannedKmMin !== null && grade.distanceM !== null) {
+    const isShort = grade.distanceM < rules.shortRunShare * grade.plannedKmMin * 1000;
+    checks.push({
+      label: 'Distance',
+      goal: `${kmRange(grade.plannedKmMin, grade.plannedKmMax)} km`,
+      done: `${km(grade.distanceM)} km`,
+      status: judged ? (isShort ? 'partly' : 'on_target') : null,
+      note: judged ? `${(rules.shortRunShare * grade.plannedKmMin).toFixed(1)} km needed` : null
+    });
+  }
+  if (!judged) return checks;
+
+  // A run that was only too short was fine on heart rate.
+  const status = grade.reason === 'short_run' ? 'on_target' : grade.verdict;
+  if (grade.segmentSeconds !== null) {
+    const inKm = grade.targetMetres !== null;
+    const notes = [inKm
+      ? `${km(rules.workoutOnTargetShare * grade.targetMetres)} km needed`
+      : `${minutes(rules.workoutOnTargetShare * grade.targetSeconds)} min needed`];
+    if (grade.marginBpm > 0 && grade.bandMinBpm !== null) notes.push(`up to ${grade.marginBpm} bpm under counts`);
+    if (grade.reason === 'harder') notes.push('mostly above the band');
+    if (grade.reason === 'easier') notes.push('mostly below the band');
+    checks.push({
+      label: 'Heart rate',
+      goal: inKm ? `${km(grade.targetMetres)} km at ${band(grade)}` : `${minutes(grade.targetSeconds)} min at ${band(grade)}`,
+      done: inKm ? `${km(grade.segmentMetres)} km in one stretch` : `${minutes(grade.segmentSeconds)} min in one stretch`,
+      status,
+      note: notes.join(' · ')
+    });
+  } else {
+    const notes = [`${percent(rules.easyInBandShare)} needed, at most ${percent(rules.easyTooHardShare)} above`];
+    if (grade.reason === 'harder') notes.push(`${share(grade.aboveSeconds, grade.countedSeconds)} was above`);
+    if (grade.reason === 'easier') notes.push(`${share(grade.belowSeconds, grade.countedSeconds)} was below`);
+    if (grade.skippedSeconds > 0) notes.push(`first ${minutes(grade.skippedSeconds)} min not counted`);
+    checks.push({
+      label: 'Heart rate',
+      goal: band(grade),
+      done: `${share(grade.inBandSeconds, grade.countedSeconds)} of the time`,
+      status,
+      note: notes.join(' · ')
+    });
+  }
+  return checks;
 }
 
-function explainHeartRate(grade) {
-  switch (grade.reason) {
-    case 'no_heart_rate': return 'No heart rate to grade it by.';
-    case 'intervals': return 'Intervals are too short to grade by heart rate.';
-    case 'race': return 'Races aren\'t graded.';
-    default: break;
-  }
-
-  if (grade.segmentSeconds !== null) {
-    const stretch = grade.targetMetres !== null
-      ? `${km(grade.segmentMetres)} of ${km(grade.targetMetres)} km in one stretch at ${band(grade)}${margin(grade)}.`
-      : `${minutes(grade.segmentSeconds)} of ${minutes(grade.targetSeconds)} minutes in one stretch at ${band(grade)}${margin(grade)}.`;
-    if (grade.reason === 'harder') return `${stretch} Mostly above the band.`;
-    if (grade.reason === 'easier') return `${stretch} Mostly below the band.`;
-    return stretch;
-  }
-
-  const after = grade.skippedSeconds > 0 ? `, after the first ${minutes(grade.skippedSeconds)} minutes` : '';
-  const main = `${share(grade.inBandSeconds, grade.countedSeconds)} of the time at ${band(grade)}${after}.`;
-  if (grade.verdict === 'on_target' || grade.reason === 'short_run') return main;
-  if (grade.reason === 'harder') return `${main} ${share(grade.aboveSeconds, grade.countedSeconds)} above it.`;
-  return `${main} ${share(grade.belowSeconds, grade.countedSeconds)} below it.`;
+/**
+ * The verdict first, then why: per graded thing the goal, what was done and what that needed, each with its own mark.
+ * "as" names the run type a run on its own was graded as.
+ */
+export function GradeChecks({ grade, as }) {
+  if (!grade) return <p className="grade-checks__reason">No heart rate to grade it by.</p>;
+  const checks = gradeChecks(grade);
+  return (
+    <div className="grade-checks">
+      <p className="grade-checks__verdict">
+        <Verdict verdict={grade.verdict} />
+        {as && <span className="grade-checks__as">as {as}</span>}
+      </p>
+      {grade.verdict === 'not_judged' && <p className="grade-checks__reason">{notGraded[grade.reason]}</p>}
+      {checks.length > 0 && (
+        <dl className="grade-checks__list">
+          {checks.map((check) => (
+            <div key={check.label} className="grade-checks__row">
+              <dt>
+                {check.status ? <VerdictDisc verdict={check.status} size={16} /> : <span className="grade-checks__blank" />}
+                {check.label}
+                {check.status && <span className="is-visually-hidden">: {verdictLabel(check.status)}</span>}
+              </dt>
+              <dd>
+                <span className="grade-checks__values">
+                  <span className="is-visually-hidden">Goal: </span>{check.goal}
+                  {' '}<span aria-hidden="true">→</span><span className="is-visually-hidden">, done: </span>{' '}
+                  {check.done}
+                </span>
+                {check.note && <span className="grade-checks__note">{check.note}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {grade.runCount > 1 && <p className="grade-checks__reason">{grade.runCount} runs together.</p>}
+    </div>
+  );
 }
 
 /** The icon alone, in the status colour; the label goes next to it or in hidden text. */
@@ -95,7 +166,7 @@ export function Verdict({ verdict }) {
 }
 
 /**
- * What the run was for and how well it did that, with the numbers behind it.
+ * What the run was for, then how well it did that: the verdict first and why, as on a plan day (GradeChecks).
  * @param control for an editor: a select in place of the run type's name
  * @param plan a link to the plan day the run was for
  */
@@ -111,13 +182,13 @@ export default function RunGrade({ purpose, isEstimated, grade, control, plan })
           </>
         )}
         {plan}
-        <Verdict verdict={grade.verdict} />
       </p>
+      <GradeChecks grade={grade} />
       <p className="activity-page__note">
-        {explainGrade(grade)}
-        {grade.runCount > 1 && ` ${grade.runCount} runs together.`}
+        {bookTerm(purpose)
+          ? `In Pete Pfitzinger's Advanced Marathoning: ${bookTerm(purpose)}.`
+          : "Run types from Pete Pfitzinger's Advanced Marathoning."}
       </p>
-      <p className="activity-page__note">Run types from Pete Pfitzinger's Advanced Marathoning.</p>
     </section>
   );
 }

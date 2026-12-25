@@ -21,7 +21,7 @@ export function getDemoRuns(state, { sport, year, skip = 0, take = 30 } = {}, si
   return apiRequest(`/demo/runs?${query}`, { method: 'POST', body: state, signal });
 }
 
-/** @returns the plans overview like getPlans (plans.js): the demo's one plan, with its score */
+/** @returns the plans overview like getPlans (plans.js): the demo's plan with its score, and an earlier one */
 export const getDemoPlans = (state, signal) => apiRequest('/demo/plans', { method: 'POST', body: state, signal });
 
 export const getDemoRun = (state, id, signal) =>

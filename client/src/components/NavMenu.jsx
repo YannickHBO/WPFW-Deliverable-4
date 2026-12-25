@@ -44,6 +44,7 @@ export default function NavMenu() {
       <button
         ref={toggleRef}
         className="menu-toggle"
+        data-crystal="menu-toggle"
         type="button"
         aria-label="Toggle navigation"
         aria-expanded={isOpen}
@@ -55,7 +56,7 @@ export default function NavMenu() {
         <span aria-hidden="true"></span>
       </button>
 
-      <ul className={`nav-menu${isOpen ? ' open' : ''}`} id="site-nav-menu">
+      <ul className={`nav-menu${isOpen ? ' open' : ''}`} id="site-nav-menu" data-crystal="nav-menu">
         {links.map((link) => (
           <li key={link.to}>
             <NavLink to={link.to}>{link.label}</NavLink>

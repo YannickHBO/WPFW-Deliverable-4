@@ -22,7 +22,7 @@ export default function HomePage() {
 
       <GitHubActivity />
 
-      <section>
+      <section className="home-panel">
         <h2>WCAG Compliance</h2>
         <p>This site is built to work for everyone. Use the bar at the top to adjust text, contrast and motion.</p>
         <MoreAbout label="More about accessibility">
@@ -40,7 +40,7 @@ export default function HomePage() {
         </MoreAbout>
       </section>
 
-      <section>
+      <section className="home-panel">
         <h2>AI Disclosure</h2>
         <p>
           I set the requirements, make the design decisions and review the code. An LLM assists my coding efforts, so I
