@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import DemoTour from '../activities/DemoTour.jsx';
-import { useDemo } from '../activities/demoState.js';
+import { tourSteps, useDemo } from '../activities/demoState.js';
 import PlanCalendar from '../activities/PlanCalendar.jsx';
 import PlanDayDialog from '../activities/PlanDayDialog.jsx';
 import PlanScore from '../activities/PlanScore.jsx';
@@ -49,6 +49,12 @@ export default function TrainingDemoPage() {
 
   const assign = (runIds, date) => move(runIds.map((runId) => ({ runId, date })));
 
+  // Where the tour points next: a day to open (the last one a run was put on, so it has a grade to show), and once a
+  // day is open, Add event in it.
+  const next = tourSteps.find((step) => !done.has(step.key))?.key;
+  const lastRunDay = plan?.runs.map((run) => run.planDate).filter(Boolean).sort().at(-1) ?? null;
+  const hintDate = (next === 'open' || next === 'note') && !opened.day ? lastRunDay : null;
+
   return (
     <main className="page-content training-page">
       <h1>Training</h1>
@@ -68,8 +74,8 @@ export default function TrainingDemoPage() {
             plan={plan}
             canEdit
             tray
-            hintTray={done.has('upload') && !done.has('assign')}
-            trayAction={<AssignButton runs={plan.runs} onAssign={move} />}
+            hintDate={hintDate}
+            trayAction={<AssignButton runs={plan.runs} onAssign={move} hinted={next === 'assign'} />}
             onAssign={assign}
             openDate={opened.day}
             onOpenDay={opened.openDay}
@@ -85,6 +91,7 @@ export default function TrainingDemoPage() {
               onChanged={async () => {}}
               onBack={opened.back}
               onClose={opened.close}
+              hintEvent={next === 'note'}
             />
           )}
         </section>
@@ -93,14 +100,14 @@ export default function TrainingDemoPage() {
   );
 }
 
-/** Every waiting run onto the day its date suggests, at once: what I do after an upload. */
-function AssignButton({ runs, onAssign }) {
+/** Every waiting run onto the day its date suggests, at once: what I do after an upload. Hinted: the tour's next step. */
+function AssignButton({ runs, onAssign, hinted }) {
   const suggested = runs.filter((run) => run.suggestedDate);
   if (suggested.length === 0) return null;
   return (
     <button
       type="button"
-      className="button button--secondary"
+      className={`button button--secondary${hinted ? ' is-hinted' : ''}`}
       onClick={() => onAssign(suggested.map((run) => ({ runId: run.id, date: run.suggestedDate })))}
     >
       Assign {suggested.length}

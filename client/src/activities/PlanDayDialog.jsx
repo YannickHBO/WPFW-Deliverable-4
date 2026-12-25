@@ -6,7 +6,7 @@ import { useDataSource } from './dataSource.js';
 import { EventIcon, eventKinds, eventName, eventsOn, NoteIcon } from './EventIcon.jsx';
 import { BandChart, RunHeartRate } from './HeartRateCharts.jsx';
 import PublishSwitch from './PublishSwitch.jsx';
-import { explainGrade, Verdict } from './RunGrade.jsx';
+import { GradeChecks } from './RunGrade.jsx';
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const weekName = (week) => (week === 0 ? 'Race week' : `Week ${week}`);
@@ -26,8 +26,10 @@ function distance(day) {
  * runs, each of which opens in the same panel. Closing it leaves the calendar as it was.
  * @param runId the run shown, or null for the day itself
  * @param onChanged after an event was added, changed or deleted: () => Promise, fetches the plan again
+ * @param hintEvent Add event and Save stand out: the demo's next step is to add a note or an event
  */
-export default function PlanDayDialog({ plan, date, runId, canEdit, onAssign, onOpenRun, onChanged, onBack, onClose }) {
+export default function PlanDayDialog({ plan, date, runId, canEdit, onAssign, onOpenRun, onChanged, onBack, onClose,
+  hintEvent = false }) {
   const dialogRef = useRef(null);
   const day = plan.days.find((candidate) => candidate.date === date);
 
@@ -73,17 +75,19 @@ export default function PlanDayDialog({ plan, date, runId, canEdit, onAssign, on
           <ActivityView key={runId} activityId={runId} />
         </div>
       ) : (
-        <DayView plan={plan} day={day} canEdit={canEdit} onAssign={onAssign} onOpenRun={onOpenRun} onChanged={onChanged} />
+        <DayView plan={plan} day={day} canEdit={canEdit} onAssign={onAssign} onOpenRun={onOpenRun} onChanged={onChanged}
+          hintEvent={hintEvent} />
       )}
     </dialog>
   );
 }
 
 /**
- * The day, and why its runs got their grade. A run day's runs are graded together against the session: one grade and
- * its reason above them. A run on a rest day, or without a plan day, is graded on its own run type, under it.
+ * The day: what it asked, then the grade first and why (goal → done per check), the heart rate, the runs, and last my
+ * note and events. A run day's runs are graded together against the session: one grade above them. A run on a rest
+ * day, or without a plan day, is graded on its own run type, under it.
  */
-function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged }) {
+function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged, hintEvent }) {
   const runs = plan.runs.filter((run) => run.planDate === day.date || (!run.planDate && run.date === day.date));
   const isRunDay = day.runType !== 'rest';
   const session = runs.filter((run) => isRunDay && run.planDate === day.date);
@@ -98,12 +102,10 @@ function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged }) {
       <p className="plan-dialog__type">{runTypeName(day.runType)}</p>
       <BookTerm runType={day.runType} />
       {canEdit && day.session && <p>{day.session}</p>}
-      {canEdit && <DayNote plan={plan} day={day} onChanged={onChanged} />}
-      <DayEvents events={eventsOn(plan.events, day.date)} date={day.date} canEdit={canEdit} onChanged={onChanged} />
 
       {session.length > 0 && (
         <section className="plan-dialog__runs" aria-label="Runs for this day">
-          <GradeReason grade={session[0].grade} />
+          <GradeChecks grade={session[0].grade} />
           {session[0].grade && <RunHeartRate runs={session} grade={session[0].grade} runType={day.runType} />}
           <ul className="plan-day-runs">
             {session.map((run) => <RunRow key={run.id} run={run} {...rowProps} />)}
@@ -115,7 +117,7 @@ function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged }) {
           <ul className="plan-day-runs">
             {others.map((run) => (
               <RunRow key={run.id} run={run} {...rowProps}>
-                <GradeReason grade={run.grade} as={runTypeName(run.purpose)} />
+                <GradeChecks grade={run.grade} as={runTypeName(run.purpose)} />
                 {run.grade && <RunHeartRate runs={[run]} grade={run.grade} runType={run.purpose} />}
               </RunRow>
             ))}
@@ -123,13 +125,17 @@ function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged }) {
         </section>
       )}
 
+      {canEdit && <DayNote plan={plan} day={day} onChanged={onChanged} hint={hintEvent} />}
+      <DayEvents events={eventsOn(plan.events, day.date)} date={day.date} canEdit={canEdit} onChanged={onChanged}
+        hint={hintEvent} />
+
       <BandChart bands={bandsOn(plan, day.date)} shown={new Set([day.runType, ...others.map((run) => run.purpose)])} />
     </div>
   );
 }
 
 /** My own note on the day (how it went, why I stopped): shown as written, Note to add one, Edit to change it. */
-function DayNote({ plan, day, onChanged }) {
+function DayNote({ plan, day, onChanged, hint }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const [state, setState] = useState({ busy: false, error: '' });
@@ -164,7 +170,7 @@ function DayNote({ plan, day, onChanged }) {
             onChange={(change) => setText(change.target.value)} />
         </div>
         <div className="event-form__buttons">
-          <button type="submit" className="button" disabled={state.busy}>Save</button>
+          <button type="submit" className={`button${hint ? ' is-hinted' : ''}`} disabled={state.busy}>Save</button>
           <button type="button" className="button button--secondary" onClick={() => setEditing(false)}>Cancel</button>
         </div>
         {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
@@ -200,7 +206,7 @@ const eventDates = (event) => (event.from === event.to ? formatDate(event.from)
  * The events on this day (a holiday, an injury): what explains the training around it. Editors add one from this day,
  * change one in place, publish it or delete it.
  */
-function DayEvents({ events, date, canEdit, onChanged }) {
+function DayEvents({ events, date, canEdit, onChanged, hint }) {
   const [editing, setEditing] = useState(null); // null, 'new' or an event's id
   const { demo, updateEvent, deleteEvent } = useDataSource();
   if (events.length === 0 && !canEdit) return null;
@@ -215,7 +221,7 @@ function DayEvents({ events, date, canEdit, onChanged }) {
       {events.length > 0 && (
         <ul className="plan-events__list">
           {events.map((event) => (editing === event.id ? (
-            <li key={event.id}><EventForm event={event} onSaved={saved} onCancel={() => setEditing(null)} /></li>
+            <li key={event.id}><EventForm event={event} onSaved={saved} onCancel={() => setEditing(null)} hint={hint} /></li>
           ) : (
             <li key={event.id}>
               <span className="plan-events__kind"><EventIcon kind={event.kind} /> {eventName(event.kind)}</span>
@@ -248,16 +254,19 @@ function DayEvents({ events, date, canEdit, onChanged }) {
       )}
       {canEdit && (editing === 'new' ? (
         <EventForm event={{ kind: 'holiday', from: date, to: date, note: '', isPublished: false }} onSaved={saved}
-          onCancel={() => setEditing(null)} />
+          onCancel={() => setEditing(null)} hint={hint} />
       ) : (
-        <button type="button" className="button button--secondary" onClick={() => setEditing('new')}>Add event</button>
+        <button type="button" className={`button button--secondary${hint ? ' is-hinted' : ''}`}
+          onClick={() => setEditing('new')}>
+          Add event
+        </button>
       ))}
     </section>
   );
 }
 
-/** Kind, first and last day (empty: one day) and a note of my own, which visitors never get. */
-function EventForm({ event, onSaved, onCancel }) {
+/** Kind, first and last day (empty: one day) and a note of my own, which visitors never get. Hint: Save stands out. */
+function EventForm({ event, onSaved, onCancel, hint = false }) {
   const [kind, setKind] = useState(event.kind);
   const [from, setFrom] = useState(event.from);
   const [to, setTo] = useState(event.to === event.from ? '' : event.to);
@@ -302,7 +311,7 @@ function EventForm({ event, onSaved, onCancel }) {
         <input id={`event-note-${id}`} maxLength={200} value={note} onChange={(change) => setNote(change.target.value)} />
       </div>
       <div className="event-form__buttons">
-        <button type="submit" className="button" disabled={state.busy}>Save</button>
+        <button type="submit" className={`button${hint ? ' is-hinted' : ''}`} disabled={state.busy}>Save</button>
         <button type="button" className="button button--secondary" onClick={onCancel}>Cancel</button>
       </div>
       {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
@@ -313,17 +322,6 @@ function EventForm({ event, onSaved, onCancel }) {
 /** The bands that count on this date: my heart rate can change during a plan. */
 function bandsOn(plan, date) {
   return plan.bandSets.findLast((set) => set.from <= date)?.bands ?? plan.bandSets[0]?.bands ?? [];
-}
-
-/** The verdict in words, with the numbers behind it; "as" names the run type a run on its own was graded as. */
-function GradeReason({ grade, as }) {
-  if (!grade) return <p className="plan-grade">No heart rate to grade it by.</p>;
-  return (
-    <div className="plan-grade">
-      <Verdict verdict={grade.verdict} />
-      <p>{as && <strong>{as}: </strong>}{explainGrade(grade)}</p>
-    </div>
-  );
 }
 
 /** A run; it opens in the panel. Editors also choose its day, or take the suggested one. */

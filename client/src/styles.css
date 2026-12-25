@@ -2999,6 +2999,23 @@ button.badge {
     outline-offset: 2px;
 }
 
+/* In the demo: the tab where the tour's next step happens, outlined in the demo's accent (the DEMO label's cyan)
+   with a pulsing glow (see hint-pulse). */
+.running-nav a.is-hinted {
+    --hint: #0e7490;
+    --crystal-edge: var(--hint);
+    font-weight: 700;
+}
+
+body.theme-dark .running-nav a.is-hinted {
+    --hint: #67e8f9;
+}
+
+/* High contrast: a yellow edge, as the links there are yellow. */
+.a11y-high-contrast #root .running-nav a.is-hinted[data-crystal]::before {
+    background: #ffd800 !important;
+}
+
 .running-nav__tools {
     margin-left: 16px;
 }
@@ -4117,14 +4134,39 @@ body:not(.theme-dark) .demo-card__tag {
 
 /* What the next step points at. */
 /* Lit up along its own outline. */
-.plan-tray.is-hinted,
 .button.is-hinted {
-    --crystal-edge: var(--plan-accent);
-    --crystal-shadow: drop-shadow(0 0 1px var(--plan-accent)) drop-shadow(0 0 8px var(--plan-accent));
+    --hint: var(--plan-accent);
+    --crystal-edge: var(--hint);
+}
+
+/* The demo's next step: its outline in the accent and a glow that comes and goes. Hover and focus show their own
+   glow; with reduced motion the glow stays still. */
+@keyframes hint-pulse {
+    0%, 100% { filter: drop-shadow(0 0 1px var(--hint)) drop-shadow(0 0 0 transparent); }
+    50% { filter: drop-shadow(0 0 1px var(--hint)) drop-shadow(0 0 9px var(--hint)); }
+}
+
+:is(.running-nav a, .button).is-hinted {
+    --crystal-shadow: drop-shadow(0 0 1px var(--hint)) drop-shadow(0 0 6px var(--hint));
+    animation: hint-pulse 1.6s ease-in-out infinite;
+}
+
+:is(.running-nav a, .button).is-hinted:is(:hover, :focus-visible) {
+    animation: none;
+}
+
+.a11y-high-contrast #root :is(.running-nav a, .button).is-hinted {
+    --hint: #ffd800;
 }
 
 .demo-upload {
+    /* The demo's accent for the hinted button: this sits on the activities page, outside the training page. */
+    --plan-accent: #0e7490;
     text-align: left;
+}
+
+body.theme-dark .demo-upload {
+    --plan-accent: #67e8f9;
 }
 
 
@@ -4384,6 +4426,35 @@ body.theme-dark .plan-type-recovery { border-color: transparent; }
     box-shadow: inset 0 0 0 4px currentColor;
 }
 
+/* The demo's next step is to open this day: framed in the accent with a line of the page between frame and day,
+   so it shows on light and dark days alike, and a glow around it that comes and goes. */
+@keyframes hint-box {
+    0%, 100% {
+        box-shadow: inset 0 0 0 3px var(--plan-accent), inset 0 0 0 5px var(--page-surface, #ffffff),
+            0 0 0 0 transparent;
+    }
+    50% {
+        box-shadow: inset 0 0 0 3px var(--plan-accent), inset 0 0 0 5px var(--page-surface, #ffffff),
+            0 0 14px 3px var(--plan-accent);
+    }
+}
+
+.plan-day.is-hinted {
+    box-shadow: inset 0 0 0 3px var(--plan-accent), inset 0 0 0 5px var(--page-surface, #ffffff),
+        0 0 14px 3px var(--plan-accent);
+    animation: hint-box 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .is-hinted { animation: none !important; }
+}
+
+body.theme-dark .plan-day.is-hinted {
+    --page-surface: #111820;
+}
+
+.a11y-high-contrast #root .plan-day.is-hinted { box-shadow: inset 0 0 0 5px #ffd800 !important; }
+
 /* The key, folded away under the calendar. */
 .plan-key {
     margin: 10px 0 0;
@@ -4609,18 +4680,77 @@ body.theme-dark .plan-dialog {
 }
 
 /* Why the runs of a day got their grade: the verdict in words, then the numbers. */
-.plan-grade {
-    display: grid;
-    justify-items: start;
-    gap: 4px;
-    margin: 14px 0 8px;
+/* The grade: the verdict large, then per check its mark and name, goal → done, and under that what it needed. */
+.grade-checks {
+    margin: 16px 0 10px;
 }
 
-.plan-dialog__day .plan-grade p {
+.grade-checks p {
+    margin: 0 0 6px;
+}
+
+.grade-checks__verdict {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.3rem;
+}
+
+.grade-checks__verdict .run-verdict svg {
+    width: 22px;
+    height: 22px;
+    align-self: center;
+}
+
+.grade-checks__as {
+    font-size: 0.95rem;
+    font-weight: 400;
+}
+
+.grade-checks__list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: baseline;
+    gap: 10px 16px;
+    margin: 10px 0 0;
+}
+
+.grade-checks__row {
+    display: contents;
+}
+
+.grade-checks__list dt {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-weight: 700;
+}
+
+.grade-checks__list dt svg {
+    align-self: center;
+}
+
+.grade-checks__blank {
+    width: 16px;
+}
+
+.grade-checks__list dd {
+    display: grid;
+    gap: 2px;
     margin: 0;
 }
 
-.plan-day-runs li > .plan-grade,
+.grade-checks__note,
+.grade-checks__reason {
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+.a11y-high-contrast #root :is(.grade-checks__note, .grade-checks__reason) {
+    opacity: 1;
+}
+
+.plan-day-runs li > .grade-checks,
 .plan-day-runs li > .hr-run {
     flex-basis: 100%;
     margin: 0;

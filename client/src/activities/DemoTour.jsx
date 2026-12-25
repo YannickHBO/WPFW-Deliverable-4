@@ -28,7 +28,7 @@ export default function DemoTour() {
         ))}
       </ol>
       <p className="demo-card__step" aria-live="polite">
-        {!next && 'All tried. Reset to start over.'}
+        {!next && 'Thanks for trying the demo!'}
         {next && (pathname === next.path
           ? next.text
           : <Link to={next.path} className="demo-card__link">{next.text} <span aria-hidden="true">→</span></Link>)}

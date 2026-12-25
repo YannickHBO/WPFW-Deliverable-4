@@ -57,6 +57,44 @@ public static class DemoData
         Day("race", "Sun", "race", "Half marathon", 21.1)
     ];
 
+    /// <summary>An earlier plan, to compare the score with: a sore calf cost the middle two weeks.</summary>
+    public const string PastPlanName = "4 weeks to a 10K";
+
+    /// <summary>A Monday; the plan ends on 2026-05-31.</summary>
+    public static readonly DateOnly PastPlanStart = new(2026, 5, 4);
+
+    public static IReadOnlyList<PlanDayLineDto> PastPlanLines { get; } =
+    [
+        Day("3", "Mon", "rest"),
+        Day("3", "Tue", "lactate_threshold", "Tempo: 8 km with 20 minutes at tempo pace", 8),
+        Day("3", "Wed", "recovery", "Recovery: 5 km, very easy", 5),
+        Day("3", "Thu", "general_aerobic", "Easy 8 km", 8),
+        Day("3", "Fri", "rest"),
+        Day("3", "Sat", "general_aerobic_speed", "Easy 7 km with 6 short sprints", 7),
+        Day("3", "Sun", "long", "Long run: 14 km", 14),
+        Day("2", "Mon", "rest"),
+        Day("2", "Tue", "vo2max", "Intervals: 9 km with 4 × 1 km fast", 9),
+        Day("2", "Wed", "recovery", "Recovery: 5 km, very easy", 5),
+        Day("2", "Thu", "general_aerobic", "Easy 8 km", 8),
+        Day("2", "Fri", "rest"),
+        Day("2", "Sat", "recovery", "Recovery: 5 km, very easy", 5),
+        Day("2", "Sun", "long", "Long run: 12 km", 12),
+        Day("1", "Mon", "rest"),
+        Day("1", "Tue", "lactate_threshold", "Tempo: 8 km with 15 minutes at tempo pace", 8),
+        Day("1", "Wed", "recovery", "Recovery: 5 km, very easy", 5),
+        Day("1", "Thu", "general_aerobic", "Easy 7 km", 7),
+        Day("1", "Fri", "rest"),
+        Day("1", "Sat", "recovery_speed", "Recovery 5 km with 4 short sprints", 5),
+        Day("1", "Sun", "medium_long", "Mid-long: 10 km", 10),
+        Day("race", "Mon", "rest"),
+        Day("race", "Tue", "dress_rehearsal", "Rehearsal: 7 km with 10 minutes at race pace", 7),
+        Day("race", "Wed", "recovery", "Recovery: 5 km, very easy", 5),
+        Day("race", "Thu", "general_aerobic", "Easy 6 km", 6),
+        Day("race", "Fri", "rest"),
+        Day("race", "Sat", "recovery_speed", "Recovery 4 km with 4 short sprints", 4),
+        Day("race", "Sun", "race", "10K", 10)
+    ];
+
     /// <summary>A run of the demo. OnPlanDay: already on the day of its date; otherwise it waits for a suggestion.</summary>
     public sealed record Run(DateTime LocalStart, IReadOnlyList<Part> Parts, bool Treadmill = false, bool OnPlanDay = true);
 
@@ -94,6 +132,18 @@ public static class DemoData
         MidLong
     ];
 
+    /// <summary>The earlier plan's runs, each on its day: too hard in the first week, then the calf, then the race.</summary>
+    public static IReadOnlyList<Run> PastRuns { get; } =
+    [
+        new(At(5, 5, 18, 30), [Km(2, 2.95, 138), Minutes(20, 3.9, 178), Km(1.5, 2.8, 150)]),
+        new(At(5, 6, 7, 0), [Km(5, 2.9, 150)]),
+        new(At(5, 7, 18, 30), [Km(8, 3.0, 146)]),
+        // The calf: the long run stopped at 9 km.
+        new(At(5, 10, 9, 0), [Km(9, 3.0, 150)]),
+        new(At(5, 28, 18, 30), [Km(4, 2.8, 140)]),
+        new(At(5, 31, 9, 30), [Km(10, 3.5, 176)])
+    ];
+
     /// <summary>
     /// The files a visitor uploads: the last week's four runs, one that is already in the demo, and one cut off halfway.
     /// </summary>
@@ -108,9 +158,10 @@ public static class DemoData
         ("2026-10-04-half-marathon.fit", Race, false)
     ];
 
-    /// <summary>The events at the start: the cold that cost the Saturday run.</summary>
+    /// <summary>The events at the start: the sore calf in the earlier plan, and the cold that cost the Saturday run.</summary>
     public static IReadOnlyList<SaveTrainingEventDto> Events { get; } =
     [
+        new("injury", new DateOnly(2026, 5, 11), new DateOnly(2026, 5, 26), "A sore calf", true),
         new("illness", new DateOnly(2026, 9, 18), new DateOnly(2026, 9, 20), "A cold", true)
     ];
 

@@ -76,10 +76,10 @@ function startBlock(plan, blocks, today) {
  * @param openDate the day that is open, framed in the calendar
  * @param tray the runs without a plan day in a row above the calendar instead of on their date (the demo): dragged
  *   from there onto a day, and back to take them off
- * @param hintTray the tray stands out: the demo's next step is to drag a run from it
+ * @param hintDate this day stands out: the demo's next step is to open a day
  * @param trayAction a button at the end of the tray (Assign)
  */
-export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpenDay, tray = false, hintTray = false,
+export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpenDay, tray = false, hintDate = null,
   trayAction = null }) {
   const today = todayIso();
   const blocks = useMemo(() => [...new Set(plan.days.map((day) => day.block).filter(Boolean))], [plan.days]);
@@ -149,7 +149,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
       )}
       {tray && (
         <div
-          className={['plan-tray', dropTarget === 'tray' && 'is-drop-target', hintTray && 'is-hinted'].filter(Boolean).join(' ')}
+          className={['plan-tray', dropTarget === 'tray' && 'is-drop-target'].filter(Boolean).join(' ')}
           {...(canEdit ? dropProps(null) : {})}
         >
           <span className="plan-tray__label">Not on a day</span>
@@ -200,6 +200,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
                         canEdit={canEdit}
                         isToday={iso === today}
                         isSelected={day !== null && iso === openDate}
+                        isHinted={day !== null && iso === hintDate}
                         isDropTarget={day !== null && iso === dropTarget}
                         onSelect={day && (canEdit || groups.length > 0) ? () => onOpenDay(iso) : null}
                         dropProps={canEdit && day ? dropProps(day.date) : {}}
@@ -261,7 +262,8 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
   );
 }
 
-function PlanDayCell({ day, dayOfMonth, groups, events, canEdit, isToday, isSelected, isDropTarget, onSelect, dropProps }) {
+function PlanDayCell({ day, dayOfMonth, groups, events, canEdit, isToday, isSelected, isHinted, isDropTarget, onSelect,
+  dropProps }) {
   const kinds = [...new Set(events.map((event) => event.kind))];
   const family = day ? runTypeFamily(day.runType) : 'rest';
   const label = (
@@ -279,7 +281,7 @@ function PlanDayCell({ day, dayOfMonth, groups, events, canEdit, isToday, isSele
       )}
     </>
   );
-  const classes = ['plan-day', `plan-type-${family}`, isToday && 'is-today', isSelected && 'is-selected',
+  const classes = ['plan-day', `plan-type-${family}`, isToday && 'is-today', isSelected && 'is-selected', isHinted && 'is-hinted',
     isDropTarget && 'is-drop-target', (kinds.length > 0 || day?.note) && 'has-events'];
 
   return (

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import WhoamiPage from './pages/WhoamiPage.jsx';
@@ -35,7 +35,6 @@ const NewTrainingPlanPage = lazy(() => import('./pages/NewTrainingPlanPage.jsx')
 const TrainingDemoPage = lazy(() => import('./pages/TrainingDemoPage.jsx'));
 // The demo: the real running pages on made-up data, inside one layout that keeps the visitor's changes and the tour.
 const DemoLayout = lazy(() => import('./pages/DemoLayout.jsx'));
-const DemoUploadPage = lazy(() => import('./pages/DemoUploadPage.jsx'));
 
 const loadingPage = (
   <main className="page-content">
@@ -101,7 +100,8 @@ export default function App() {
           <Route path="activities" element={<Suspense fallback={loadingPage}><ActivitiesPage /></Suspense>} />
           <Route path="activities/:activityId" element={<Suspense fallback={loadingPage}><ActivityPage /></Suspense>} />
           <Route path="plans" element={<Suspense fallback={loadingPage}><PlansPage /></Suspense>} />
-          <Route path="upload" element={<Suspense fallback={loadingPage}><DemoUploadPage /></Suspense>} />
+          {/* The upload moved onto the activities page; an old link still lands there. */}
+          <Route path="upload" element={<Navigate to="/training/demo/activities" replace />} />
         </Route>
         <Route
           path="training/new"

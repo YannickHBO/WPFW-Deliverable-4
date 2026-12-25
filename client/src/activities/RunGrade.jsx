@@ -80,6 +80,103 @@ function explainHeartRate(grade) {
   return `${main} ${share(grade.belowSeconds, grade.countedSeconds)} below it.`;
 }
 
+// What a verdict needs, as in RunGrading.cs (the server grades; these only say why): change both together.
+const rules = { easyInBand: 0.7, easyTooHard: 0.3, workoutStretch: 0.9, shortRun: 0.8 };
+
+const kmRange = (min, max) => (min === max || max === null ? `${min}` : `${min}–${max}`);
+
+/**
+ * What was graded, one line each: what the day asked, what the run did, and what that needed. The distance counts on
+ * a plan day; the heart rate is a share of the time for an easy run, and a stretch in the band for a workout.
+ */
+function gradeChecks(grade) {
+  const checks = [];
+  const judged = grade.verdict !== 'not_judged';
+  if (grade.plannedKmMin !== null && grade.distanceM !== null) {
+    const isShort = grade.distanceM < rules.shortRun * grade.plannedKmMin * 1000;
+    checks.push({
+      label: 'Distance',
+      goal: `${kmRange(grade.plannedKmMin, grade.plannedKmMax)} km`,
+      done: `${km(grade.distanceM)} km`,
+      status: judged ? (isShort ? 'partly' : 'on_target') : null,
+      note: judged ? `${(rules.shortRun * grade.plannedKmMin).toFixed(1)} km needed` : null
+    });
+  }
+  if (!judged) return checks;
+
+  // A run that was only too short was fine on heart rate.
+  const status = grade.reason === 'short_run' ? 'on_target' : grade.verdict;
+  if (grade.segmentSeconds !== null) {
+    const inKm = grade.targetMetres !== null;
+    const notes = [inKm
+      ? `${km(rules.workoutStretch * grade.targetMetres)} km needed`
+      : `${minutes(rules.workoutStretch * grade.targetSeconds)} min needed`];
+    if (grade.marginBpm > 0 && grade.bandMinBpm !== null) notes.push(`up to ${grade.marginBpm} bpm under counts`);
+    if (grade.reason === 'harder') notes.push('mostly above the band');
+    if (grade.reason === 'easier') notes.push('mostly below the band');
+    checks.push({
+      label: 'Heart rate',
+      goal: inKm ? `${km(grade.targetMetres)} km at ${band(grade)}` : `${minutes(grade.targetSeconds)} min at ${band(grade)}`,
+      done: inKm ? `${km(grade.segmentMetres)} km in one stretch` : `${minutes(grade.segmentSeconds)} min in one stretch`,
+      status,
+      note: notes.join(' · ')
+    });
+  } else {
+    const notes = [`${Math.round(rules.easyInBand * 100)}% needed, at most ${Math.round(rules.easyTooHard * 100)}% above`];
+    if (grade.reason === 'harder') notes.push(`${share(grade.aboveSeconds, grade.countedSeconds)} was above`);
+    if (grade.reason === 'easier') notes.push(`${share(grade.belowSeconds, grade.countedSeconds)} was below`);
+    if (grade.skippedSeconds > 0) notes.push(`first ${minutes(grade.skippedSeconds)} min not counted`);
+    checks.push({
+      label: 'Heart rate',
+      goal: band(grade),
+      done: `${share(grade.inBandSeconds, grade.countedSeconds)} of the time`,
+      status,
+      note: notes.join(' · ')
+    });
+  }
+  return checks;
+}
+
+/**
+ * The verdict first, then why: per graded thing the goal, what was done and what that needed, each with its own mark.
+ * "as" names the run type a run on its own was graded as.
+ */
+export function GradeChecks({ grade, as }) {
+  if (!grade) return <p className="grade-checks__reason">No heart rate to grade it by.</p>;
+  const checks = gradeChecks(grade);
+  return (
+    <div className="grade-checks">
+      <p className="grade-checks__verdict">
+        <Verdict verdict={grade.verdict} />
+        {as && <span className="grade-checks__as">as {as}</span>}
+      </p>
+      {grade.verdict === 'not_judged' && <p className="grade-checks__reason">{explainHeartRate(grade)}</p>}
+      {checks.length > 0 && (
+        <dl className="grade-checks__list">
+          {checks.map((check) => (
+            <div key={check.label} className="grade-checks__row">
+              <dt>
+                {check.status ? <VerdictDisc verdict={check.status} size={16} /> : <span className="grade-checks__blank" />}
+                {check.label}
+                {check.status && <span className="is-visually-hidden">: {verdictLabel(check.status)}</span>}
+              </dt>
+              <dd>
+                <span className="grade-checks__values">
+                  <span className="is-visually-hidden">Goal: </span>{check.goal}
+                  {' '}<span aria-hidden="true">→</span><span className="is-visually-hidden">, done: </span>{' '}
+                  {check.done}
+                </span>
+                {check.note && <span className="grade-checks__note">{check.note}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {grade.runCount > 1 && <p className="grade-checks__reason">{grade.runCount} runs together.</p>}
+    </div>
+  );
+}
+
 /** The icon alone, in the status colour; the label goes next to it or in hidden text. */
 export function VerdictDisc({ verdict, size = 18 }) {
   return (

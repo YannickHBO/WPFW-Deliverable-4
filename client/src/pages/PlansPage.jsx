@@ -65,7 +65,9 @@ export default function PlansPage() {
               {data.map((plan) => (
                 <tr key={plan.id}>
                   <th scope="row">
-                    <Link to={paths.plan(plan.id)} className="text-link">{plan.name}</Link>
+                    {paths.plan(plan.id)
+                      ? <Link to={paths.plan(plan.id)} className="text-link">{plan.name}</Link>
+                      : plan.name}
                   </th>
                   <td className="plans-table__dates">{formatDate(plan.startDate)} – {formatDate(plan.endDate)}</td>
                   <td>

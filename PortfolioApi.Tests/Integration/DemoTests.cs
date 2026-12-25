@@ -157,7 +157,7 @@ public class DemoTests : IClassFixture<PortfolioApiFactory>
     }
 
     [Fact]
-    public async Task Runs_ListTheDemoRuns_WithTheVisitorsUploads_AndPlans_ListTheDemoPlanWithItsScore()
+    public async Task Runs_ListTheDemoRuns_WithTheVisitorsUploads_AndPlans_ListTheDemoPlanAboveAWorseEarlierOne()
     {
         // Arrange
         var start = await StartAsync();
@@ -170,11 +170,12 @@ public class DemoTests : IClassFixture<PortfolioApiFactory>
 
         // Assert
         var first = await before.ReadAsync<ActivityListDto>();
-        Assert.Equal(16, first.TotalCount);
+        Assert.Equal(22, first.TotalCount);
         Assert.Equal(5, first.Items.Count);
-        Assert.Equal(17, (await after.ReadAsync<ActivityListDto>()).TotalCount);
-        var plan = Assert.Single(await plans.ReadAsync<List<TrainingPlanSummaryDto>>());
-        Assert.Equal("4 weeks to a half marathon", plan.Name);
-        Assert.NotNull(plan.Score?.Score);
+        Assert.Equal(23, (await after.ReadAsync<ActivityListDto>()).TotalCount);
+        var list = await plans.ReadAsync<List<TrainingPlanSummaryDto>>();
+        Assert.Equal(["4 weeks to a half marathon", "4 weeks to a 10K"], list.Select(p => p.Name));
+        Assert.True(list[0].Score!.Score > list[1].Score!.Score);
+        Assert.Equal(["injury"], list[1].Score!.Tags);
     }
 }
