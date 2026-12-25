@@ -2046,6 +2046,12 @@ body.theme-dark .handwriting-toggle[aria-pressed='true'] {
     text-decoration: underline;
 }
 
+/* An icon, not words: an underline under the arrow would read as part of it. */
+.a11y-high-contrast #root .scroll-cue,
+.a11y-high-contrast #root .scroll-cue * {
+    text-decoration: none;
+}
+
 /* The pen overlaps the words: a black background on a word would cover part of it. */
 .a11y-high-contrast #root .brand-logo,
 .a11y-high-contrast #root .brand-logo * {
