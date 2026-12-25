@@ -55,11 +55,21 @@ export function crystal(key, size = 'm') {
   return style;
 }
 
-/** What becomes a crystal, and how deep its corners may be cut. */
+/**
+ * What becomes a crystal, and how deep its corners may be cut. 'cut' crystals are cut themselves instead of getting
+ * layers behind their content: what scrolls (the layers would scroll along) and what fills its box to the corners.
+ */
 const crystals = [
   ['.menu-toggle, .button, .photo-viewer__button, .skip-link, .handwriting-toggle, .a11y-bar__button', 's'],
   ['.quiz-regions__link, .running-nav a, .stream-charts__toggle, .plan-blocks__button, .plan-dialog__button', 's'],
   ['.badge, .tag, .activity-flag, .demo-card__tag', 'xs'],
+  ['.notice, .stat-tile, .plan-tray', 's'],
+  ['.content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused, .quiz__map-message, .demo-card', 'm'],
+  ['.route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog', 'm'],
+  // A cut crystal cuts its content too: the tighter its padding, the smaller its corners.
+  ['.quiz-map', 'm', 'cut'],
+  ['.upload-log', 's', 'cut'],
+  ['.activity-log', 'xs', 'cut'],
   ['.nav-menu', 'l']
 ];
 
@@ -74,9 +84,10 @@ function place(element) {
   return steps.join('.');
 }
 
-function shape(element, size) {
+function shape(element, size, mode) {
   if (done.has(element)) return;
   done.add(element);
+  if (mode === 'cut') element.dataset.crystalCut = '';
   // A component can name its crystal itself (data-crystal="menu-toggle"); otherwise its label and place name it.
   const label = element.getAttribute('aria-label') || element.textContent.trim().slice(0, 40);
   const key = element.dataset.crystal || `${element.className}:${label}:${place(element)}`;
@@ -85,9 +96,9 @@ function shape(element, size) {
 }
 
 function shapeAll(root) {
-  crystals.forEach(([selector, size]) => {
-    if (root.matches?.(selector)) shape(root, size);
-    root.querySelectorAll?.(selector).forEach((element) => shape(element, size));
+  crystals.forEach(([selector, size, mode]) => {
+    if (root.matches?.(selector)) shape(root, size, mode);
+    root.querySelectorAll?.(selector).forEach((element) => shape(element, size, mode));
   });
 }
 

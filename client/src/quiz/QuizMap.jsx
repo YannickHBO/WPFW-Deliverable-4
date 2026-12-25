@@ -32,6 +32,7 @@ export default function QuizMap({ map, label, mapRef, resolved, cursor, wrongPic
     <svg
       ref={mapRef}
       className={`quiz-map${playing ? ' is-playing' : ''}`}
+      data-crystal="quiz-map"
       viewBox={viewBox}
       role="application"
       aria-roledescription="map"

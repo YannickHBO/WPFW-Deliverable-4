@@ -240,13 +240,13 @@ function Quiz({ region }) {
     );
   } else if (failed) {
     mapArea = (
-      <div className="quiz__map-message" role="alert">
+      <div className="quiz__map-message" data-crystal="quiz-map" role="alert">
         <p>Could not load the map.</p>
         <button type="button" className="button button--secondary" onClick={retry}>Try again</button>
       </div>
     );
   } else {
-    mapArea = <p className="quiz__map-message" role="status">Loading the map...</p>;
+    mapArea = <p className="quiz__map-message" data-crystal="quiz-map" role="status">Loading the map...</p>;
   }
 
   return (
@@ -319,7 +319,7 @@ function Quiz({ region }) {
           <div className={`quiz__map${isPaused ? ' is-paused' : ''}`}>
             {mapArea}
             {isPaused && (
-              <div className="quiz__paused">
+              <div className="quiz__paused" data-crystal="quiz-map" /* the map's crystal: pausing keeps the outline */>
                 <p>Paused</p>
                 <button ref={resumeRef} type="button" className="button" onClick={() => resume({ focusMap: true })}>
                   Resume
