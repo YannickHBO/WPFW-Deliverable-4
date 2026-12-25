@@ -276,7 +276,7 @@ body.theme-dark .top-nav a {
 
 body.theme-dark .menu-toggle,
 body.theme-dark .button {
-    background: #e5e7eb;
+    --crystal-face: #e5e7eb;
 }
 
 body.theme-dark .menu-toggle span,
@@ -382,8 +382,7 @@ body.theme-dark .scroll-cue {
     justify-self: start;
     padding: 10px 16px;
     border: 0;
-    border-radius: 6px;
-    background: #111827;
+    --crystal-face: #111827;
     color: #ffffff;
     font: inherit;
     font-weight: 700;
@@ -1017,9 +1016,11 @@ p {
 .photo-viewer__button {
     min-height: 44px;
     padding: 8px 14px;
-    border: 1px solid #94a3b8;
-    border-radius: 6px;
-    background: #111827;
+    border: 1px solid transparent;
+    --crystal-edge: #94a3b8;
+    --crystal-face: #111827;
+    /* The viewer is dark in both themes. */
+    --crystal-focus: #93c5fd;
     color: #f3f4f6;
     font: inherit;
     font-weight: 700;
@@ -1027,7 +1028,7 @@ p {
 }
 
 .photo-viewer__button:hover {
-    background: #1f2937;
+    --crystal-face: #1f2937;
 }
 
 .photo-viewer__button:focus-visible {
@@ -1088,9 +1089,9 @@ body.theme-dark .page-intro {
 /* Outlined pill in the top-right corner. */
 .badge {
     padding: 2px 12px;
-    border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, currentColor 8%, transparent);
+    border: 1px solid transparent;
+    --crystal-edge: color-mix(in srgb, currentColor 55%, transparent);
+    --crystal-face: color-mix(in srgb, currentColor 8%, transparent);
     font-size: 0.8rem;
     font-weight: 700;
     line-height: 1.6;
@@ -1107,7 +1108,7 @@ body.theme-dark .page-intro {
 }
 
 .badge--link:hover {
-    background: color-mix(in srgb, currentColor 16%, transparent);
+    --crystal-face: color-mix(in srgb, currentColor 16%, transparent);
 }
 
 .badge--link:focus-visible {
@@ -1152,9 +1153,9 @@ body.theme-dark .page-intro {
 
 .tag {
     padding: 2px 10px;
-    border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
-    border-radius: 6px;
-    background: color-mix(in srgb, currentColor 8%, transparent);
+    border: 1px solid transparent;
+    --crystal-edge: color-mix(in srgb, currentColor 50%, transparent);
+    --crystal-face: color-mix(in srgb, currentColor 8%, transparent);
     font-size: 0.82rem;
     font-weight: 700;
     line-height: 1.6;
@@ -1592,20 +1593,23 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     min-width: 36px;
     height: 36px;
     padding: 0 10px;
-    border: 1px solid #64748b;
-    border-radius: 6px;
-    background: transparent;
+    border: 1px solid transparent;
+    --crystal-edge: #64748b;
+    --crystal-face: transparent;
+    /* The bar is dark in every theme: a light glow, the bar's own focus colour. */
+    --crystal-glow: rgba(243, 244, 246, 0.55);
+    --crystal-focus: #67e8f9;
     color: #f3f4f6;
     font: 700 13px/1 'Courier Prime', 'Courier New', Courier, monospace;
     cursor: pointer;
 }
 
 .a11y-bar__button:hover {
-    border-color: #f3f4f6;
+    --crystal-edge: #f3f4f6;
 }
 
 .a11y-bar__button[aria-pressed="true"] {
-    background: #f3f4f6;
+    --crystal-face: #f3f4f6;
     color: #0b0f14;
 }
 
@@ -1617,7 +1621,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
 /* The buttons that don't change a setting have no border. */
 .a11y-bar__button--toggle,
 .a11y-bar__button--reset {
-    border-color: transparent;
+    --crystal-edge: transparent;
 }
 
 /* Always in the top right corner, above the menu button. */
@@ -1845,8 +1849,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     left: 8px;
     z-index: 10001;
     padding: 10px 14px;
-    border-radius: 6px;
-    background: #f3f4f6;
+    --crystal-face: #f3f4f6;
     color: #0b0f14;
     font-weight: 700;
     transform: translateY(-110%); /* Its own height, so it stays hidden with large text too. */
@@ -1911,11 +1914,11 @@ html {
     align-items: center;
     gap: 8px;
     padding: 6px 14px;
-    border: 1px solid #6d28d9;
-    border-radius: 999px;
-    background: #ffffff;
+    border: 1px solid transparent;
+    --crystal-edge: #6d28d9;
+    --crystal-face: #ffffff;
+    --crystal-shadow: drop-shadow(0 6px 18px rgba(15, 23, 42, 0.15));
     color: #6d28d9;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
     font-size: 0.85rem;
     font-weight: 700;
     line-height: 1.4;
@@ -1929,7 +1932,7 @@ html {
 }
 
 .handwriting-toggle[aria-pressed='true'] {
-    background: #6d28d9;
+    --crystal-face: #6d28d9;
     color: #ffffff;
 }
 
@@ -1939,13 +1942,13 @@ html {
 }
 
 body.theme-dark .handwriting-toggle {
-    border-color: #c4b5fd;
-    background: #1f2933;
+    --crystal-edge: #c4b5fd;
+    --crystal-face: #1f2933;
     color: #c4b5fd;
 }
 
 body.theme-dark .handwriting-toggle[aria-pressed='true'] {
-    background: #c4b5fd;
+    --crystal-face: #c4b5fd;
     color: #1f2933;
 }
 
@@ -2099,7 +2102,10 @@ body.theme-dark .detail-page__text {
 
 /* In light mode these labels are on a coloured gradient here instead of on a white card. */
 body:not(.theme-dark) .detail-page .badge,
-body:not(.theme-dark) .detail-page .tag,
+body:not(.theme-dark) .detail-page .tag {
+    --crystal-face: #ffffff;
+}
+
 body:not(.theme-dark) .blog-commit {
     background: #ffffff;
 }
@@ -2196,14 +2202,15 @@ a.button {
 
 .button--secondary,
 body.theme-dark .button--secondary {
-    border: 1px solid currentColor;
-    background: transparent;
+    border: 1px solid transparent;
+    --crystal-edge: currentColor;
+    --crystal-face: transparent;
     color: inherit;
 }
 
 .button--danger,
 body.theme-dark .button--danger {
-    background: #b91c1c;
+    --crystal-face: #b91c1c;
     color: #ffffff;
 }
 
@@ -2319,49 +2326,48 @@ body.theme-dark .photo-fields legend {
 
 .quiz-regions__link {
     padding: 7px 16px;
-    border: 1px solid #94a3b8;
-    border-radius: 999px;
-    background: #ffffff;
+    border: 1px solid transparent;
+    --crystal-edge: #94a3b8;
+    --crystal-face: #ffffff;
     color: #0f172a;
     font-weight: 700;
     text-decoration: none;
 }
 
 .quiz-regions__link:hover {
-    border-color: #1d4ed8;
+    --crystal-edge: #1d4ed8;
     color: #1d4ed8;
 }
 
 .quiz-regions__link[aria-current="page"] {
-    border-color: #1d4ed8;
-    background: #1d4ed8;
+    --crystal-edge: #1d4ed8;
+    --crystal-face: #1d4ed8;
     color: #ffffff;
 }
 
 body.theme-dark .quiz-regions__link {
-    border-color: #475569;
-    background: #1f2933;
+    --crystal-edge: #475569;
+    --crystal-face: #1f2933;
     color: #e5e7eb;
 }
 
 body.theme-dark .quiz-regions__link:hover {
-    border-color: #93c5fd;
+    --crystal-edge: #93c5fd;
     color: #93c5fd;
 }
 
 body.theme-dark .quiz-regions__link[aria-current="page"] {
-    border-color: #93c5fd;
-    background: #93c5fd;
+    --crystal-edge: #93c5fd;
+    --crystal-face: #93c5fd;
     color: #0f172a;
 }
 
 .a11y-high-contrast #root .quiz-regions__link {
-    border: 1px solid #ffd800 !important;
     text-decoration: none;
 }
 
+/* The shown region filled yellow (the crystal's face, see the high contrast crystal rules). */
 .a11y-high-contrast #root .quiz-regions__link[aria-current="page"] {
-    background: #ffd800 !important;
     color: #000000 !important;
 }
 
@@ -2962,7 +2968,8 @@ button.badge {
     display: inline-block;
     padding: 4px 14px;
     border: 1px solid transparent;
-    border-radius: 999px;
+    --crystal-edge: transparent;
+    --crystal-face: transparent;
     color: inherit;
     text-decoration: none;
 }
@@ -2972,7 +2979,7 @@ button.badge {
 }
 
 .running-nav a[aria-current="page"] {
-    border-color: currentColor;
+    --crystal-edge: currentColor;
     font-weight: 700;
 }
 
@@ -3415,8 +3422,9 @@ body.theme-dark .activity-page__note {
     display: inline-block;
     margin-left: 8px;
     padding: 0 8px;
-    border: 1px solid currentColor;
-    border-radius: 999px;
+    border: 1px solid transparent;
+    --crystal-edge: currentColor;
+    --crystal-face: transparent;
     font-size: 0.8rem;
     font-weight: 700;
     line-height: 1.6;
@@ -3638,8 +3646,8 @@ body.theme-dark .zone-bar {
     min-height: 32px;
     padding: 2px 12px;
     border: 1px solid transparent;
-    border-radius: 999px;
-    background: transparent;
+    --crystal-edge: transparent;
+    --crystal-face: transparent;
     color: var(--chart-ink);
     font: inherit;
     font-size: 0.85rem;
@@ -3648,7 +3656,7 @@ body.theme-dark .zone-bar {
 }
 
 .stream-charts__toggle[aria-pressed="true"] {
-    border-color: var(--chart-muted);
+    --crystal-edge: var(--chart-muted);
     color: inherit;
     font-weight: 700;
     opacity: 1;
@@ -4028,8 +4036,8 @@ body.theme-dark .demo-card {
 
 .demo-card__tag {
     padding: 2px 8px;
-    border-radius: 4px;
-    background: var(--plan-accent);
+    --crystal-edge: var(--plan-accent);
+    --crystal-face: var(--plan-accent);
     color: #0f172a;
     font-size: 0.75rem;
     font-weight: 700;
@@ -4097,11 +4105,16 @@ body:not(.theme-dark) .demo-card__tag {
 }
 
 /* What the next step points at. */
-.plan-tray.is-hinted,
-.button.is-hinted {
+.plan-tray.is-hinted {
     outline: 2px solid var(--plan-accent);
     outline-offset: 2px;
     box-shadow: 0 0 18px -4px var(--plan-accent);
+}
+
+/* A button lights up along its own outline instead. */
+.button.is-hinted {
+    --crystal-edge: var(--plan-accent);
+    --crystal-shadow: drop-shadow(0 0 1px var(--plan-accent)) drop-shadow(0 0 8px var(--plan-accent));
 }
 
 .demo-upload {
@@ -4126,8 +4139,8 @@ body:not(.theme-dark) .demo-card__tag {
     min-height: 36px;
     padding: 2px 14px;
     border: 1px solid transparent;
-    border-radius: 999px;
-    background: transparent;
+    --crystal-edge: transparent;
+    --crystal-face: transparent;
     color: var(--plan-muted);
     font: inherit;
     font-size: 0.9rem;
@@ -4135,7 +4148,7 @@ body:not(.theme-dark) .demo-card__tag {
 }
 
 .plan-blocks__button[aria-pressed="true"] {
-    border-color: currentColor;
+    --crystal-edge: currentColor;
     color: inherit;
     font-weight: 700;
 }
@@ -4466,9 +4479,9 @@ body.theme-dark .plan-dialog {
 .plan-dialog__button {
     min-height: 40px;
     padding: 6px 14px;
-    border: 1px solid currentColor;
-    border-radius: 999px;
-    background: transparent;
+    border: 1px solid transparent;
+    --crystal-edge: currentColor;
+    --crystal-face: transparent;
     color: inherit;
     font: inherit;
     font-weight: 700;
@@ -5116,4 +5129,175 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
 .plans-table__none {
     color: var(--plan-muted);
     font-size: 0.85rem;
+}
+
+/* ---- Crystal shapes (crystal.js): an uneven faceted outline instead of rounded corners ----
+   The element itself isn't cut, only its two layers behind the content: ::before is a 1px ring for the edge, ::after
+   the face with its facets inside that ring. So a drop shadow or a glow on the element follows the crystal's outline,
+   and an outlined button stays see-through. An element's own rules give its colours as variables: --crystal-face
+   (its background), --crystal-edge (its border colour) and --crystal-shadow (its shadow). The facets are a shade of
+   the face, lighter on one side and darker on the other. */
+body {
+    --crystal-fill: #efededf5;
+    --crystal-light: rgba(255, 255, 255, 0.55);
+    --crystal-dark: rgba(15, 23, 42, 0.04);
+    --crystal-edge: rgba(15, 23, 42, 0.16);
+    --crystal-glow: rgba(15, 23, 42, 0.45);
+    --crystal-solid: #111827;
+    --crystal-ink: #ffffff;
+}
+
+body.theme-dark {
+    --crystal-fill: #1f2933;
+    --crystal-light: rgba(255, 255, 255, 0.04);
+    --crystal-dark: rgba(0, 0, 0, 0.2);
+    --crystal-edge: rgba(229, 231, 235, 0.2);
+    --crystal-glow: rgba(229, 231, 235, 0.55);
+    --crystal-solid: #e5e7eb;
+    --crystal-ink: #111820;
+}
+
+/* Defaults without weight, so an element's own rules (its colours, a fixed or absolute position) always win. */
+:where([data-crystal]) {
+    --crystal-shape: polygon(
+        var(--cx0) 0, calc(100% - var(--cx1)) 0, 100% var(--cy1), 100% calc(100% - var(--cy2)),
+        calc(100% - var(--cx2)) 100%, var(--cx3) 100%, 0 calc(100% - var(--cy3)), 0 var(--cy0));
+    /* The outline minus the same outline 1px inside it: exactly the edge around the face. */
+    --crystal-ring: polygon(evenodd,
+        var(--cx0) 0, calc(100% - var(--cx1)) 0, 100% var(--cy1), 100% calc(100% - var(--cy2)),
+        calc(100% - var(--cx2)) 100%, var(--cx3) 100%, 0 calc(100% - var(--cy3)), 0 var(--cy0), var(--cx0) 0,
+        calc(var(--cx0) + 1px) 1px, calc(100% - var(--cx1) - 1px) 1px, calc(100% - 1px) calc(var(--cy1) + 1px),
+        calc(100% - 1px) calc(100% - var(--cy2) - 1px), calc(100% - var(--cx2) - 1px) calc(100% - 1px),
+        calc(var(--cx3) + 1px) calc(100% - 1px), 1px calc(100% - var(--cy3) - 1px), 1px calc(var(--cy0) + 1px),
+        calc(var(--cx0) + 1px) 1px);
+    --crystal-face: var(--crystal-fill);
+    --crystal-shadow: drop-shadow(0 0 0 transparent);
+    --crystal-focus: var(--focus);
+    --facet-light: oklch(from var(--crystal-face) calc(l + 0.07) c h / alpha);
+    --facet-dark: oklch(from var(--crystal-face) calc(l - 0.05) c h / alpha);
+    /* Never stronger than a hairline: on an outlined pill the line crosses the text. */
+    --facet-line: oklch(from var(--crystal-edge) l c h / min(calc(alpha * 0.5), 0.12));
+    position: relative;
+    isolation: isolate;
+}
+
+[data-crystal] {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    filter: var(--crystal-shadow);
+}
+
+[data-crystal]::before,
+[data-crystal]::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+}
+
+[data-crystal]::before {
+    inset: 0;
+    clip-path: var(--crystal-ring);
+    background: var(--crystal-edge);
+}
+
+/* The face: a light facet from one side and a dark one from the other, each ending in a thin line. */
+[data-crystal]::after {
+    inset: 1px;
+    clip-path: var(--crystal-shape);
+    background:
+        linear-gradient(var(--fa1), var(--facet-light) 0 var(--fp1), var(--facet-line) var(--fp1) calc(var(--fp1) + 1px), transparent calc(var(--fp1) + 1px)),
+        linear-gradient(var(--fa2), var(--facet-dark) 0 var(--fp2), var(--facet-line) var(--fp2) calc(var(--fp2) + 1px), transparent calc(var(--fp2) + 1px)),
+        var(--crystal-face);
+}
+
+/* A glow along the outline on hover and keyboard focus, only on what can be clicked: the shape stays, no round focus
+   ring around it. */
+:is(a, button)[data-crystal]:hover {
+    filter: drop-shadow(0 0 2px var(--crystal-glow)) drop-shadow(0 0 8px var(--crystal-glow)) var(--crystal-shadow);
+}
+
+[data-crystal]:disabled:hover {
+    filter: var(--crystal-shadow);
+}
+
+[data-crystal]:focus-visible {
+    outline: none !important;
+}
+
+:is(a, button)[data-crystal]:focus-visible {
+    filter: drop-shadow(0 0 1px var(--crystal-focus)) drop-shadow(0 0 1px var(--crystal-focus)) drop-shadow(0 0 4px var(--crystal-focus));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-crystal] {
+        transition: filter 0.15s ease;
+    }
+}
+
+/* The menu button: a gem in the button colours (dark on light, light on dark) with three uneven lines. */
+.menu-toggle[data-crystal],
+body.theme-dark .menu-toggle[data-crystal] {
+    --crystal-face: var(--crystal-solid);
+    --crystal-shadow: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18));
+    --facet-light: var(--crystal-light);
+    --facet-dark: var(--crystal-dark);
+    align-items: flex-start;
+    padding-left: 12px;
+    background: transparent;
+    box-shadow: none;
+}
+
+.menu-toggle[data-crystal] span,
+body.theme-dark .menu-toggle[data-crystal] span {
+    height: 2px;
+    border-radius: 0;
+    background: var(--crystal-ink);
+}
+
+.menu-toggle[data-crystal] span:nth-child(1) { width: 18px; }
+.menu-toggle[data-crystal] span:nth-child(2) { width: 11px; }
+.menu-toggle[data-crystal] span:nth-child(3) { width: 15px; }
+
+/* The menu: a shard under the button, its shadow following the outline. */
+.nav-menu[data-crystal],
+body.theme-dark .nav-menu[data-crystal] {
+    --crystal-shadow: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.14));
+    --facet-light: var(--crystal-light);
+    --facet-dark: var(--crystal-dark);
+    background: transparent;
+    box-shadow: none;
+    padding: 18px 20px;
+}
+
+/* High contrast: a white edge and a black face, no facets; what is pressed is filled yellow, as before. */
+.a11y-high-contrast #root [data-crystal],
+.a11y-high-contrast #root [data-crystal][aria-pressed] {
+    filter: none !important;
+    /* The crystal's own edge replaces the square border high contrast gives buttons and the menu. */
+    border-color: transparent !important;
+    /* The face is drawn by ::after; a background here would make the glow square. */
+    background: transparent !important;
+}
+
+.a11y-high-contrast #root [data-crystal]::before {
+    background: #ffffff !important;
+}
+
+.a11y-high-contrast #root [data-crystal]::after {
+    background: #000000 !important;
+}
+
+.a11y-high-contrast #root [data-crystal][aria-pressed="true"]::after,
+.a11y-high-contrast #root .quiz-regions__link[aria-current="page"]::after {
+    background: #ffd800 !important;
+}
+
+.a11y-high-contrast #root .quiz-regions__link::before {
+    background: #ffd800 !important;
+}
+
+.a11y-high-contrast #root :is(a, button)[data-crystal]:hover {
+    filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 8px #ffffff) !important;
 }
