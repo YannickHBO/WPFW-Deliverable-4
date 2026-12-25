@@ -250,15 +250,10 @@ body.theme-dark .search-status {
 }
 
 body.theme-dark .form-field input,
-body.theme-dark .form-field textarea {
+body.theme-dark .form-field textarea,
+body.theme-dark .project-search input {
     --crystal-face: #17212b;
     --crystal-edge: #526273;
-    color: #f3f4f6;
-}
-
-body.theme-dark .project-search input {
-    background: #17212b;
-    border-color: #526273;
     color: #f3f4f6;
 }
 
@@ -444,16 +439,12 @@ body.theme-dark .scroll-cue {
     width: 100%;
     min-height: 44px;
     padding: 10px 12px;
-    border: 1px solid #64748b;
+    border: 1px solid var(--crystal-edge);
     border-radius: 0;
-    background: #ffffff;
+    --crystal-edge: #64748b;
+    --crystal-face: #ffffff;
     color: #1f2937;
     font: inherit;
-}
-
-.project-search input:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
 }
 
 .search-status {
@@ -1437,9 +1428,14 @@ body.theme-dark .brand-logo__sub {
     text-align: left;
 }
 
-/* The field on the left, its skills on the right; on a phone below each other. */
+/* The field on the left, its skills on the right; on a phone below each other. One crystal panel (see .home-panel). */
 .skills {
     margin: 0 0 20px;
+    padding: 6px 22px;
+}
+
+.skills__row:last-child {
+    border-bottom: 0;
 }
 
 .skills__row {
@@ -1470,14 +1466,15 @@ body.theme-dark .skills dd {
 
 /* Work and education: each a crystal panel, like the project cards. */
 .background-entry,
-.home-panel {
+.home-panel,
+.skills {
     --crystal-face: #ffffff;
     --crystal-edge: #cbd5e1;
     --crystal-shadow: drop-shadow(0 8px 24px rgba(15, 23, 42, 0.06));
     border: 1px solid transparent;
 }
 
-body.theme-dark :is(.background-entry, .home-panel) {
+body.theme-dark :is(.background-entry, .home-panel, .skills) {
     --crystal-face: #1f2933;
     --crystal-edge: #394653;
     --crystal-shadow: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.2));
@@ -5478,7 +5475,7 @@ body.theme-dark .nav-menu[data-crystal] {
 /* Cards and panels are large: their facets only a breath lighter or darker, like the menu's. */
 :is(.notice, .stat-tile, .plan-tray, .content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused,
     .quiz__map-message, .demo-card, .route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog, .background-entry,
-    .home-panel)[data-crystal] {
+    .home-panel, .skills)[data-crystal] {
     --facet-light: var(--crystal-light);
     --facet-dark: var(--crystal-dark);
     --facet-depth: 0.45;
@@ -5551,7 +5548,7 @@ body.theme-dark .nav-menu[data-crystal] {
     background: var(--crystal-cut-background) !important;
 }
 
-.a11y-high-contrast #root :is(.activity-log, .upload-log, .form-field input, .form-field textarea) {
+.a11y-high-contrast #root :is(.activity-log, .upload-log, .form-field input, .form-field textarea, .project-search input) {
     --crystal-edge: #ffffff;
     --crystal-face: #000000;
 }

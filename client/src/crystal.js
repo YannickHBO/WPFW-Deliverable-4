@@ -65,16 +65,16 @@ const crystals = [
   ['.badge, .tag, .activity-flag, .demo-card__tag', 'xs'],
   ['.notice, .stat-tile, .plan-tray', 's'],
   ['.content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused, .quiz__map-message, .demo-card', 'm'],
-  ['.route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog, .background-entry, .home-panel', 'm'],
+  ['.route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog, .background-entry, .home-panel, .skills', 'm'],
   // A cut crystal cuts its content too: the tighter its padding, the smaller its corners.
   ['.quiz-map', 'm', 'cut'],
   ['.upload-log', 's', 'cut'],
   ['.activity-log', 'xs', 'cut'],
   // Form fields can't hold the edge and face layers: cut too.
-  ['.form-field :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea)', 'm', 'cut'],
-  // Photos: cut like the rest, the image fills the face.
+  ['.form-field :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea), .project-search input', 'm', 'cut'],
+  // Photos: cut like the rest, the image fills the face. Not in the full-size viewer: there the whole photo shows.
   ['.profile-image', 'l', 'cut'],
-  ['.blog-gallery__open, .photo-viewer__image', 'm', 'cut'],
+  ['.blog-gallery__open', 'm', 'cut'],
   ['.nav-menu', 'l']
 ];
 

@@ -63,6 +63,16 @@ public class RunGradingTests
     }
 
     [Fact]
+    public void Grade_CarriesTheRulesItIsGradedBy()
+    {
+        // Act
+        var grade = Grade("general_aerobic", Run((60, 140)));
+
+        // Assert: the page shows these as what was needed.
+        Assert.Equal(new GradeRules(0.7, 0.3, 0.9, 0.8), grade.Rules);
+    }
+
+    [Fact]
     public void Easy_TooHard_IsOffTarget()
     {
         // Act
