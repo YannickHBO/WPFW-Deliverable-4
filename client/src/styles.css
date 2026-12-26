@@ -2139,41 +2139,6 @@ body.theme-dark .load-message.is-error p {
     color: #fca5a5;
 }
 
-<<<<<<< Updated upstream
-=======
-/* While the server builds the demo (the first visit after it started): how far it got. */
-.demo-building {
-    max-width: 320px;
-    height: 8px;
-    margin: 0 auto;
-    border: 1px solid #0e7490;
-}
-
-.demo-building__done {
-    height: 100%;
-    background: #0e7490;
-    transition: width 0.3s ease-out;
-}
-
-body.theme-dark .demo-building {
-    border-color: #67e8f9;
-}
-
-body.theme-dark .demo-building__done {
-    background: #67e8f9;
-}
-
-.a11y-high-contrast #root .demo-building__done {
-    border: 0 !important;
-    background: #ffd800 !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .demo-building__done {
-        transition: none;
-    }
-}
-
 /* ---- Before/after slider (BeforeAfter.jsx): before left of the divider, after right of it ---- */
 .before-after {
     min-width: 0;
@@ -2224,6 +2189,16 @@ body.theme-dark .demo-building__done {
 .before-after__label--after {
     right: 10px;
     left: auto;
+}
+
+.before-after__label.is-hidden {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .before-after__label {
+        transition: opacity 0.2s ease;
+    }
 }
 
 .before-after__divider {
@@ -2285,7 +2260,6 @@ body.theme-dark .demo-building__done {
     display: none;
 }
 
->>>>>>> Stashed changes
 /* ---- Detail pages ---- */
 .detail-page article {
     text-align: left;

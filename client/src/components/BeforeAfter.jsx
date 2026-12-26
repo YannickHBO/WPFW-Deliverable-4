@@ -3,6 +3,7 @@ import imageSizes from 'virtual:image-sizes';
 import Picture from './Picture.jsx';
 
 const STEP = 5; // Percent per arrow key.
+const LABEL_ROOM = 15; // Percent: a side narrower than this hides its label, which would cover what little is left.
 
 /**
  * The screenshots of a project as they are shown: an after screenshot (isAfter) goes with the one before it, as one
@@ -76,8 +77,13 @@ export default function BeforeAfter({ before, after }) {
         <div className="before-after__after">
           <Picture className="before-after__image" src={after.url} alt={after.alt} draggable={false} />
         </div>
-        <span className="before-after__label" aria-hidden="true">Before</span>
-        <span className="before-after__label before-after__label--after" aria-hidden="true">After</span>
+        <span className={`before-after__label${split < LABEL_ROOM ? ' is-hidden' : ''}`} aria-hidden="true">
+          Before
+        </span>
+        <span aria-hidden="true"
+          className={`before-after__label before-after__label--after${split > 100 - LABEL_ROOM ? ' is-hidden' : ''}`}>
+          After
+        </span>
         <div
           className="before-after__divider"
           role="slider"
