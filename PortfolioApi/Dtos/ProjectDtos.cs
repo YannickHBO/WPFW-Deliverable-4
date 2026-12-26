@@ -38,6 +38,7 @@ public record CreateProjectDto(
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ProjectTagRules.Validate(Tags)
             .Concat(ImageRules.Validate(Images?.Select(i => i?.Url), "screenshot", "project"))
+            .Concat(ImageRules.ValidatePairs(Images?.Select(i => i?.IsAfter ?? false)))
             .Concat(ProjectTagRules.ValidateTryItUrl(TryItUrl));
 }
 
@@ -58,13 +59,18 @@ public record UpdateProjectDto(
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ProjectTagRules.Validate(Tags)
             .Concat(ImageRules.Validate(Images?.Select(i => i?.Url), "screenshot", "project"))
+            .Concat(ImageRules.ValidatePairs(Images?.Select(i => i?.IsAfter ?? false)))
             .Concat(ProjectTagRules.ValidateTryItUrl(TryItUrl));
 }
 
-/// <summary>A screenshot of a project, used for both input and output. Alt text is required (WCAG 1.1.1).</summary>
+/// <summary>
+/// A screenshot of a project, used for both input and output. Alt text is required (WCAG 1.1.1). IsAfter: the after
+/// version of the screenshot before it, shown together as a before/after slider.
+/// </summary>
 public record ProjectImageDto(
     [Required, StringLength(300, MinimumLength = 1)] string Url,
-    [Required, StringLength(300, MinimumLength = 1)] string Alt);
+    [Required, StringLength(300, MinimumLength = 1)] string Alt,
+    bool IsAfter = false);
 
 /// <summary>
 /// Business rules for project tags: at most 3, each 1–30 characters, no duplicates. And for the "Try it" link.

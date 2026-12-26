@@ -3,7 +3,7 @@ using PortfolioApi.Tests.Support;
 
 namespace PortfolioApi.Tests.Unit;
 
-/// <summary>PhotoRules.Clean: what an uploaded photo keeps, what it loses, and which files are refused.</summary>
+/// <summary>PhotoRules.Clean: what an uploaded photo or screenshot keeps, what it loses, and which files are refused.</summary>
 public class PhotoRulesTests
 {
     [Fact]
@@ -56,17 +56,17 @@ public class PhotoRulesTests
     }
 
     [Fact]
-    public void Clean_NotAJpeg_IsRefused()
+    public void Clean_NotAJpegOrPng_IsRefused()
     {
-        // Arrange: the start of a PNG.
-        byte[] file = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        // Arrange: the start of a GIF.
+        var file = "GIF89a\u0001\0\u0001\0"u8.ToArray();
 
         // Act
         var photo = PhotoRules.Clean(file, out var reason);
 
         // Assert
         Assert.Null(photo);
-        Assert.Equal("Choose a JPEG photo.", reason);
+        Assert.Equal("Choose a JPEG or PNG image.", reason);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class PhotoRulesTests
 
         // Assert
         Assert.Null(photo);
-        Assert.Equal("This photo is damaged or incomplete.", reason);
+        Assert.Equal("This image is damaged or incomplete.", reason);
     }
 
     [Fact]
@@ -94,6 +94,70 @@ public class PhotoRulesTests
 
         // Assert
         Assert.Null(photo);
+        Assert.Contains($"{PhotoRules.MaxSide} pixels", reason);
+    }
+
+    [Fact]
+    public void Clean_Screenshot_RemovesTextExifAndTime_AndKeepsThePixels()
+    {
+        // Arrange
+        var file = PngFiles.Screenshot();
+
+        // Act
+        var screenshot = PhotoRules.Clean(file, out _);
+
+        // Assert: what is needed to show it is still there, byte for byte; the metadata is gone.
+        Assert.NotNull(screenshot);
+        Assert.Equal((64, 32), (screenshot.Width, screenshot.Height));
+        Assert.True(JpegFiles.Contains(file, PngFiles.Location)); // The test file really has it.
+        Assert.False(JpegFiles.Contains(screenshot.Data, PngFiles.Location));
+        Assert.All(["tEXt", "iTXt", "eXIf", "tIME"], type => Assert.False(PngFiles.HasChunk(screenshot.Data, type)));
+        Assert.Equal(PngFiles.Screenshot(withMetadata: false), screenshot.Data);
+        Assert.Equal("image/png", PhotoRules.ContentType(screenshot.Data));
+    }
+
+    [Fact]
+    public void Clean_ScreenshotWithSomethingAfterTheEnd_DropsIt()
+    {
+        // Arrange
+        var file = PngFiles.Screenshot(withMetadata: false);
+
+        // Act
+        var screenshot = PhotoRules.Clean([.. file, .. "hidden"u8], out _);
+
+        // Assert
+        Assert.NotNull(screenshot);
+        Assert.Equal(file, screenshot.Data);
+    }
+
+    [Theory]
+    [InlineData(40)] // In the middle of a chunk.
+    [InlineData(-12)] // Without the end chunk.
+    public void Clean_ScreenshotCutOff_IsRefused(int cut)
+    {
+        // Arrange
+        var file = PngFiles.Screenshot();
+        file = cut > 0 ? file[..cut] : file[..^-cut];
+
+        // Act
+        var screenshot = PhotoRules.Clean(file, out var reason);
+
+        // Assert
+        Assert.Null(screenshot);
+        Assert.Equal("This image is damaged or incomplete.", reason);
+    }
+
+    [Fact]
+    public void Clean_ScreenshotLargerThanTheMaximum_IsRefused()
+    {
+        // Arrange
+        var file = PngFiles.Screenshot(height: PhotoRules.MaxSide + 1);
+
+        // Act
+        var screenshot = PhotoRules.Clean(file, out var reason);
+
+        // Assert
+        Assert.Null(screenshot);
         Assert.Contains($"{PhotoRules.MaxSide} pixels", reason);
     }
 }
