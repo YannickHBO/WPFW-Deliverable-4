@@ -19,6 +19,22 @@ html::-webkit-scrollbar {
     display: none;
 }
 
+/* The colour under the page, per theme. A phone shows it where it hasn't drawn the page yet, such as while zooming
+   into a large map; without it that is white, a blink in dark mode. */
+html {
+    background-color: #111820;
+    color-scheme: dark;
+}
+
+html:has(> body:not(.theme-dark)) {
+    background-color: #eef2f6;
+    color-scheme: light;
+}
+
+html.a11y-high-contrast {
+    background-color: #000000;
+}
+
 body {
     --focus: #3360a0;
     margin: 0;
@@ -2034,12 +2050,18 @@ body.theme-dark .handwriting-toggle[aria-pressed='true'] {
 }
 
 .a11y-no-motion,
-.a11y-no-motion *,
+.a11y-no-motion *:not(body, .route-fade),
 .a11y-no-motion *::before,
 .a11y-no-motion *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+}
+
+/* The page's fade-in: made instant instead of switched off. Switched off, it would play again from transparent when
+   motion is switched back on: the whole page would blink. */
+.a11y-no-motion :is(body, .route-fade) {
+    animation-duration: 1ms !important;
 }
 
 /* High contrast: black, white and yellow only (21:1 and 14:1), no gradients or shadows. */
