@@ -1,12 +1,16 @@
+using System.Buffers.Binary;
+using System.Text;
+
 namespace PortfolioApi.Photos;
 
-/// <summary>A photo that passed PhotoRules.Clean: the JPEG without its metadata, and its size in pixels.</summary>
+/// <summary>An image that passed PhotoRules.Clean: the JPEG or PNG without its metadata, and its size in pixels.</summary>
 public sealed record CleanPhoto(byte[] Data, int Width, int Height);
 
 /// <summary>
-/// The rules for an uploaded photo. The browser already shrinks a photo and saves it again as a JPEG
-/// (client/src/photoUpload.js), which drops the metadata; the API doesn't count on that and removes it itself.
-/// A photo from a phone carries where it was taken (GPS), and that must never end up on the site.
+/// The rules for an uploaded image: a JPEG (a photo for a blog post) or a PNG (a project screenshot, kept lossless so
+/// its text stays sharp). The browser already shrinks it and saves it again (client/src/photoUpload.js), which drops
+/// the metadata; the API doesn't count on that and removes it itself. A photo from a phone carries where it was taken
+/// (GPS), and that must never end up on the site.
 /// </summary>
 public static class PhotoRules
 {
@@ -16,8 +20,31 @@ public static class PhotoRules
     /// <summary>The browser sends at most 2000 pixels; this leaves room for a photo sent without the site.</summary>
     public const int MaxSide = 4096;
 
-    /// <summary>Where a stored photo can be seen; a blog post uses this address like any other.</summary>
+    private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    /// <summary>
+    /// The PNG chunks needed to show the image: the header, the palette, the image data, the end, and how the colours
+    /// and transparency look. Text (tEXt, zTXt, iTXt, which can hold XMP with a location), EXIF (eXIf), the time and
+    /// every chunk not on this list go.
+    /// </summary>
+    private static readonly HashSet<string> KeptPngChunks =
+        ["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "pHYs"];
+
+    /// <summary>Where a stored image can be seen; a blog post or project uses this address like any other.</summary>
     public static string Address(Guid id) => $"/api/photos/{id}";
+
+    /// <summary>The media type of a stored image, from its first bytes: Clean only lets JPEG and PNG through.</summary>
+    public static string ContentType(byte[] data) => data.AsSpan().StartsWith(PngSignature) ? "image/png" : "image/jpeg";
+
+    /// <summary>A JPEG or PNG without its metadata, checked to be whole and at most MaxSide pixels.</summary>
+    /// <returns>The cleaned image, or null with the reason in <paramref name="reason"/>.</returns>
+    public static CleanPhoto? Clean(byte[] file, out string reason)
+    {
+        if (file.AsSpan().StartsWith(PngSignature)) return CleanPng(file, out reason);
+        if (file.Length >= 2 && file[0] == 0xFF && file[1] == 0xD8) return CleanJpeg(file, out reason);
+        reason = "Choose a JPEG or PNG image.";
+        return null;
+    }
 
     /// <summary>
     /// Reads the JPEG's segments up to the image data and keeps only what is needed to show the photo:
@@ -25,12 +52,8 @@ public static class PhotoRules
     /// marker. Everything else goes: EXIF and XMP (APP1, with the location, camera and date), IPTC (APP13), the other
     /// APP segments and comments. The image data after the scan header is copied as it is.
     /// </summary>
-    /// <returns>The cleaned photo, or null with the reason in <paramref name="reason"/>.</returns>
-    public static CleanPhoto? Clean(byte[] file, out string reason)
+    private static CleanPhoto? CleanJpeg(byte[] file, out string reason)
     {
-        reason = "Choose a JPEG photo.";
-        if (file.Length < 4 || file[0] != 0xFF || file[1] != 0xD8) return null;
-
         using var output = new MemoryStream(file.Length);
         output.Write([0xFF, 0xD8]);
         int? width = null, height = null;
@@ -38,7 +61,7 @@ public static class PhotoRules
 
         while (true)
         {
-            reason = "This photo is damaged or incomplete.";
+            reason = Damaged;
             if (i >= file.Length || file[i] != 0xFF) return null;
             while (i < file.Length && file[i] == 0xFF) i++; // Fill bytes before a marker are allowed.
             if (i >= file.Length) return null;
@@ -77,13 +100,63 @@ public static class PhotoRules
             if (width is not > 0 || height is not > 0) return null;
             if (width > MaxSide || height > MaxSide)
             {
-                reason = $"A photo may be at most {MaxSide} pixels wide and high.";
+                reason = TooLarge;
                 return null;
             }
             output.Write(file, i, file.Length - i);
             reason = string.Empty;
             return new CleanPhoto(output.ToArray(), width.Value, height.Value);
         }
+    }
+
+    private const string Damaged = "This image is damaged or incomplete.";
+    private static readonly string TooLarge = $"An image may be at most {MaxSide} pixels wide and high.";
+
+    /// <summary>
+    /// Copies the PNG's chunks that are needed to show it (KeptPngChunks), as they are, up to the end chunk (IEND).
+    /// The header (IHDR) must come first, and there must be image data (IDAT); anything after the end is dropped.
+    /// </summary>
+    private static CleanPhoto? CleanPng(byte[] file, out string reason)
+    {
+        reason = Damaged;
+        using var output = new MemoryStream(file.Length);
+        output.Write(PngSignature);
+        int width = 0, height = 0;
+        var hasData = false;
+        var i = PngSignature.Length;
+
+        // A chunk: its length (4 bytes), its type (4), the data and a checksum (4).
+        while (i + 12 <= file.Length)
+        {
+            var length = BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(i));
+            if (length > (uint)(file.Length - i - 12)) return null;
+            var type = Encoding.ASCII.GetString(file, i + 4, 4);
+
+            if (i == PngSignature.Length)
+            {
+                if (type != "IHDR" || length != 13) return null;
+                var w = BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(i + 8));
+                var h = BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(i + 12));
+                if (w == 0 || h == 0) return null;
+                if (w > MaxSide || h > MaxSide)
+                {
+                    reason = TooLarge;
+                    return null;
+                }
+                (width, height) = ((int)w, (int)h);
+            }
+            if (type == "IDAT") hasData = true;
+
+            var size = 12 + (int)length;
+            if (KeptPngChunks.Contains(type)) output.Write(file, i, size);
+            i += size;
+
+            if (type != "IEND") continue;
+            if (!hasData) return null;
+            reason = string.Empty;
+            return new CleanPhoto(output.ToArray(), width, height);
+        }
+        return null; // Ended without IEND: cut off.
     }
 
     /// <summary>The start-of-frame markers, which hold the size. C4 (Huffman), C8 and CC (arithmetic) are not frames.</summary>

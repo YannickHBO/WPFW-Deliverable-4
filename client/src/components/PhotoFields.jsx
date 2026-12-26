@@ -17,6 +17,7 @@ const MAX_PHOTOS = 10; // The same limit as the API.
  * @param noun what an image is called, such as "photo" or "screenshot"
  * @param example an address to show as an example
  * @param upload whether photos can be uploaded
+ * @param keepPng whether an uploaded PNG stays a PNG (screenshots: sharp text) instead of becoming a JPEG
  * @param pairs whether an image can be the after version of the one above it (a before/after slider, BeforeAfter.jsx)
  */
 export default function PhotoFields({
@@ -26,6 +27,7 @@ export default function PhotoFields({
   noun = 'photo',
   example = '/images/blog/photo.jpg',
   upload = false,
+  keepPng = false,
   pairs = false
 }) {
   const Noun = noun[0].toUpperCase() + noun.slice(1);
@@ -59,7 +61,7 @@ export default function PhotoFields({
     for (const [index, file] of files.entries()) {
       setProgress(`Uploading ${index + 1} of ${files.length}...`);
       try {
-        const { url } = await uploadPhoto(await shrinkPhoto(file));
+        const { url } = await uploadPhoto(await shrinkPhoto(file, { keepPng }));
         setRows((current) => [...current, { key: nextKey.current++, url, alt: '' }]);
         stored++;
       } catch (error) {
