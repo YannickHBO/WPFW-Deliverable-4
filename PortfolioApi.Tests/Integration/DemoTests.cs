@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using PortfolioApi.Demo;
 using PortfolioApi.Dtos;
 using PortfolioApi.Tests.Support;
 
@@ -29,6 +30,65 @@ public class DemoTests : IClassFixture<PortfolioApiFactory>
         var response = await visitor.PostAsJsonAsync("/api/demo/plan", state);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await response.ReadAsync<TrainingPlanDto>();
+    }
+
+    [Fact]
+    public async Task Start_ReportsHowFarTheDemoIsBuilt_UntilItIsReady()
+    {
+        // Act
+        var first = await StartAsync();
+        var ready = first;
+        for (var tries = 0; ready.Built < ready.Steps && tries < 300; tries++)
+        {
+            await Task.Delay(100);
+            ready = await StartAsync();
+        }
+
+        // Assert
+        Assert.Equal(DemoService.BuildSteps, first.Steps);
+        Assert.InRange(first.Built, 0, first.Steps);
+        Assert.Equal(ready.Steps, ready.Built);
+    }
+
+    [Fact]
+    public async Task Requests_NeedNoCsrfToken_TheyChangeNothing()
+    {
+        // Arrange
+        using var plain = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        var start = (await plain.GetFromJsonAsync<DemoStartDto>("/api/demo", Json.Options))!;
+
+        // Act
+        var response = await plain.PostAsJsonAsync("/api/demo/plan", start.State);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Uploads_CountTheSameInAnyOrder_AlsoPastTheSnapshotsKept()
+    {
+        // Arrange
+        var start = await StartAsync();
+        string[] newRuns = ["2026-09-29-rehearsal.fit", "2026-09-30-recovery.fit", "2026-10-01-treadmill.fit",
+            "2026-10-04-half-marathon.fit"];
+        // Every order of three of them, and the file that is cut off: far more upload lists than the snapshots kept.
+        var orders = (from a in newRuns
+                      from b in newRuns
+                      from c in newRuns
+                      where a != b && b != c && a != c
+                      select new List<string> { a, b, c, "2026-10-02-cut-off.fit" }).ToList();
+
+        // Act
+        var counts = new List<int>();
+        foreach (var order in orders)
+        {
+            var response = await visitor.PostAsJsonAsync("/api/demo/runs?take=1", start.State with { Uploads = order });
+            counts.Add((await response.ReadAsync<ActivityListDto>()).TotalCount);
+        }
+
+        // Assert
+        Assert.True(orders.Count > DemoService.MaxSnapshots);
+        Assert.All(counts, count => Assert.Equal(25, count));
     }
 
     [Fact]
