@@ -12,7 +12,8 @@ import { buildSeries } from '../activities/streamSeries.js';
 import { useDataSource } from '../activities/dataSource.js';
 import ZoneBar from '../activities/ZoneBar.jsx';
 import DemoTour from '../activities/DemoTour.jsx';
-import { deleteActivity, setPurpose, updateActivity } from '../api/activities.js';
+// Editing is only for the real runs (never in the demo), so after a change these read back from the API itself.
+import { deleteActivity, getActivity, setPurpose, updateActivity } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';

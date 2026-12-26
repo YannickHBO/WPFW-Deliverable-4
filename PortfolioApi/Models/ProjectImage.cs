@@ -17,4 +17,10 @@ public class ProjectImage
 
     /// <summary>Position in the project's gallery (0 = first).</summary>
     public int SortOrder { get; set; }
+
+    /// <summary>
+    /// The after version of the screenshot before it: the two are shown as one before/after slider. Never on the first
+    /// screenshot, and never on two in a row (ImageRules.ValidatePairs).
+    /// </summary>
+    public bool IsAfter { get; set; }
 }

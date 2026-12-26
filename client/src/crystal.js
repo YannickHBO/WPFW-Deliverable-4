@@ -75,6 +75,7 @@ const crystals = [
   // Photos: cut like the rest, the image fills the face. Not in the full-size viewer: there the whole photo shows.
   ['.profile-image', 'l', 'cut'],
   ['.blog-gallery__open', 'm', 'cut'],
+  ['.before-after__frame', 'm', 'cut'],
   ['.nav-menu', 'l']
 ];
 

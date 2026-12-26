@@ -17,6 +17,8 @@ const MAX_PHOTOS = 10; // The same limit as the API.
  * @param noun what an image is called, such as "photo" or "screenshot"
  * @param example an address to show as an example
  * @param upload whether photos can be uploaded
+ * @param keepPng whether an uploaded PNG stays a PNG (screenshots: sharp text) instead of becoming a JPEG
+ * @param pairs whether an image can be the after version of the one above it (a before/after slider, BeforeAfter.jsx)
  */
 export default function PhotoFields({
   images = [],
@@ -24,7 +26,9 @@ export default function PhotoFields({
   onRemove,
   noun = 'photo',
   example = '/images/blog/photo.jpg',
-  upload = false
+  upload = false,
+  keepPng = false,
+  pairs = false
 }) {
   const Noun = noun[0].toUpperCase() + noun.slice(1);
   const legendRef = useRef(null);
@@ -57,7 +61,7 @@ export default function PhotoFields({
     for (const [index, file] of files.entries()) {
       setProgress(`Uploading ${index + 1} of ${files.length}...`);
       try {
-        const { url } = await uploadPhoto(await shrinkPhoto(file));
+        const { url } = await uploadPhoto(await shrinkPhoto(file, { keepPng }));
         setRows((current) => [...current, { key: nextKey.current++, url, alt: '' }]);
         stored++;
       } catch (error) {
@@ -92,6 +96,9 @@ export default function PhotoFields({
           <FormField label={`${Noun} ${index + 1}: what is in the ${noun}`} name={`images[${index}].alt`}
             maxLength={300} hint={`For visitors who can't see the ${noun}.`}
             defaultValue={row.alt} error={errors[`images[${index}].alt`]} />
+          {pairs && index > 0 && (
+            <AfterCheck index={index} noun={noun} row={row} error={errors[`images[${index}].isAfter`]} />
+          )}
           <button type="button" className="button button--secondary" onClick={() => removeRow(row.key)}>
             Remove {noun} {index + 1}
           </button>
@@ -117,5 +124,22 @@ export default function PhotoFields({
       )}
       {upload && <p className="form-error" role="alert" hidden={!uploadError}>{uploadError}</p>}
     </fieldset>
+  );
+}
+
+/** Ticked: this image and the one above it are one before/after slider. */
+function AfterCheck({ index, noun, row, error }) {
+  const id = `field-images[${index}].isAfter`;
+  return (
+    <div>
+      <div className="form-check">
+        <input id={id} name={`images[${index}].isAfter`} type="checkbox" defaultChecked={row.isAfter}
+          aria-invalid={Boolean(error)} aria-describedby={`${id}-error`} />
+        <label htmlFor={id}>
+          After<span className="is-visually-hidden"> version of {noun} {index}</span>
+        </label>
+      </div>
+      <p className="form-error" id={`${id}-error`} hidden={!error}>{error}</p>
+    </div>
   );
 }

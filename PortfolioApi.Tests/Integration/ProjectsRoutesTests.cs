@@ -250,6 +250,50 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
     }
 
     [Fact]
+    public async Task Create_AsEditorWithABeforeAfterPair_StoresWhichScreenshotIsTheAfterOne()
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var body = BodyWithImages(
+            new { url = "/images/projects/before.png", alt = "Before" },
+            new { url = "/images/projects/after.png", alt = "After", isAfter = true },
+            new { url = "/images/projects/alone.png", alt = "Alone" });
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.ReadAsync<ProjectDto>();
+        Assert.Equal([false, true, false], created.Images.Select(i => i.IsAfter));
+        var stored = await FindProjectAsync(created.Id);
+        Assert.Equal([false, true, false], stored!.Images.OrderBy(i => i.SortOrder).Select(i => i.IsAfter));
+    }
+
+    [Theory]
+    [InlineData(true, false, false, 0)] // The first screenshot has nothing before it.
+    [InlineData(false, true, true, 2)] // The third would pair with an after screenshot.
+    public async Task Create_AsEditorWithAnAfterScreenshotWithoutABefore_Returns400AndStoresNothing(
+        bool first, bool second, bool third, int wrong)
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var countBefore = await CountProjectsAsync();
+        var body = BodyWithImages(
+            new { url = "/images/projects/1.png", alt = "One", isAfter = first },
+            new { url = "/images/projects/2.png", alt = "Two", isAfter = second },
+            new { url = "/images/projects/3.png", alt = "Three", isAfter = third });
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains($"Images[{wrong}].IsAfter", await response.Content.ReadAsStringAsync());
+        Assert.Equal(countBefore, await CountProjectsAsync());
+    }
+
+    [Fact]
     public async Task Create_AsEditorWithoutScreenshotDescription_Returns400AndStoresNothing()
     {
         // Arrange

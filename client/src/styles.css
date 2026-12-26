@@ -19,6 +19,22 @@ html::-webkit-scrollbar {
     display: none;
 }
 
+/* The colour under the page, per theme. A phone shows it where it hasn't drawn the page yet, such as while zooming
+   into a large map; without it that is white, a blink in dark mode. */
+html {
+    background-color: #111820;
+    color-scheme: dark;
+}
+
+html:has(> body:not(.theme-dark)) {
+    background-color: #eef2f6;
+    color-scheme: light;
+}
+
+html.a11y-high-contrast {
+    background-color: #000000;
+}
+
 body {
     --focus: #3360a0;
     margin: 0;
@@ -980,6 +996,127 @@ p {
     }
 }
 
+/* ---- Before/after slider (BeforeAfter.jsx): before left of the divider, after right of it ---- */
+.before-after {
+    min-width: 0;
+    margin: 14px 0 0;
+}
+
+.before-after__frame {
+    position: relative;
+    overflow: hidden;
+    cursor: ew-resize;
+    user-select: none;
+    /* A sideways drag moves the divider; scrolling up and down still works on a phone. */
+    touch-action: pan-y;
+}
+
+.before-after__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+}
+
+.before-after__after {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 0 0 var(--split));
+}
+
+.before-after__after .before-after__image {
+    height: 100%;
+    object-fit: cover;
+}
+
+.before-after__label {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 2px 8px;
+    background: rgba(15, 23, 42, 0.7);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    pointer-events: none;
+}
+
+.before-after__label--after {
+    right: 10px;
+    left: auto;
+}
+
+.before-after__label.is-hidden {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .before-after__label {
+        transition: opacity 0.2s ease;
+    }
+}
+
+.before-after__divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--split);
+    width: 2px;
+    margin-left: -1px;
+    background: #ffffff;
+    box-shadow: 0 0 3px rgba(15, 23, 42, 0.45);
+}
+
+/* The grip: a small diamond, like the demo's dots. */
+.before-after__divider::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #ffffff;
+    background: rgba(15, 23, 42, 0.6);
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.before-after__divider:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.a11y-high-contrast #root .before-after__after {
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.a11y-high-contrast #root .before-after__divider {
+    border: 0 !important;
+    background: #ffd800 !important;
+}
+
+.a11y-high-contrast #root .before-after__divider::after {
+    border-color: #ffd800;
+    background: #000000;
+}
+
+/* Hide images: both descriptions, one under the other, and nothing to drag. */
+.a11y-hide-images .before-after__frame {
+    cursor: auto;
+}
+
+.a11y-hide-images .before-after__after {
+    position: static;
+    margin-top: 8px;
+    clip-path: none;
+}
+
+.a11y-hide-images :is(.before-after__label, .before-after__divider) {
+    display: none;
+}
+
 /* ---- Full-size photo viewer (native dialog) ---- */
 .photo-viewer {
     width: 100vw;
@@ -1650,7 +1787,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     --crystal-edge: #64748b;
     --crystal-face: transparent;
     /* The bar is dark in every theme: a light glow, the bar's own focus colour. */
-    --crystal-glow: rgba(243, 244, 246, 0.55);
+    --crystal-glow: rgba(243, 244, 246, 0.3);
     --crystal-focus: #67e8f9;
     color: #f3f4f6;
     font: 700 13px/1 'Courier Prime', 'Courier New', Courier, monospace;
@@ -2034,12 +2171,18 @@ body.theme-dark .handwriting-toggle[aria-pressed='true'] {
 }
 
 .a11y-no-motion,
-.a11y-no-motion *,
+.a11y-no-motion *:not(body, .route-fade),
 .a11y-no-motion *::before,
 .a11y-no-motion *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+}
+
+/* The page's fade-in: made instant instead of switched off. Switched off, it would play again from transparent when
+   motion is switched back on: the whole page would blink. */
+.a11y-no-motion :is(body, .route-fade) {
+    animation-duration: 1ms !important;
 }
 
 /* High contrast: black, white and yellow only (21:1 and 14:1), no gradients or shadows. */
@@ -2137,6 +2280,39 @@ body.theme-dark .load-message {
 
 body.theme-dark .load-message.is-error p {
     color: #fca5a5;
+}
+
+/* While the server builds the demo (the first visit after it started): how far it got. */
+.demo-building {
+    max-width: 320px;
+    height: 8px;
+    margin: 0 auto;
+    border: 1px solid #0e7490;
+}
+
+.demo-building__done {
+    height: 100%;
+    background: #0e7490;
+    transition: width 0.3s ease-out;
+}
+
+body.theme-dark .demo-building {
+    border-color: #67e8f9;
+}
+
+body.theme-dark .demo-building__done {
+    background: #67e8f9;
+}
+
+.a11y-high-contrast #root .demo-building__done {
+    border: 0 !important;
+    background: #ffd800 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .demo-building__done {
+        transition: none;
+    }
 }
 
 /* ---- Detail pages ---- */
@@ -5372,7 +5548,7 @@ body {
     --crystal-light: rgba(255, 255, 255, 0.55);
     --crystal-dark: rgba(15, 23, 42, 0.04);
     --crystal-edge: rgba(15, 23, 42, 0.16);
-    --crystal-glow: rgba(15, 23, 42, 0.45);
+    --crystal-glow: rgba(15, 23, 42, 0.25);
     --crystal-solid: #111827;
     --crystal-ink: #ffffff;
 }
@@ -5382,7 +5558,7 @@ body.theme-dark {
     --crystal-light: rgba(255, 255, 255, 0.04);
     --crystal-dark: rgba(0, 0, 0, 0.2);
     --crystal-edge: rgba(229, 231, 235, 0.2);
-    --crystal-glow: rgba(229, 231, 235, 0.55);
+    --crystal-glow: rgba(229, 231, 235, 0.22);
     --crystal-solid: #e5e7eb;
     --crystal-ink: #111820;
 }
@@ -5459,10 +5635,10 @@ body.theme-dark {
         var(--crystal-face);
 }
 
-/* A glow along the outline on hover and keyboard focus, only on what can be clicked: the shape stays, no round focus
+/* A soft glow along the outline on hover and keyboard focus, only on what can be clicked: the shape stays, no round focus
    ring around it. */
 :is(a, button)[data-crystal]:hover {
-    filter: drop-shadow(0 0 2px var(--crystal-glow)) drop-shadow(0 0 8px var(--crystal-glow)) var(--crystal-shadow);
+    filter: drop-shadow(0 0 4px var(--crystal-glow)) var(--crystal-shadow);
 }
 
 [data-crystal]:disabled:hover {
@@ -5586,7 +5762,7 @@ body.theme-dark .nav-menu[data-crystal] {
 }
 
 .a11y-high-contrast #root :is(a, button)[data-crystal]:hover {
-    filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 8px #ffffff) !important;
+    filter: drop-shadow(0 0 3px #ffffff) !important;
 }
 
 .a11y-high-contrast #root [data-crystal-cut] {

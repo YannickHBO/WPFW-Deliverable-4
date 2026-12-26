@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { deleteProject, getProject } from '../api/projects.js';
 import { useAuth } from '../auth/AuthContext.jsx';
+import BeforeAfter, { splitPairs } from '../components/BeforeAfter.jsx';
 import BlogGallery from '../components/BlogGallery.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
@@ -17,6 +18,7 @@ export default function ProjectPage() {
   useDocumentTitle(status === 'success' ? project.title : 'Project');
   const { canEdit } = useAuth();
   const goTo = useGoWithNotice();
+  const { pairs, singles } = splitPairs(status === 'success' ? project.images : []);
 
   async function removeProject() {
     await deleteProject(project.id);
@@ -30,7 +32,8 @@ export default function ProjectPage() {
           <h1>{project.title}</h1>
           <ProjectSummary project={project} />
           <p className="project-card__description">{project.description}</p>
-          <BlogGallery images={project.images} title={project.title} noun="screenshot" />
+          {pairs.map(([before, after]) => <BeforeAfter key={after.url} before={before} after={after} />)}
+          <BlogGallery images={singles} title={project.title} noun="screenshot" />
           <TagList tags={project.tags} />
           {canEdit && (
             <div className="actions">

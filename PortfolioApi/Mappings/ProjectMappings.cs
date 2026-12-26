@@ -11,7 +11,7 @@ public static class ProjectMappings
             project.InProgress, project.Tags.ToList(),
             project.Images
                 .OrderBy(image => image.SortOrder)
-                .Select(image => new ProjectImageDto(image.Url, image.Alt))
+                .Select(image => new ProjectImageDto(image.Url, image.Alt, image.IsAfter))
                 .ToList(),
             project.TryItUrl);
 
@@ -50,6 +50,9 @@ public static class ProjectMappings
 
     private static List<ProjectImage> ToImageEntities(IEnumerable<ProjectImageDto>? images) =>
         (images ?? [])
-            .Select((image, index) => new ProjectImage { Url = image.Url, Alt = image.Alt, SortOrder = index })
+            .Select((image, index) => new ProjectImage
+            {
+                Url = image.Url, Alt = image.Alt, SortOrder = index, IsAfter = image.IsAfter
+            })
             .ToList();
 }

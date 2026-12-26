@@ -4,23 +4,75 @@ import { DataSource } from '../activities/dataSource.js';
 import { DemoContext, demoPaths, demoSource, savedState, STORAGE_KEY, TOUR_KEY } from '../activities/demoState.js';
 import { getDemoPlan, getDemoStart } from '../api/demo.js';
 import LoadMessage from '../components/LoadMessage.jsx';
-import useApiData from '../hooks/useApiData.js';
 
 /**
  * Around every page of the demo (/training/demo/...): loads where the demo starts, and keeps what the visitor did and
  * how far they got in the tour for this tab. The pages are the real ones, reading from the demo's data source.
  */
 export default function DemoLayout() {
-  const start = useApiData(getDemoStart);
+  const start = useDemoStart();
   if (start.status !== 'success') {
     return (
       <main className="page-content">
         <h1>Demo</h1>
-        <LoadMessage status={start.status} what="demo" onRetry={start.reload} />
+        {start.data ? (
+          <DemoBuilding built={start.data.built} steps={start.data.steps} />
+        ) : (
+          <LoadMessage status={start.status} what="demo" onRetry={start.reload} />
+        )}
       </main>
     );
   }
   return <Demo start={start.data} />;
+}
+
+/**
+ * Where the demo starts. The first visit after a server start also starts building the demo: until it is built, this
+ * asks again every moment, with how far it got.
+ */
+function useDemoStart() {
+  const [data, setData] = useState(null);
+  const [status, setStatus] = useState('loading');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer;
+    async function ask() {
+      try {
+        const answer = await getDemoStart(controller.signal);
+        setData(answer);
+        if (answer.built < answer.steps) timer = setTimeout(ask, 300);
+        else setStatus('success');
+      } catch {
+        if (!controller.signal.aborted) {
+          setData(null);
+          setStatus('error');
+        }
+      }
+    }
+    setData(null);
+    setStatus('loading');
+    ask();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [attempt]);
+
+  return { data, status, reload: () => setAttempt((current) => current + 1) };
+}
+
+function DemoBuilding({ built, steps }) {
+  return (
+    <div className="load-message is-loading">
+      <p id="demo-building" role="status">Building the demo...</p>
+      <div className="demo-building" role="progressbar" aria-labelledby="demo-building" aria-valuemin={0}
+        aria-valuemax={steps} aria-valuenow={built}>
+        <div className="demo-building__done" style={{ width: `${(100 * built) / steps}%` }} />
+      </div>
+    </div>
+  );
 }
 
 function useTour() {

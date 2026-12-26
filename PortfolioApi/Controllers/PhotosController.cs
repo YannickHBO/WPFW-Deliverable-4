@@ -8,14 +8,16 @@ using PortfolioApi.Services;
 namespace PortfolioApi.Controllers;
 
 /// <summary>
-/// Photos for blog posts, uploaded from the form (also from a phone). Uploading requires the policy CanEditContent
-/// (Editor or Admin); looking at a photo is public, like the post it is in.
+/// Photos for blog posts and screenshots for projects, uploaded from the forms (also from a phone). Uploading requires
+/// the policy CanEditContent (Editor or Admin); looking at one is public, like the post or project it is in.
 /// </summary>
 [ApiController]
 [Route("api/photos")]
 public class PhotosController(IPhotoService photoService) : ControllerBase
 {
-    /// <summary>One JPEG in the form field "file". Its metadata, such as where it was taken, is removed before storing.</summary>
+    /// <summary>
+    /// One JPEG or PNG in the form field "file". Its metadata, such as where it was taken, is removed before storing.
+    /// </summary>
     [HttpPost]
     [Authorize(Policy = Policies.CanEditContent)]
     [RequestSizeLimit(PhotoRules.MaxBytes + 64 * 1024)] // The file plus the rest of the form.
@@ -29,12 +31,12 @@ public class PhotosController(IPhotoService photoService) : ControllerBase
     {
         if (file is null || file.Length == 0)
         {
-            ModelState.AddModelError(nameof(file), "Choose a photo.");
+            ModelState.AddModelError(nameof(file), "Choose an image.");
             return ValidationProblem();
         }
         if (file.Length > PhotoRules.MaxBytes)
             return Problem(statusCode: StatusCodes.Status413PayloadTooLarge,
-                title: $"A photo may be at most {PhotoRules.MaxBytes / (1024 * 1024)} MB.");
+                title: $"An image may be at most {PhotoRules.MaxBytes / (1024 * 1024)} MB.");
 
         using var memory = new MemoryStream((int)file.Length);
         await file.CopyToAsync(memory);
@@ -45,7 +47,7 @@ public class PhotosController(IPhotoService photoService) : ControllerBase
             : Created(photo.Url, photo);
     }
 
-    /// <summary>The photo itself. An address never gets other content, so browsers may keep it for a year.</summary>
+    /// <summary>The image itself. An address never gets other content, so browsers may keep it for a year.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -55,6 +57,6 @@ public class PhotosController(IPhotoService photoService) : ControllerBase
         if (data is null) return NotFound();
 
         Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-        return File(data, "image/jpeg");
+        return File(data, PhotoRules.ContentType(data));
     }
 }

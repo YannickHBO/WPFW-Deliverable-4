@@ -89,14 +89,56 @@ public class PhotosRoutesTests(PortfolioApiFactory factory) : IClassFixture<Port
     }
 
     [Fact]
-    public async Task Upload_NotAJpeg_Returns400AndStoresNothing()
+    public async Task Upload_ScreenshotAsEditor_Returns201AndServesItAsAPngWithoutItsMetadata()
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+
+        // Act
+        var response = await client.PostAsync(Photos, Form(PngFiles.Screenshot(), "image/png"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var screenshot = await response.ReadAsync<PhotoDto>();
+        Assert.Equal((64, 32), (screenshot.Width, screenshot.Height));
+
+        var served = await factory.CreateBrowserClient().GetAsync(screenshot.Url);
+        Assert.Equal("image/png", served.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(PngFiles.Screenshot(withMetadata: false), await served.Content.ReadAsByteArrayAsync());
+    }
+
+    [Fact]
+    public async Task Upload_AddressCanBeUsedAsAProjectScreenshot()
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var screenshot = await (await client.PostAsync(Photos, Form(PngFiles.Screenshot(), "image/png")))
+            .ReadAsync<PhotoDto>();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", new
+        {
+            title = "Uploaded screenshot",
+            description = "Made by a test.",
+            category = "Testing",
+            date = "2026-12-27",
+            images = new[] { new { url = screenshot.Url, alt = "A test screenshot" } }
+        });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(screenshot.Url, Assert.Single((await response.ReadAsync<ProjectDto>()).Images).Url);
+    }
+
+    [Fact]
+    public async Task Upload_NotAJpegOrPng_Returns400AndStoresNothing()
     {
         // Arrange
         var client = await factory.CreateClientAsync(RoleNames.Editor);
         var before = await CountPhotosAsync();
 
-        // Act: a PNG, even when it says it is a JPEG.
-        var response = await client.PostAsync(Photos, Form([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]));
+        // Act: a GIF, even when it says it is a JPEG.
+        var response = await client.PostAsync(Photos, Form("GIF89a\u0001\0\u0001\0"u8.ToArray()));
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
