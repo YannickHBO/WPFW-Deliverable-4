@@ -80,7 +80,7 @@ export default function ProjectForm({ project, onSave, cancelTo }) {
       <FormField label="Tags (optional)" name="tags" hint="At most 3, separated by commas. For example: React, C#"
         defaultValue={project?.tags.join(', ')} error={errors.tags} />
       <PhotoFields images={project?.images} errors={errors} onRemove={clearErrors}
-        noun="screenshot" example="/images/projects/screenshot.png" />
+        noun="screenshot" example="/images/projects/screenshot.png" pairs />
 
       <p className="form-message is-error" role="alert">{message}</p>
       <div className="actions">

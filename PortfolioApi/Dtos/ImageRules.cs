@@ -39,4 +39,26 @@ public static partial class ImageRules
                 yield return new ValidationResult($"This {noun} is already in the {container}.", member);
         }
     }
+
+    /// <summary>
+    /// Before/after pairs of project screenshots: an after screenshot belongs to the one before it, so it can't be the
+    /// first, and that one can't be an after screenshot itself.
+    /// </summary>
+    /// <param name="isAfter">Per image, in the order of the request; null when the request has no images.</param>
+    /// <returns>Messages under the name "Images[i].IsAfter".</returns>
+    public static IEnumerable<ValidationResult> ValidatePairs(IEnumerable<bool>? isAfter)
+    {
+        if (isAfter is null) yield break;
+
+        var previousIsAfter = true; // Nothing before the first screenshot to pair with.
+        var index = 0;
+        foreach (var after in isAfter)
+        {
+            if (after && previousIsAfter)
+                yield return new ValidationResult("An after screenshot needs a before screenshot right above it.",
+                    [$"Images[{index}].IsAfter"]);
+            previousIsAfter = after;
+            index++;
+        }
+    }
 }

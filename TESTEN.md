@@ -55,6 +55,8 @@ Bij `DELETE` verdwijnen de screenshots van het project ook.
 | | 400 bij meer dan 10, niets opgeslagen | `Create_AsEditorWithMoreThanTenScreenshots_Returns400AndStoresNothing` |
 | | 201 met een "Try it"-link op deze site of https | `Create_AsEditorWithTryItLink_Returns201AndStoresTheLink` |
 | | 400 bij een "Try it"-link als `javascript:` of `//`, niets opgeslagen | `Create_AsEditorWithInvalidTryItLink_Returns400AndStoresNothing` |
+| | 201 met een voor/na-paar: opgeslagen welk screenshot de "na"-versie is | `Create_AsEditorWithABeforeAfterPair_StoresWhichScreenshotIsTheAfterOne` |
+| | 400 bij een "na"-screenshot zonder "voor"-screenshot erboven (het eerste, of na een ander "na"), niets opgeslagen | `Create_AsEditorWithAnAfterScreenshotWithoutABefore_Returns400AndStoresNothing` |
 
 Foto's bij blogposts volgen dezelfde regels (`ImageRules`), getest in `BlogPostsRoutesTests`.
 
