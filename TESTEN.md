@@ -63,6 +63,18 @@ Foto's bij blogposts volgen dezelfde regels (`ImageRules`), getest in `BlogPosts
 | `POST /api/blogposts` | 400 bij `//`, `http://` of `javascript:`, niets opgeslagen | `Create_AsEditorWithInvalidPhotoAddress_Returns400AndStoresNothing` |
 | `PUT /api/blogposts/{id}` | 400 bij dezelfde foto twee keer, niets veranderd | `Update_AsEditorWithTheSamePhotoTwice_Returns400AndChangesNothing` |
 
+Foto's uploaden: `PhotosRoutesTests`, en `PhotoRulesTests` voor het weghalen van de metadata. De testbestanden zijn
+verzonnen JPEG's met een GPS-tekst en een opmerking erin (`JpegFiles`).
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `POST /api/photos` | 201 met het adres; op dat adres de foto zonder locatie en opmerking | `Upload_AsEditor_Returns201AndServesThePhotoWithoutItsLocation` |
+| | het adres werkt in een blogpost | `Upload_AddressCanBeUsedInABlogPost` |
+| | 400 bij iets anders dan een JPEG, niets opgeslagen | `Upload_NotAJpeg_Returns400AndStoresNothing` |
+| | 401 zonder login, 403 als Gast, niets opgeslagen | `Upload_Anonymous_Returns401AndStoresNothing`, `Upload_AsGuest_Returns403AndStoresNothing` |
+| `GET /api/photos/{id}` | 200, mag een jaar bewaard worden | `Get_StoredPhoto_MayBeKeptByTheBrowser` |
+| | 404 bij een onbekende foto | `Get_UnknownPhoto_Returns404` |
+
 Registratie en login: `AuthRoutesTests`.
 
 | Route | Verwacht | Test |

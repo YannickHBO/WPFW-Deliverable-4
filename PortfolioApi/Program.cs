@@ -95,6 +95,7 @@ builder.Services.AddAuthorizationBuilder()
 // Application logic: services injected into the controllers via constructor injection.
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<IBlogPostService, BlogPostService>();
+builder.Services.AddScoped<IPhotoService, PhotoService>();
 builder.Services.AddScoped<IUserAdminService, UserAdminService>();
 
 // GitHub activity on the home page. The token comes from user-secrets or the host's settings.

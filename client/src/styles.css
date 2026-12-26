@@ -2377,6 +2377,21 @@ body.theme-dark .photo-fields legend {
     width: 100%;
 }
 
+/* An uploaded photo: small, so the description next to it is what the eye goes to. */
+.photo-fields__preview {
+    display: block;
+    max-width: 100%;
+    width: 160px;
+    height: 120px;
+    object-fit: cover;
+}
+
+.photo-fields__add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
 .contact-sent {
     text-align: left;
     overflow-wrap: anywhere;

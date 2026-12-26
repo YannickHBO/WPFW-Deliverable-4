@@ -28,6 +28,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     public DbSet<PlanDay> PlanDays => Set<PlanDay>();
     public DbSet<HeartRatePeriod> HeartRatePeriods => Set<HeartRatePeriod>();
     public DbSet<TrainingEvent> TrainingEvents => Set<TrainingEvent>();
+    public DbSet<Photo> Photos => Set<Photo>();
 
     /// <summary>The keys that encrypt the cookies (see Program.cs).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
