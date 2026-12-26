@@ -53,7 +53,7 @@ export default function BlogPostForm({ post, onSave, cancelTo }) {
       <FormField label="Date and time" name="publishedDate" type="datetime-local" max="9999-12-31T23:59"
         hint="The newest post is at the top of the blog."
         defaultValue={post?.publishedDate ?? now()} error={errors.publishedDate} />
-      <PhotoFields images={post?.images} errors={errors} onRemove={clearErrors} />
+      <PhotoFields images={post?.images} errors={errors} onRemove={clearErrors} upload />
 
       <p className="form-message is-error" role="alert">{message}</p>
       <div className="actions">
