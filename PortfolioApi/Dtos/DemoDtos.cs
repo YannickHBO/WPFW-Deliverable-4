@@ -27,5 +27,8 @@ public record DemoNoteDto([Required] DateOnly? Date, [StringLength(TrainingPlanR
 /// <summary>Request body for POST /api/demo/upload: one of the sample files, by name.</summary>
 public record DemoUploadDto([Required] DemoStateDto? State, [Required, StringLength(100)] string? File);
 
-/// <summary>Where the demo starts, and the sample files a visitor can upload.</summary>
-public record DemoStartDto(DemoStateDto State, IReadOnlyList<string> Samples);
+/// <summary>
+/// Where the demo starts, and the sample files a visitor can upload. The first visitor after a server start waits for
+/// the demo to be built: it is ready when Built reaches Steps.
+/// </summary>
+public record DemoStartDto(DemoStateDto State, IReadOnlyList<string> Samples, int Built, int Steps);

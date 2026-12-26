@@ -13,11 +13,13 @@ namespace PortfolioApi.Controllers;
 
 /// <summary>
 /// The try-it demo of the training plan, for everyone: made-up data on the real services, and nothing is stored. The
-/// visitor's changes come along with every request (POST, so they fit in the body).
+/// visitor's changes come along with every request (POST, so they fit in the body). No CSRF token: a POST here
+/// changes nothing and isn't tied to an account, so a token would only cost every request an extra round trip.
 /// </summary>
 [ApiController]
 [Route("api/demo")]
 [AllowAnonymous]
+[IgnoreAntiforgeryToken]
 public class DemoController(IDemoService demo, [FromKeyedServices(DemoService.LimiterKey)] RateLimiter limiter) : ControllerBase
 {
     [HttpGet]

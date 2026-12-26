@@ -59,12 +59,13 @@ async function getCsrfToken(signal) {
 /**
  * Sends a request to the API and returns the JSON from the answer (null for 204 No Content).
  * @param {string} path the part after /api, e.g. "/projects/3"
- * @param {{method?: string, body?: object, signal?: AbortSignal}} options
+ * @param {{method?: string, body?: object, signal?: AbortSignal, csrf?: boolean}} options csrf: false for a POST
+ *   the API takes without a token (the demo's)
  */
-export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
+export async function apiRequest(path, { method = 'GET', body, signal, csrf = method !== 'GET' } = {}) {
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
-  if (method !== 'GET') headers['X-CSRF-TOKEN'] = await getCsrfToken(signal);
+  if (csrf) headers['X-CSRF-TOKEN'] = await getCsrfToken(signal);
 
   const response = await send(path, { method, signal, headers, body: body && JSON.stringify(body) });
   return readAnswer(response);

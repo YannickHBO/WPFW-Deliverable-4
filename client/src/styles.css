@@ -2161,6 +2161,39 @@ body.theme-dark .load-message.is-error p {
     color: #fca5a5;
 }
 
+/* While the server builds the demo (the first visit after it started): how far it got. */
+.demo-building {
+    max-width: 320px;
+    height: 8px;
+    margin: 0 auto;
+    border: 1px solid #0e7490;
+}
+
+.demo-building__done {
+    height: 100%;
+    background: #0e7490;
+    transition: width 0.3s ease-out;
+}
+
+body.theme-dark .demo-building {
+    border-color: #67e8f9;
+}
+
+body.theme-dark .demo-building__done {
+    background: #67e8f9;
+}
+
+.a11y-high-contrast #root .demo-building__done {
+    border: 0 !important;
+    background: #ffd800 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .demo-building__done {
+        transition: none;
+    }
+}
+
 /* ---- Detail pages ---- */
 .detail-page article {
     text-align: left;
