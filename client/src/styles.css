@@ -1650,7 +1650,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     --crystal-edge: #64748b;
     --crystal-face: transparent;
     /* The bar is dark in every theme: a light glow, the bar's own focus colour. */
-    --crystal-glow: rgba(243, 244, 246, 0.55);
+    --crystal-glow: rgba(243, 244, 246, 0.3);
     --crystal-focus: #67e8f9;
     color: #f3f4f6;
     font: 700 13px/1 'Courier Prime', 'Courier New', Courier, monospace;
@@ -5357,7 +5357,7 @@ body {
     --crystal-light: rgba(255, 255, 255, 0.55);
     --crystal-dark: rgba(15, 23, 42, 0.04);
     --crystal-edge: rgba(15, 23, 42, 0.16);
-    --crystal-glow: rgba(15, 23, 42, 0.45);
+    --crystal-glow: rgba(15, 23, 42, 0.25);
     --crystal-solid: #111827;
     --crystal-ink: #ffffff;
 }
@@ -5367,7 +5367,7 @@ body.theme-dark {
     --crystal-light: rgba(255, 255, 255, 0.04);
     --crystal-dark: rgba(0, 0, 0, 0.2);
     --crystal-edge: rgba(229, 231, 235, 0.2);
-    --crystal-glow: rgba(229, 231, 235, 0.55);
+    --crystal-glow: rgba(229, 231, 235, 0.22);
     --crystal-solid: #e5e7eb;
     --crystal-ink: #111820;
 }
@@ -5444,10 +5444,10 @@ body.theme-dark {
         var(--crystal-face);
 }
 
-/* A glow along the outline on hover and keyboard focus, only on what can be clicked: the shape stays, no round focus
+/* A soft glow along the outline on hover and keyboard focus, only on what can be clicked: the shape stays, no round focus
    ring around it. */
 :is(a, button)[data-crystal]:hover {
-    filter: drop-shadow(0 0 2px var(--crystal-glow)) drop-shadow(0 0 8px var(--crystal-glow)) var(--crystal-shadow);
+    filter: drop-shadow(0 0 4px var(--crystal-glow)) var(--crystal-shadow);
 }
 
 [data-crystal]:disabled:hover {
@@ -5571,7 +5571,7 @@ body.theme-dark .nav-menu[data-crystal] {
 }
 
 .a11y-high-contrast #root :is(a, button)[data-crystal]:hover {
-    filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 8px #ffffff) !important;
+    filter: drop-shadow(0 0 3px #ffffff) !important;
 }
 
 .a11y-high-contrast #root [data-crystal-cut] {
