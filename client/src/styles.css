@@ -3443,6 +3443,7 @@ body.theme-dark .correction-form input {
 /* The chart colours, checked for contrast and colour blindness against the card surface of each theme. */
 .activities-page,
 .activity-page,
+.running-page,
 .plan-dialog {
     width: 100%;
     max-width: 880px;
@@ -3467,6 +3468,7 @@ body.theme-dark .correction-form input {
    yellow, red, violet. */
 body.theme-dark .activities-page,
 body.theme-dark .activity-page,
+body.theme-dark .running-page,
 body.theme-dark .plan-dialog {
     --chart-surface: #1f2933;
     --chart-line: #338ced;
@@ -3489,6 +3491,7 @@ body.theme-dark .plan-dialog {
    Lines of the same colour differ by their dashes. */
 .a11y-high-contrast #root .activities-page,
 .a11y-high-contrast #root .activity-page,
+.a11y-high-contrast #root .running-page,
 .a11y-high-contrast #root .plan-dialog {
     --chart-surface: #000000;
     --chart-line: #ffd800;
@@ -3898,6 +3901,36 @@ body.theme-dark .zone-bar {
 
 .series-cadence {
     --series: var(--series-cadence);
+}
+
+/* ---- The running page: fitness and the easy treadmill pace (TrendCharts.jsx) ---- */
+.running-trend {
+    margin-top: 32px;
+}
+
+/* Fitness has the aqua of the series; the kilometres below it stay grey, as the background to the line. */
+.series-fitness {
+    --series: var(--series-altitude);
+}
+
+.trend-chart__bar,
+.trend-chart__swatch--km {
+    fill: var(--chart-muted);
+    fill-opacity: 0.45;
+}
+
+.trend-chart__bar.is-hovered {
+    fill-opacity: 0.85;
+}
+
+.trend-chart__swatch[class*="series-"] {
+    fill: var(--series);
+}
+
+.trend-chart__label {
+    fill: var(--chart-ink);
+    font-size: 12px;
+    font-weight: 700;
 }
 
 .stream-chart__line[class*="series-"] {

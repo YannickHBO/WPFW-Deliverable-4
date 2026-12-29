@@ -26,8 +26,9 @@ export default function RunningNav() {
     { to: paths.training, label: ['Training', 'Training'], end: true },
     { to: paths.plans, label: ['Plans', "Schema's"] }
   ];
-  let links = pages;
-  if (!demo && canEdit) links = [...pages, ...tools.map((tool, index) => ({ ...tool, first: index === 0 }))];
+  // The overview (/running) only has my real runs: the demo has no overview of its own.
+  let links = demo ? pages : [{ to: '/running', label: ['Overview', 'Overzicht'], end: true }, ...pages];
+  if (!demo && canEdit) links = [...links, ...tools.map((tool, index) => ({ ...tool, first: index === 0 }))];
 
   return (
     <nav className="running-nav" aria-label={t('Running', 'Hardlopen')}>

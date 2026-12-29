@@ -151,6 +151,8 @@ builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddScoped<ITrainingPlanService, TrainingPlanService>();
 builder.Services.AddScoped<IHeartRateService, HeartRateService>();
 builder.Services.AddScoped<ITrainingEventService, TrainingEventService>();
+// The public running page: trends of all runs together, kept in memory (see RunningTrendsService).
+builder.Services.AddScoped<IRunningTrendsService, RunningTrendsService>();
 // "Today" for the services (is a plan finished?); tests can put in their own clock.
 builder.Services.AddSingleton(TimeProvider.System);
 
