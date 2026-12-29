@@ -1,5 +1,6 @@
 import { formatDuration } from './activityFormat.js';
 import useWidth from './useWidth.js';
+import { translate, useT } from '../language.js';
 
 // The time per heart-rate zone as one bar of segments, light to dark blue for zone 1 to 5 and grey below zone 1.
 // The table under it is the legend and the exact numbers at once. The colours are in styles.css (--zone-0 to
@@ -8,11 +9,19 @@ import useWidth from './useWidth.js';
 const HEIGHT = 28;
 const GAP = 2;
 
-const zoneNames = ['Below zone 1', 'Zone 1 · Warm up', 'Zone 2 · Easy', 'Zone 3 · Aerobic', 'Zone 4 · Threshold', 'Zone 5 · Maximum'];
+const zoneTexts = [
+  ['Below zone 1', 'Onder zone 1'],
+  ['Zone 1 · Warm up', 'Zone 1 · Opwarmen'],
+  ['Zone 2 · Easy', 'Zone 2 · Rustig'],
+  ['Zone 3 · Aerobic', 'Zone 3 · Aeroob'],
+  ['Zone 4 · Threshold', 'Zone 4 · Drempel'],
+  ['Zone 5 · Maximum', 'Zone 5 · Maximaal']
+];
+const zoneName = (zone) => translate(...zoneTexts[zone]);
 
 function bpmRange(zone) {
-  if (zone.minBpm === null) return `under ${zone.maxBpm}`;
-  if (zone.maxBpm === null) return `${zone.minBpm} and up`;
+  if (zone.minBpm === null) return translate(`under ${zone.maxBpm}`, `onder ${zone.maxBpm}`);
+  if (zone.maxBpm === null) return translate(`${zone.minBpm} and up`, `${zone.minBpm} en hoger`);
   return `${zone.minBpm}–${zone.maxBpm - 1}`;
 }
 
@@ -28,6 +37,7 @@ function Swatch({ zone }) {
 
 /** @param zones from the API: zone 0 to 5 with their bpm range and seconds */
 export default function ZoneBar({ zones }) {
+  const t = useT();
   const [ref, width] = useWidth();
   const total = zones.reduce((sum, z) => sum + z.seconds, 0);
   if (total === 0) return null;
@@ -50,7 +60,10 @@ export default function ZoneBar({ zones }) {
           width={width}
           height={HEIGHT}
           role="img"
-          aria-label={`Time per heart-rate zone. Most time in ${zoneNames[main.zone].toLowerCase()}: ${percent(main.seconds / total)}. The table below has every zone.`}
+          aria-label={t(
+            `Time per heart-rate zone. Most time in ${zoneName(main.zone).toLowerCase()}: ${percent(main.seconds / total)}. The table below has every zone.`,
+            `Tijd per hartslagzone. De meeste tijd in ${zoneName(main.zone).toLowerCase()}: ${percent(main.seconds / total)}. De tabel hieronder heeft elke zone.`
+          )}
         >
           {segments.map(({ zone, x: left, width: segmentWidth }) => {
             const label = percent(zone.seconds / total);
@@ -75,15 +88,15 @@ export default function ZoneBar({ zones }) {
           <thead>
             <tr>
               <th scope="col">Zone</th>
-              <th scope="col">Heart rate (bpm)</th>
-              <th scope="col">Time</th>
-              <th scope="col">Share</th>
+              <th scope="col">{t('Heart rate (bpm)', 'Hartslag (bpm)')}</th>
+              <th scope="col">{t('Time', 'Tijd')}</th>
+              <th scope="col">{t('Share', 'Aandeel')}</th>
             </tr>
           </thead>
           <tbody>
             {zones.map((zone) => (
               <tr key={zone.zone}>
-                <th scope="row"><Swatch zone={zone.zone} /> {zoneNames[zone.zone]}</th>
+                <th scope="row"><Swatch zone={zone.zone} /> {zoneName(zone.zone)}</th>
                 <td>{bpmRange(zone)}</td>
                 <td>{formatDuration(zone.seconds)}</td>
                 <td>{percent(zone.seconds / total)}</td>

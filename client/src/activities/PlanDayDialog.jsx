@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatDate, formatDayDate } from '../format.js';
+import { formatDate, formatDayDate, formatNumber, formatWeekday } from '../format.js';
+import { translate as t, useLanguage } from '../language.js';
 import { ActivityView } from '../pages/ActivityPage.jsx';
 import { formatDuration, formatKilometres, runTypeBookName, runTypeCode, runTypeName } from './activityFormat.js';
 import { useDataSource } from './dataSource.js';
@@ -8,17 +9,13 @@ import { BandChart, RunHeartRate } from './HeartRateCharts.jsx';
 import PublishSwitch from './PublishSwitch.jsx';
 import { GradeChecks } from './RunGrade.jsx';
 
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const weekName = (week) => (week === 0 ? 'Race week' : `Week ${week}`);
-
-function weekday(iso) {
-  const [year, month, day] = iso.split('-').map(Number);
-  return weekdays[(new Date(year, month - 1, day).getDay() + 6) % 7];
-}
+const weekName = (week) => (week === 0 ? t('Race week', 'Raceweek') : `Week ${week}`);
+const weekday = (iso) => formatWeekday(iso);
 
 function distance(day) {
   if (day.kmMin === null) return '';
-  return day.kmMin === day.kmMax ? `${day.kmMin} km` : `${day.kmMin}–${day.kmMax} km`;
+  const km = (value) => formatNumber(value, 1);
+  return day.kmMin === day.kmMax ? `${km(day.kmMin)} km` : `${km(day.kmMin)}–${km(day.kmMax)} km`;
 }
 
 /**
@@ -30,6 +27,7 @@ function distance(day) {
  */
 export default function PlanDayDialog({ plan, date, runId, canEdit, onAssign, onOpenRun, onChanged, onBack, onClose,
   hintEvent = false }) {
+  useLanguage();
   const dialogRef = useRef(null);
   const day = plan.days.find((candidate) => candidate.date === date);
 
@@ -66,7 +64,7 @@ export default function PlanDayDialog({ plan, date, runId, canEdit, onAssign, on
           </button>
         )}
         <button type="button" className="plan-dialog__button plan-dialog__close" onClick={() => dialogRef.current.close()}>
-          Close <span aria-hidden="true">✕</span>
+          {t('Close', 'Sluiten')} <span aria-hidden="true">✕</span>
         </button>
       </div>
 
@@ -104,7 +102,7 @@ function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged, hintEvent
       {canEdit && day.session && <p>{day.session}</p>}
 
       {session.length > 0 && (
-        <section className="plan-dialog__runs" aria-label="Runs for this day">
+        <section className="plan-dialog__runs" aria-label={t('Runs for this day', 'Loopjes van deze dag')}>
           <GradeChecks grade={session[0].grade} />
           {session[0].grade && <RunHeartRate runs={session} grade={session[0].grade} runType={day.runType} />}
           <ul className="plan-day-runs">
@@ -113,7 +111,7 @@ function DayView({ plan, day, canEdit, onAssign, onOpenRun, onChanged, hintEvent
         </section>
       )}
       {others.length > 0 && (
-        <section className="plan-dialog__runs" aria-label={isRunDay ? 'Other runs' : 'Runs'}>
+        <section className="plan-dialog__runs" aria-label={isRunDay ? t('Other runs', 'Andere loopjes') : t('Runs', 'Loopjes')}>
           <ul className="plan-day-runs">
             {others.map((run) => (
               <RunRow key={run.id} run={run} {...rowProps}>
@@ -165,13 +163,13 @@ function DayNote({ plan, day, onChanged, hint }) {
     return (
       <form className="day-note day-note--editing" onSubmit={save}>
         <div className="form-field">
-          <label htmlFor={id} className="is-visually-hidden">Note</label>
+          <label htmlFor={id} className="is-visually-hidden">{t('Note', 'Notitie')}</label>
           <textarea id={id} maxLength={500} rows={3} value={text} autoFocus
             onChange={(change) => setText(change.target.value)} />
         </div>
         <div className="event-form__buttons">
-          <button type="submit" className={`button${hint ? ' is-hinted' : ''}`} disabled={state.busy}>Save</button>
-          <button type="button" className="button button--secondary" onClick={() => setEditing(false)}>Cancel</button>
+          <button type="submit" className={`button${hint ? ' is-hinted' : ''}`} disabled={state.busy}>{t('Save', 'Opslaan')}</button>
+          <button type="button" className="button button--secondary" onClick={() => setEditing(false)}>{t('Cancel', 'Annuleren')}</button>
         </div>
         {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
       </form>
@@ -182,11 +180,11 @@ function DayNote({ plan, day, onChanged, hint }) {
     <div className="day-note">
       <NoteIcon />
       <p className="day-note__text">{day.note}</p>
-      <button type="button" className="button button--secondary" onClick={edit}>Edit</button>
+      <button type="button" className="button button--secondary" onClick={edit}>{t('Edit', 'Bewerken')}</button>
     </div>
   ) : (
     <div className="day-note">
-      <button type="button" className="button button--secondary" onClick={edit}>Note</button>
+      <button type="button" className="button button--secondary" onClick={edit}>{t('Note', 'Notitie')}</button>
     </div>
   );
 }
@@ -195,7 +193,7 @@ function DayNote({ plan, day, onChanged, hint }) {
 function BookTerm({ runType }) {
   const term = runTypeBookName(runType);
   if (!term || runTypeName(runType).toLowerCase().startsWith(term.toLowerCase())) return null;
-  return <p className="plan-dialog__book">Pfitzinger: {term}</p>;
+  return <p className="plan-dialog__book">Pfitzinger: <span lang="en">{term}</span></p>;
 }
 
 /** "2026-05-11" for one day, "2026-05-11 – 2026-05-24" for more. */
@@ -217,7 +215,7 @@ function DayEvents({ events, date, canEdit, onChanged, hint }) {
   }
 
   return (
-    <section className="plan-events" aria-label="Events">
+    <section className="plan-events" aria-label={t('Events', 'Gebeurtenissen')}>
       {events.length > 0 && (
         <ul className="plan-events__list">
           {events.map((event) => (editing === event.id ? (
@@ -238,13 +236,13 @@ function DayEvents({ events, date, canEdit, onChanged, hint }) {
                       }}
                     />
                   )}
-                  <button type="button" className="button button--secondary" onClick={() => setEditing(event.id)}>Edit</button>
+                  <button type="button" className="button button--secondary" onClick={() => setEditing(event.id)}>{t('Edit', 'Bewerken')}</button>
                   <button
                     type="button"
                     className="button button--secondary"
                     onClick={async () => { await deleteEvent(event.id); await onChanged(); }}
                   >
-                    Delete
+                    {t('Delete', 'Verwijderen')}
                   </button>
                 </span>
               )}
@@ -258,7 +256,7 @@ function DayEvents({ events, date, canEdit, onChanged, hint }) {
       ) : (
         <button type="button" className={`button button--secondary${hint ? ' is-hinted' : ''}`}
           onClick={() => setEditing('new')}>
-          Add event
+          {t('Add event', 'Gebeurtenis toevoegen')}
         </button>
       ))}
     </section>
@@ -291,28 +289,28 @@ function EventForm({ event, onSaved, onCancel, hint = false }) {
   return (
     <form className="event-form" onSubmit={save}>
       <div className="form-field">
-        <label htmlFor={`event-kind-${id}`}>Event</label>
+        <label htmlFor={`event-kind-${id}`}>{t('Event', 'Gebeurtenis')}</label>
         <select id={`event-kind-${id}`} value={kind} onChange={(change) => setKind(change.target.value)}>
           {eventKinds.map((option) => <option key={option} value={option}>{eventName(option)}</option>)}
         </select>
       </div>
       <div className="form-field">
-        <label htmlFor={`event-from-${id}`}>From</label>
+        <label htmlFor={`event-from-${id}`}>{t('From', 'Van')}</label>
         <input id={`event-from-${id}`} type="date" max="9999-12-31" value={from} required
           onChange={(change) => setFrom(change.target.value)} />
       </div>
       <div className="form-field">
-        <label htmlFor={`event-to-${id}`}>To</label>
+        <label htmlFor={`event-to-${id}`}>{t('To', 'Tot en met')}</label>
         <input id={`event-to-${id}`} type="date" max="9999-12-31" min={from} value={to}
           onChange={(change) => setTo(change.target.value)} />
       </div>
       <div className="form-field event-form__note">
-        <label htmlFor={`event-note-${id}`}>Note</label>
+        <label htmlFor={`event-note-${id}`}>{t('Note', 'Notitie')}</label>
         <input id={`event-note-${id}`} maxLength={200} value={note} onChange={(change) => setNote(change.target.value)} />
       </div>
       <div className="event-form__buttons">
-        <button type="submit" className={`button${hint ? ' is-hinted' : ''}`} disabled={state.busy}>Save</button>
-        <button type="button" className="button button--secondary" onClick={onCancel}>Cancel</button>
+        <button type="submit" className={`button${hint ? ' is-hinted' : ''}`} disabled={state.busy}>{t('Save', 'Opslaan')}</button>
+        <button type="button" className="button button--secondary" onClick={onCancel}>{t('Cancel', 'Annuleren')}</button>
       </div>
       {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
     </form>
@@ -338,10 +336,10 @@ function RunRow({ plan, run, canEdit, onAssign, onOpenRun, children }) {
         {run.distanceM !== null ? formatKilometres(run.distanceM) : formatDuration(run.timerSeconds)}
       </button>
       {run.planDate && run.date !== run.planDate && <span className="plan-day-runs__note">{formatDate(run.date)}</span>}
-      {canEdit && !run.isPublished && !demo && <span className="activity-flag">Not published</span>}
+      {canEdit && !run.isPublished && !demo && <span className="activity-flag">{t('Not published', 'Niet gepubliceerd')}</span>}
       {canEdit && (
         <>
-          <label htmlFor={`plan-run-${run.id}`} className="is-visually-hidden">Plan day</label>
+          <label htmlFor={`plan-run-${run.id}`} className="is-visually-hidden">{t('Plan day', 'Dag in het schema')}</label>
           <select
             id={`plan-run-${run.id}`}
             className="purpose-select"
@@ -357,7 +355,7 @@ function RunRow({ plan, run, canEdit, onAssign, onOpenRun, children }) {
         <button
           type="button"
           className="button button--secondary"
-          aria-label={`Put on ${formatDayDate(suggested.date)}`}
+          aria-label={t(`Put on ${formatDayDate(suggested.date)}`, `Op ${formatDayDate(suggested.date)} zetten`)}
           onClick={() => onAssign([run.id], suggested.date)}
         >
           {weekday(suggested.date)}

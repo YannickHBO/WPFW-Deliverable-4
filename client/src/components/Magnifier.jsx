@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useT } from '../language.js';
 
 // Pieces of text that are shown as a whole. closest() finds the smallest one around the pointer.
 const textElements = 'h1, h2, h3, p, li, a, button, summary, label, th, td, time, figcaption, img';
@@ -8,6 +9,7 @@ const textElements = 'h1, h2, h3, p, li, a, button, summary, label, th, td, time
  * focused link in large letters. Hidden from screen readers, because they already read the text itself.
  */
 export default function Magnifier() {
+  const t = useT();
   const [text, setText] = useState('');
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export default function Magnifier() {
 
   return (
     <div className="magnifier" aria-hidden="true">
-      {text || 'Point at a text, or tap it, to read it here.'}
+      {text || t('Point at a text, or tap it, to read it here.', 'Wijs een tekst aan, of tik erop, om hem hier te lezen.')}
     </div>
   );
 }

@@ -4,16 +4,17 @@ import FormField from '../components/FormField.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFormSubmit from '../hooks/useFormSubmit.js';
+import { translate as t, useT } from '../language.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The same rules as the API (ASP.NET Core Identity), so most mistakes show up without a request. */
 function passwordError(password) {
-  if (password.length < 6) return 'Use at least 6 characters.';
-  if (!/[a-z]/.test(password)) return 'Add a lowercase letter.';
-  if (!/[A-Z]/.test(password)) return 'Add a capital letter.';
-  if (!/[0-9]/.test(password)) return 'Add a digit.';
-  if (!/[^a-zA-Z0-9]/.test(password)) return 'Add a special character, such as ! or -.';
+  if (password.length < 6) return t('Use at least 6 characters.', 'Gebruik minstens 6 tekens.');
+  if (!/[a-z]/.test(password)) return t('Add a lowercase letter.', 'Voeg een kleine letter toe.');
+  if (!/[A-Z]/.test(password)) return t('Add a capital letter.', 'Voeg een hoofdletter toe.');
+  if (!/[0-9]/.test(password)) return t('Add a digit.', 'Voeg een cijfer toe.');
+  if (!/[^a-zA-Z0-9]/.test(password)) return t('Add a special character, such as ! or -.', 'Voeg een speciaal teken toe, zoals ! of -.');
   return '';
 }
 
@@ -23,14 +24,15 @@ function fieldErrors(apiErrors) {
   const isDuplicate = entries.some(([name]) => name.startsWith('Duplicate'));
   return {
     email: isDuplicate
-      ? 'There is already an account with this e-mail address.'
+      ? t('There is already an account with this e-mail address.', 'Er is al een account met dit e-mailadres.')
       : entries.find(([name]) => name.includes('Email'))?.[1][0],
     password: entries.find(([name]) => name.startsWith('Password'))?.[1][0]
   };
 }
 
 export default function RegisterPage() {
-  useDocumentTitle('Register');
+  const t = useT();
+  useDocumentTitle(t('Register', 'Registreren'));
   const goTo = useGoWithNotice();
   const { errors, message, busy, submit } = useFormSubmit();
 
@@ -43,13 +45,15 @@ export default function RegisterPage() {
     submit(
       form,
       {
-        email: emailPattern.test(email) ? '' : 'Enter a valid e-mail address, such as name@example.com.',
+        email: emailPattern.test(email)
+          ? ''
+          : t('Enter a valid e-mail address, such as name@example.com.', 'Vul een geldig e-mailadres in, zoals naam@voorbeeld.nl.'),
         password: passwordError(password),
-        repeat: form.elements.repeat.value === password ? '' : 'The passwords are not the same.'
+        repeat: form.elements.repeat.value === password ? '' : t('The passwords are not the same.', 'De wachtwoorden zijn niet hetzelfde.')
       },
       async () => {
         await register({ email, password });
-        goTo('/login', 'Your account has been created. You can sign in now.');
+        goTo('/login', t('Your account has been created. You can sign in now.', 'Je account is aangemaakt. Je kunt nu inloggen.'));
       },
       (error) => ({ fields: fieldErrors(error.errors ?? {}) })
     );
@@ -57,22 +61,31 @@ export default function RegisterPage() {
 
   return (
     <main className="page-content form-page">
-      <h1>Register</h1>
-      <p>With an account you are a guest: you can read everything, just like without one.</p>
+      <h1>{t('Register', 'Registreren')}</h1>
+      <p>
+        {t(
+          'With an account you are a guest: you can read everything, just like without one.',
+          'Met een account ben je gast: je kunt alles lezen, net als zonder account.'
+        )}
+      </p>
       <form className="form" noValidate onSubmit={handleSubmit}>
-        <FormField label="E-mail address" name="email" type="email" autoComplete="username" maxLength={256}
+        <FormField label={t('E-mail address', 'E-mailadres')} name="email" type="email" autoComplete="username" maxLength={256}
           error={errors.email} />
-        <FormField label="Password" name="password" type="password" autoComplete="new-password" maxLength={128}
-          hint="At least 6 characters, with a capital letter, a lowercase letter, a digit and a special character."
+        <FormField label={t('Password', 'Wachtwoord')} name="password" type="password" autoComplete="new-password" maxLength={128}
+          hint={t(
+            'At least 6 characters, with a capital letter, a lowercase letter, a digit and a special character.',
+            'Minstens 6 tekens, met een hoofdletter, een kleine letter, een cijfer en een speciaal teken.'
+          )}
           error={errors.password} />
-        <FormField label="Repeat password" name="repeat" type="password" autoComplete="new-password"
+        <FormField label={t('Repeat password', 'Herhaal het wachtwoord')} name="repeat" type="password" autoComplete="new-password"
           error={errors.repeat} />
         <button className="button" type="submit" disabled={busy}>
-          {busy ? 'Creating account...' : 'Register'}
+          {busy ? t('Creating account...', 'Account aanmaken...') : t('Register', 'Registreren')}
         </button>
         <p className="form-message is-error" role="alert">{message}</p>
         <p>
-          Already have an account? <Link to="/login" className="text-link">Sign in</Link>
+          {t('Already have an account?', 'Heb je al een account?')}{' '}
+          <Link to="/login" className="text-link">{t('Sign in', 'Inloggen')}</Link>
         </p>
       </form>
     </main>

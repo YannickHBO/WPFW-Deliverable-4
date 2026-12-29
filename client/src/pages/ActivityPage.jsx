@@ -20,18 +20,21 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { formatDate, formatWeekday } from '../format.js';
+import { formatDate, formatDecimal, formatWeekday } from '../format.js';
+import { translate as t, useLanguage } from '../language.js';
 
 const effortNames = {
-  400: '400 m', 1000: '1 km', 1609: '1 mile', 5000: '5 km', 10000: '10 km', 21097: 'Half marathon', 42195: 'Marathon'
+  400: ['400 m', '400 m'], 1000: ['1 km', '1 km'], 1609: ['1 mile', '1 mijl'], 5000: ['5 km', '5 km'], 10000: ['10 km', '10 km'],
+  21097: ['Half marathon', 'Halve marathon'], 42195: ['Marathon', 'Marathon']
 };
 
 /** /activities/:activityId: one activity with its route, charts, zones, splits and best efforts. */
 export default function ActivityPage() {
+  useLanguage();
   const { activityId } = useParams();
   const { demo, paths, getActivity } = useDataSource();
   const { data: activity, status, reload } = useApiData(getActivity, activityId);
-  useDocumentTitle(status === 'success' ? activityTitle(activity.summary) : 'Activity');
+  useDocumentTitle(status === 'success' ? activityTitle(activity.summary) : t('Activity', 'Activiteit'));
 
   return (
     <main className="page-content detail-page activity-page">
@@ -40,12 +43,12 @@ export default function ActivityPage() {
         <ActivityDetail activity={activity} />
       ) : (
         <>
-          <h1>Activity</h1>
-          <LoadMessage status={status} what="activity" onRetry={reload} />
+          <h1>{t('Activity', 'Activiteit')}</h1>
+          <LoadMessage status={status} what="activity" whatNl="de activiteit" onRetry={reload} />
         </>
       )}
       <p className="detail-page__back">
-        <Link to={paths.activities} className="text-link">Back to all activities</Link>
+        <Link to={paths.activities} className="text-link">{t('Back to all activities', 'Terug naar alle activiteiten')}</Link>
       </p>
     </main>
   );
@@ -53,9 +56,10 @@ export default function ActivityPage() {
 
 /** One activity inside another page (the training calendar's panel): no back link, no link to the plan. */
 export function ActivityView({ activityId }) {
+  useLanguage();
   const { data: activity, status, reload } = useApiData(useDataSource().getActivity, activityId);
   if (status === 'success') return <ActivityDetail activity={activity} inPlan />;
-  return <LoadMessage status={status} what="activity" onRetry={reload} />;
+  return <LoadMessage status={status} what="activity" whatNl="de activiteit" onRetry={reload} />;
 }
 
 function ActivityDetail({ activity, inPlan = false }) {
@@ -71,12 +75,12 @@ function ActivityDetail({ activity, inPlan = false }) {
   const onFoot = isOnFoot(summary.sport);
 
   const stats = [
-    ['Distance', summary.distanceM ? formatKilometres(summary.distanceM) : '–'],
-    ['Time', formatDuration(summary.timerSeconds)],
-    [onFoot ? 'Pace' : 'Speed', formatSpeed(summary.sport, summary.distanceM, summary.timerSeconds) ?? '–'],
-    ['Heart rate', summary.avgHr ? `${summary.avgHr} bpm` : '–'],
-    ['Max heart rate', activity.maxHr ? `${activity.maxHr} bpm` : '–'],
-    ...(summary.isIndoor ? [] : [['Climb', summary.ascentM !== null ? `${summary.ascentM} m` : '–']])
+    [t('Distance', 'Afstand'), summary.distanceM ? formatKilometres(summary.distanceM) : '–'],
+    [t('Time', 'Tijd'), formatDuration(summary.timerSeconds)],
+    [onFoot ? t('Pace', 'Tempo') : t('Speed', 'Snelheid'), formatSpeed(summary.sport, summary.distanceM, summary.timerSeconds) ?? '–'],
+    [t('Heart rate', 'Hartslag'), summary.avgHr ? `${summary.avgHr} bpm` : '–'],
+    [t('Max heart rate', 'Max. hartslag'), activity.maxHr ? `${activity.maxHr} bpm` : '–'],
+    ...(summary.isIndoor ? [] : [[t('Climb', 'Stijging'), summary.ascentM !== null ? `${summary.ascentM} m` : '–']])
   ];
 
   return (
@@ -84,8 +88,8 @@ function ActivityDetail({ activity, inPlan = false }) {
       <h1>{activityTitle(summary)}</h1>
       <p className="activity-page__when">
         {formatDate(summary.date)} · {dayPartName(summary.dayPart)} · {sportName(summary.sport, summary.subSport)}
-        {summary.isIndoor && ' · indoors'}
-        {canEdit && summary.isPublished && !summary.isPublic && <span className="activity-flag">Not public</span>}
+        {summary.isIndoor && t(' · indoors', ' · binnen')}
+        {canEdit && summary.isPublished && !summary.isPublic && <span className="activity-flag">{t('Not public', 'Niet openbaar')}</span>}
       </p>
       {canEdit && (
         <PublishSwitch
@@ -108,7 +112,10 @@ function ActivityDetail({ activity, inPlan = false }) {
         ))}
       </dl>
       {summary.distanceIsCorrected && (
-        <p className="activity-page__note">The distance comes from Garmin Connect: the watch can't measure it on a treadmill.</p>
+        <p className="activity-page__note">
+          {t('The distance comes from Garmin Connect: the watch can\'t measure it on a treadmill.',
+            'De afstand komt uit Garmin Connect: op een loopband kan het horloge die niet meten.')}
+        </p>
       )}
 
       {grade && (
@@ -132,8 +139,8 @@ function ActivityDetail({ activity, inPlan = false }) {
 
       {activity.zones.length > 0 && (
         <section className="activity-section">
-          <h2>Heart-rate zones</h2>
-          <p className="activity-page__note">Zones by heart-rate reserve.</p>
+          <h2>{t('Heart-rate zones', 'Hartslagzones')}</h2>
+          <p className="activity-page__note">{t('Zones by heart-rate reserve.', 'Zones op basis van de hartslagreserve.')}</p>
           <ZoneBar zones={activity.zones} />
         </section>
       )}
@@ -147,18 +154,20 @@ function ActivityDetail({ activity, inPlan = false }) {
 }
 
 /** The map and the charts, which share one cursor. Loaded after the rest: they need the measurements. */
-/** The plan day a run is on: "Week 2, Tue" or "Race week, Sun". */
+/** The plan day a run is on: "Week 2, Tue" or "Race week, Sun" ("Week 2, di", "Raceweek, zo"). */
 function planDay(plan) {
-  return `${plan.week === 0 ? 'Race week' : `Week ${plan.week}`}, ${formatWeekday(plan.date)}`;
+  return `${plan.week === 0 ? t('Race week', 'Raceweek') : `Week ${plan.week}`}, ${formatWeekday(plan.date)}`;
 }
 
 function Measurements({ summary }) {
   const { data: streams, status, reload } = useApiData(useDataSource().getActivityStreams, summary.id);
   const [hover, setHover] = useState(null);
-  const data = useMemo(() => (streams ? buildSeries(streams, summary) : null), [streams, summary]);
+  // The series carry their labels, in the language of the page.
+  const language = useLanguage();
+  const data = useMemo(() => (streams ? buildSeries(streams, summary) : null), [streams, summary, language]);
 
   if (status !== 'success') {
-    return <LoadMessage status={status === 'notfound' ? 'error' : status} what="measurements" onRetry={reload} />;
+    return <LoadMessage status={status === 'notfound' ? 'error' : status} what="measurements" whatNl="de metingen" onRetry={reload} />;
   }
   if (data.series.length === 0 && !summary.hasRoute) return null;
 
@@ -173,13 +182,16 @@ function Measurements({ summary }) {
             data={data}
             hover={hover}
             onHover={setHover}
-            label={`Route map of the ${sportName(summary.sport, summary.subSport).toLowerCase()}${distance ? `, ${distance}` : ''}, drawn as a line without a background map.`}
+            label={t(
+              `Route map of the ${sportName(summary.sport, summary.subSport).toLowerCase()}${distance ? `, ${distance}` : ''}, drawn as a line without a background map.`,
+              `Routekaart van de ${sportName(summary.sport, summary.subSport).toLowerCase()}${distance ? `, ${distance}` : ''}, getekend als lijn zonder achtergrondkaart.`
+            )}
           />
         </section>
       )}
       {data.series.length > 0 && (
         <section className="activity-section">
-          <h2>Along the way</h2>
+          <h2>{t('Along the way', 'Onderweg')}</h2>
           <StreamCharts data={data} hover={hover} onHover={setHover} />
         </section>
       )}
@@ -192,22 +204,22 @@ function Splits({ activity }) {
   const onFoot = isOnFoot(summary.sport);
   return (
     <section className="activity-section">
-      <h2>Splits</h2>
+      <h2>{t('Splits', 'Tussentijden')}</h2>
       <div className="table-scroll">
         <table className="data-table splits-table">
           <thead>
             <tr>
               <th scope="col">Km</th>
-              <th scope="col">Time</th>
-              <th scope="col">{onFoot ? 'Pace' : 'Speed'}</th>
-              <th scope="col">Heart rate</th>
-              <th scope="col">Climb</th>
+              <th scope="col">{t('Time', 'Tijd')}</th>
+              <th scope="col">{onFoot ? t('Pace', 'Tempo') : t('Speed', 'Snelheid')}</th>
+              <th scope="col">{t('Heart rate', 'Hartslag')}</th>
+              <th scope="col">{t('Climb', 'Stijging')}</th>
             </tr>
           </thead>
           <tbody>
             {splits.map((split) => (
               <tr key={split.index}>
-                <th scope="row">{split.distanceM < 999 ? (split.distanceM / 1000).toFixed(2) : split.index}</th>
+                <th scope="row">{split.distanceM < 999 ? formatDecimal(split.distanceM / 1000, 2) : split.index}</th>
                 <td>{formatDuration(split.seconds)}</td>
                 <td>{formatSpeed(summary.sport, split.distanceM, split.seconds) ?? '–'}</td>
                 <td>{split.avgHr ? `${split.avgHr} bpm` : '–'}</td>
@@ -224,24 +236,24 @@ function Splits({ activity }) {
 function BestEfforts({ efforts }) {
   return (
     <section className="activity-section">
-      <h2>Best efforts</h2>
+      <h2>{t('Best efforts', 'Snelste tijden')}</h2>
       <div className="table-scroll">
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">Distance</th>
-              <th scope="col">Time</th>
-              <th scope="col">Pace</th>
+              <th scope="col">{t('Distance', 'Afstand')}</th>
+              <th scope="col">{t('Time', 'Tijd')}</th>
+              <th scope="col">{t('Pace', 'Tempo')}</th>
               <th scope="col"><span className="is-visually-hidden">Record</span></th>
             </tr>
           </thead>
           <tbody>
             {efforts.map((effort) => (
               <tr key={effort.distanceM}>
-                <th scope="row">{effortNames[effort.distanceM] ?? `${effort.distanceM} m`}</th>
+                <th scope="row">{effortNames[effort.distanceM] ? t(...effortNames[effort.distanceM]) : `${effort.distanceM} m`}</th>
                 <td>{formatDuration(effort.seconds)}</td>
                 <td>{formatPace(effort.seconds / (effort.distanceM / 1000))}</td>
-                <td>{effort.isRecord && <span className="activity-flag activity-flag--record">My record</span>}</td>
+                <td>{effort.isRecord && <span className="activity-flag activity-flag--record">{t('My record', 'Mijn record')}</span>}</td>
               </tr>
             ))}
           </tbody>
@@ -270,7 +282,7 @@ function PurposeSelect({ summary, onChanged, onGraded }) {
 
   return (
     <>
-      <label htmlFor="activity-purpose" className="is-visually-hidden">Purpose</label>
+      <label htmlFor="activity-purpose" className="is-visually-hidden">{t('Purpose', 'Soort loop')}</label>
       <select
         id="activity-purpose"
         className="purpose-select"
@@ -278,10 +290,10 @@ function PurposeSelect({ summary, onChanged, onGraded }) {
         onChange={choose}
         disabled={state.busy}
       >
-        <option value="">{summary.purposeIsEstimated ? `${runTypeName(summary.purpose)} (estimate)` : 'Estimate'}</option>
-        {runTypes.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+        <option value="">{summary.purposeIsEstimated ? `${runTypeName(summary.purpose)} (${t('estimate', 'schatting')})` : t('Estimate', 'Schatting')}</option>
+        {runTypes().map(([code, name]) => <option key={code} value={code}>{name}</option>)}
       </select>
-      <span className="is-visually-hidden" role="status">{state.saved ? 'Saved.' : ''}</span>
+      <span className="is-visually-hidden" role="status">{state.saved ? t('Saved.', 'Opgeslagen.') : ''}</span>
       {state.error && <span className="form-message is-error" role="alert">{state.error}</span>}
     </>
   );
@@ -309,14 +321,14 @@ function EditorTools({ summary, onChanged }) {
 
   async function remove() {
     await deleteActivity(summary.id);
-    goTo('/activities', `"${activityTitle(summary)}" has been deleted.`);
+    goTo('/activities', t(`"${activityTitle(summary)}" has been deleted.`, `"${activityTitle(summary)}" is verwijderd.`));
   }
 
   return (
     <section className="activity-section activity-editor">
-      <h2>Edit</h2>
+      <h2>{t('Edit', 'Bewerken')}</h2>
       <form className="form-field activity-editor__title" onSubmit={saveTitle}>
-        <label htmlFor="activity-title">Title</label>
+        <label htmlFor="activity-title">{t('Title', 'Titel')}</label>
         <div className="activity-editor__row">
           <input
             id="activity-title"
@@ -326,10 +338,10 @@ function EditorTools({ summary, onChanged }) {
             aria-invalid={Boolean(state.error)}
             onChange={(event) => { setTitle(event.target.value); setState({ busy: false, error: '', saved: false }); }}
           />
-          <button type="submit" className="button" disabled={state.busy || unchanged}>Save</button>
+          <button type="submit" className="button" disabled={state.busy || unchanged}>{t('Save', 'Opslaan')}</button>
         </div>
         <p className={`form-message${state.error ? ' is-error' : ''}`} role={state.error ? 'alert' : 'status'}>
-          {state.error || (state.saved ? 'Saved.' : '')}
+          {state.error || (state.saved ? t('Saved.', 'Opgeslagen.') : '')}
         </p>
       </form>
       <ConfirmDelete what={`"${activityTitle(summary)}"`} onDelete={remove} />

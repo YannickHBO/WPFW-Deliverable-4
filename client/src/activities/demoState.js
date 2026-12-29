@@ -28,11 +28,15 @@ export const demoPaths = {
  * happened, and compare the plan with the earlier ones. Each step names the page where it happens.
  */
 export const tourSteps = [
-  { key: 'upload', text: 'Upload the sample files', path: demoPaths.activities },
-  { key: 'assign', text: 'Put your new runs on their days', path: demoPaths.training },
-  { key: 'open', text: 'Open a day to see its grade', path: demoPaths.training },
-  { key: 'note', text: 'Add a note or an event to a day', path: demoPaths.training },
-  { key: 'score', text: 'See how this plan stacked up against your previous plans', path: demoPaths.plans }
+  { key: 'upload', text: ['Upload the sample files', 'Upload de voorbeeldbestanden'], path: demoPaths.activities },
+  { key: 'assign', text: ['Put your new runs on their days', 'Zet je nieuwe loopjes op hun dagen'], path: demoPaths.training },
+  { key: 'open', text: ['Open a day to see its grade', 'Open een dag om de beoordeling te zien'], path: demoPaths.training },
+  { key: 'note', text: ['Add a note or an event to a day', 'Zet een notitie of gebeurtenis bij een dag'], path: demoPaths.training },
+  {
+    key: 'score',
+    text: ['See how this plan stacked up against your previous plans', 'Bekijk hoe dit schema het deed tegenover je eerdere schema\'s'],
+    path: demoPaths.plans
+  }
 ];
 export const TOUR_KEY = 'training-demo-tour';
 

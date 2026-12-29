@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { formatDate } from '../format.js';
+import { formatDate, formatDecimal } from '../format.js';
+import { useT } from '../language.js';
 import { formatDuration, formatSpeed, runTypeCode, runTypeName, sportName } from './activityFormat.js';
 import { useDataSource } from './dataSource.js';
 
@@ -27,6 +28,7 @@ function byMonth(items) {
  * @param resetKey a new filter: the pane goes back to the top
  */
 export default function ActivityLog({ items, totalCount, canEdit, onMore, busy, error, resetKey }) {
+  const t = useT();
   const pane = useRef(null);
   const end = useRef(null);
   const left = totalCount - items.length;
@@ -48,19 +50,21 @@ export default function ActivityLog({ items, totalCount, canEdit, onMore, busy, 
   }, [left, busy, error, onMore]);
 
   return (
-    <div ref={pane} className="activity-log" tabIndex={0} aria-label="Activities, newest first">
+    <div ref={pane} className="activity-log" tabIndex={0} aria-label={t('Activities, newest first', 'Activiteiten, nieuwste eerst')}>
       <table className="activity-log__table">
-        <caption className="is-visually-hidden">Activities, newest first, by month</caption>
+        <caption className="is-visually-hidden">
+          {t('Activities, newest first, by month', 'Activiteiten, nieuwste eerst, per maand')}
+        </caption>
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Activity</th>
+            <th scope="col">{t('Date', 'Datum')}</th>
+            <th scope="col">{t('Activity', 'Activiteit')}</th>
             <th scope="col" className="activity-log__type">Type</th>
             <th scope="col" className="is-number">km</th>
-            <th scope="col" className="is-number">Time</th>
-            <th scope="col" className="is-number activity-log__wide">Pace</th>
-            <th scope="col" className="is-number activity-log__wide">HR</th>
-            {canEdit && <th scope="col"><span className="is-visually-hidden">Published</span></th>}
+            <th scope="col" className="is-number">{t('Time', 'Tijd')}</th>
+            <th scope="col" className="is-number activity-log__wide">{t('Pace', 'Tempo')}</th>
+            <th scope="col" className="is-number activity-log__wide">{t('HR', 'HS')}</th>
+            {canEdit && <th scope="col"><span className="is-visually-hidden">{t('Published', 'Gepubliceerd')}</span></th>}
           </tr>
         </thead>
         {byMonth(items).map(({ month, items: monthItems }) => (
@@ -78,7 +82,7 @@ export default function ActivityLog({ items, totalCount, canEdit, onMore, busy, 
             <tr className="activity-log__more" ref={end}>
               <td colSpan={columns}>
                 <button type="button" onClick={onMore} disabled={busy}>
-                  {busy ? '-- loading --' : `-- more (${left} left) --`}
+                  {busy ? t('-- loading --', '-- laden --') : t(`-- more (${left} left) --`, `-- meer (nog ${left}) --`)}
                 </button>
                 {error && <span className="activity-log__error" role="alert"> {error}</span>}
               </td>
@@ -91,6 +95,7 @@ export default function ActivityLog({ items, totalCount, canEdit, onMore, busy, 
 }
 
 function LogLine({ activity, canEdit }) {
+  const t = useT();
   const { paths } = useDataSource();
   const pace = formatSpeed(activity.sport, activity.distanceM, activity.timerSeconds);
   const name = activity.title ?? sportName(activity.sport, activity.subSport);
@@ -104,19 +109,19 @@ function LogLine({ activity, canEdit }) {
       </td>
       <td className="activity-log__type">
         {activity.purpose && (
-          <abbr title={`${runTypeName(activity.purpose)}${activity.purposeIsEstimated ? ', estimated' : ''}`}
+          <abbr title={`${runTypeName(activity.purpose)}${activity.purposeIsEstimated ? t(', estimated', ', geschat') : ''}`}
             className={activity.purposeIsEstimated ? 'is-estimated' : undefined}>
             {runTypeCode(activity.purpose)}{activity.purposeIsEstimated && '?'}
           </abbr>
         )}
       </td>
-      <td className="is-number">{activity.distanceM ? (activity.distanceM / 1000).toFixed(1) : '–'}</td>
+      <td className="is-number">{activity.distanceM ? formatDecimal(activity.distanceM / 1000, 1) : '–'}</td>
       <td className="is-number">{formatDuration(activity.timerSeconds)}</td>
       <td className="is-number activity-log__wide">{pace ? pace.replace(' /km', '') : '–'}</td>
       <td className="is-number activity-log__wide">{activity.avgHr ?? '–'}</td>
       {canEdit && (
         <td className="activity-log__flag">
-          {!activity.isPublished ? 'draft' : !activity.isPublic ? 'private' : ''}
+          {!activity.isPublished ? t('draft', 'concept') : !activity.isPublic ? t('private', 'privé') : ''}
         </td>
       )}
     </tr>

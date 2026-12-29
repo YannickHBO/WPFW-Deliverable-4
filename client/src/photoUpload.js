@@ -1,3 +1,5 @@
+import { translate as t } from './language.js';
+
 /**
  * A photo from a phone is often 3 to 5 MB and 4000 pixels wide: far more than the blog shows. Before it is sent, the
  * browser draws it at most MAX_SIDE pixels wide or high and saves it as a JPEG. That also turns PNG, WebP and (on an
@@ -10,6 +12,12 @@ const QUALITY = 0.85;
 // A PNG over the API's limit (PhotoRules.MaxBytes) is sent as a JPEG of high quality instead.
 const MAX_BYTES = 4 * 1024 * 1024;
 const PNG_FALLBACK_QUALITY = 0.95;
+
+const unreadable = (file) =>
+  t(
+    `"${file.name}" can't be read as an image. Choose a JPEG or PNG.`,
+    `"${file.name}" kan niet als afbeelding worden gelezen. Kies een JPEG of PNG.`
+  );
 
 const toBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 
@@ -24,7 +32,7 @@ export async function shrinkPhoto(file, { keepPng = false } = {}) {
     // Turned the way the camera says, so a photo taken upright stays upright once the metadata is gone.
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    throw new Error(`"${file.name}" can't be read as an image. Choose a JPEG or PNG.`);
+    throw new Error(unreadable(file));
   }
 
   const png = keepPng && file.type === 'image/png';
@@ -47,7 +55,7 @@ export async function shrinkPhoto(file, { keepPng = false } = {}) {
     context.fillRect(0, 0, canvas.width, canvas.height);
     blob = await toBlob(canvas, 'image/jpeg', PNG_FALLBACK_QUALITY);
   }
-  if (!blob) throw new Error(`"${file.name}" can't be read as an image. Choose a JPEG or PNG.`);
+  if (!blob) throw new Error(unreadable(file));
   return blob.type === 'image/png'
     ? new File([blob], 'screenshot.png', { type: 'image/png' })
     : new File([blob], 'photo.jpg', { type: 'image/jpeg' });

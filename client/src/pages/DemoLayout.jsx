@@ -4,6 +4,7 @@ import { DataSource } from '../activities/dataSource.js';
 import { DemoContext, demoPaths, demoSource, savedState, STORAGE_KEY, TOUR_KEY } from '../activities/demoState.js';
 import { getDemoPlan, getDemoStart } from '../api/demo.js';
 import LoadMessage from '../components/LoadMessage.jsx';
+import { useT } from '../language.js';
 
 /**
  * Around every page of the demo (/training/demo/...): loads where the demo starts, and keeps what the visitor did and
@@ -18,7 +19,7 @@ export default function DemoLayout() {
         {start.data ? (
           <DemoBuilding built={start.data.built} steps={start.data.steps} />
         ) : (
-          <LoadMessage status={start.status} what="demo" onRetry={start.reload} />
+          <LoadMessage status={start.status} what="demo" whatNl="de demo" onRetry={start.reload} />
         )}
       </main>
     );
@@ -64,9 +65,10 @@ function useDemoStart() {
 }
 
 function DemoBuilding({ built, steps }) {
+  const t = useT();
   return (
     <div className="load-message is-loading">
-      <p id="demo-building" role="status">Building the demo...</p>
+      <p id="demo-building" role="status">{t('Building the demo...', 'De demo wordt gebouwd...')}</p>
       <div className="demo-building" role="progressbar" aria-labelledby="demo-building" aria-valuemin={0}
         aria-valuemax={steps} aria-valuenow={built}>
         <div className="demo-building__done" style={{ width: `${(100 * built) / steps}%` }} />

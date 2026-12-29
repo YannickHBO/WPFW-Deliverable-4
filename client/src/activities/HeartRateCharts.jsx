@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { runTypeFamily, runTypeName } from './activityFormat.js';
 import { useDataSource } from './dataSource.js';
+import { useT } from '../language.js';
 
 const AXIS_LOW = 110;
 const range = (band) => (band.minBpm === null ? `≤ ${band.maxBpm}` : `${band.minBpm}–${band.maxBpm}`);
@@ -12,6 +13,7 @@ const range = (band) => (band.minBpm === null ? `≤ ${band.maxBpm}` : `${band.m
  * @param shown the run types of this day: the day's own and those of runs graded on their own
  */
 export function BandChart({ bands, shown }) {
+  const t = useT();
   const rows = useMemo(() => {
     const byBand = new Map();
     for (const band of bands) {
@@ -30,10 +32,14 @@ export function BandChart({ bands, shown }) {
 
   return (
     <section className="hr-bands" aria-labelledby="hr-bands-title">
-      <h3 id="hr-bands-title">Heart-rate bands</h3>
+      <h3 id="hr-bands-title">{t('Heart-rate bands', 'Hartslagzones per type')}</h3>
       <table className="hr-bands__table">
         <thead className="is-visually-hidden">
-          <tr><th scope="col">Run type</th><th scope="col">Band</th><th scope="col">bpm</th></tr>
+          <tr>
+            <th scope="col">{t('Run type', 'Type loop')}</th>
+            <th scope="col">{t('Band', 'Zone')}</th>
+            <th scope="col">bpm</th>
+          </tr>
         </thead>
         <tbody>
           {rows.map((row) => {
@@ -95,6 +101,7 @@ const GAP = 120;
  * @param runType what they were graded as: the band's colour and name
  */
 export function RunHeartRate({ runs, grade, runType }) {
+  const t = useT();
   // Drawn at its real width, so the text stays its size on a phone.
   const figureRef = useRef(null);
   const [width, setWidth] = useState(600);
@@ -144,7 +151,7 @@ export function RunHeartRate({ runs, grade, runType }) {
     return { parts, end, low, high, x, y };
   }, [series, width, grade.bandMinBpm, grade.bandMaxBpm]);
 
-  if (series === null) return <p className="hr-run__note">Loading the heart rate…</p>;
+  if (series === null) return <p className="hr-run__note">{t('Loading the heart rate…', 'Hartslag laden…')}</p>;
   if (!chart) return null;
 
   const { parts, end, low, high, x, y } = chart;
@@ -157,8 +164,13 @@ export function RunHeartRate({ runs, grade, runType }) {
   const minuteStep = [5, 10, 15, 30, 60].find((step) => (step * 60 / end) * (width - PAD.left - PAD.right) >= 50) ?? 60;
   const minuteTicks = [];
   for (let minute = 0; minute * 60 <= end; minute += minuteStep) minuteTicks.push(minute);
-  const description = `Heart rate of ${runs.length > 1 ? `${runs.length} runs` : 'the run'}`
-    + (hasBand ? ` against the ${runTypeName(runType).toLowerCase()} band, ${range({ minBpm: grade.bandMinBpm, maxBpm: grade.bandMaxBpm })} bpm.` : '.');
+  const bandText = range({ minBpm: grade.bandMinBpm, maxBpm: grade.bandMaxBpm });
+  const description = t(
+    `Heart rate of ${runs.length > 1 ? `${runs.length} runs` : 'the run'}`
+      + (hasBand ? ` against the ${runTypeName(runType).toLowerCase()} band, ${bandText} bpm.` : '.'),
+    `Hartslag van ${runs.length > 1 ? `${runs.length} loopjes` : 'het loopje'}`
+      + (hasBand ? ` tegenover de zone voor een ${runTypeName(runType).toLowerCase()}, ${bandText} bpm.` : '.')
+  );
 
   function track(event) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -191,7 +203,7 @@ export function RunHeartRate({ runs, grade, runType }) {
         {grade.skippedSeconds > 0 && (
           <g className="hr-run__skipped">
             <rect x={PAD.left} y={PAD.top} width={x(Math.min(grade.skippedSeconds, end)) - PAD.left} height={HEIGHT - PAD.top - PAD.bottom} />
-            <text className="hr-run__label" x={PAD.left + 4} y={PAD.top - 8}>not counted</text>
+            <text className="hr-run__label" x={PAD.left + 4} y={PAD.top - 8}>{t('not counted', 'telt niet mee')}</text>
           </g>
         )}
         {parts.slice(1).map((part) => (

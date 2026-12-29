@@ -5,11 +5,12 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import BarIcon from '../components/BarIcon.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import { translate, useT } from '../language.js';
 import HowToPlay from '../quiz/HowToPlay.jsx';
 import Leaderboard from '../quiz/Leaderboard.jsx';
 import NicknameForm from '../quiz/NicknameForm.jsx';
 import QuizMap from '../quiz/QuizMap.jsx';
-import { formatClock, formatTime, indexMap, isArrowKey, neighbour } from '../quiz/quizHelpers.js';
+import { areaName, formatClock, formatTime, indexMap, isArrowKey, neighbour } from '../quiz/quizHelpers.js';
 import { regionBySlug, regions } from '../quiz/regions.js';
 import { playCorrect, playWrong, unlockSound } from '../quiz/sounds.js';
 import NotFoundPage from './NotFoundPage.jsx';
@@ -47,17 +48,21 @@ function Clock({ startedAt, pausedAt }) {
 
 /**
  * The line under the map after an answer. The next one is only for screen readers: everyone else sees it above the
- * map.
+ * map. nameOf: the name of a code in the language of the page.
  */
-function feedbackText(byCode, pick, next) {
+function feedbackText(nameOf, pick, next) {
   if (!pick) return '';
+  const t = translate;
   const answer = pick.correct
-    ? `Correct: ${byCode[pick.target].name}.`
-    : `That was ${byCode[pick.code].name}. ${byCode[pick.target].name} is striped.`;
+    ? t(`Correct: ${nameOf(pick.target)}.`, `Goed: ${nameOf(pick.target)}.`)
+    : t(
+      `That was ${nameOf(pick.code)}. ${nameOf(pick.target)} is striped.`,
+      `Dat was ${nameOf(pick.code)}. ${nameOf(pick.target)} is gestreept.`
+    );
   return (
     <>
       {answer}
-      {next && <span className="is-visually-hidden"> Next: {byCode[next].name}.</span>}
+      {next && <span className="is-visually-hidden">{t(` Next: ${nameOf(next)}.`, ` Volgende: ${nameOf(next)}.`)}</span>}
     </>
   );
 }
@@ -100,7 +105,8 @@ export default function GeographyQuizPage() {
 }
 
 function Quiz({ region }) {
-  useDocumentTitle(`${region.name} quiz`);
+  const t = useT();
+  useDocumentTitle(t(`${region.name[0]} quiz`, `Quiz: ${region.name[1]}`));
   const { canEdit } = useAuth();
   const leaderboard = useApiData(getLeaderboard, region.slug);
   const { map, failed, retry } = useRegionMap(region);
@@ -221,13 +227,15 @@ function Quiz({ region }) {
   }
 
   const wrongPick = lastPick && !lastPick.correct ? lastPick.code : null;
+  const nameOf = (code) => areaName(map.byCode[code], region);
+  const units = t(...region.units);
 
   let mapArea;
   if (map) {
     mapArea = (
       <QuizMap
         map={map}
-        label={region.mapLabel}
+        label={t(...region.mapLabel)}
         mapRef={mapRef}
         resolved={resolved}
         cursor={isPlaying ? cursor : null}
@@ -241,26 +249,35 @@ function Quiz({ region }) {
   } else if (failed) {
     mapArea = (
       <div className="quiz__map-message" data-crystal="quiz-map" role="alert">
-        <p>Could not load the map.</p>
-        <button type="button" className="button button--secondary" onClick={retry}>Try again</button>
+        <p>{t('Could not load the map.', 'De kaart kon niet worden geladen.')}</p>
+        <button type="button" className="button button--secondary" onClick={retry}>
+          {t('Try again', 'Opnieuw proberen')}
+        </button>
       </div>
     );
   } else {
-    mapArea = <p className="quiz__map-message" data-crystal="quiz-map" role="status">Loading the map...</p>;
+    mapArea = (
+      <p className="quiz__map-message" data-crystal="quiz-map" role="status">
+        {t('Loading the map...', 'De kaart laden...')}
+      </p>
+    );
   }
 
   return (
     <main className="page-content quiz-page">
-      <h1>Geography Quiz</h1>
+      <h1>{t('Geography Quiz', 'Topografiequiz')}</h1>
       <p className="page-intro">
-        Pick a map, then find every state or country on it, as fast as you can.
+        {t(
+          'Pick a map, then find every state or country on it, as fast as you can.',
+          'Kies een kaart en vind daarop zo snel mogelijk elke staat of elk land.'
+        )}
       </p>
 
       {/* A link per map: another map is another address, with its own leaderboard. */}
-      <nav className="quiz-regions" aria-label="Maps">
+      <nav className="quiz-regions" aria-label={t('Maps', 'Kaarten')}>
         {regions.map((other) => (
           <NavLink key={other.slug} to={`/play/${other.slug}`} className="quiz-regions__link">
-            {other.name}
+            {t(...other.name)}
           </NavLink>
         ))}
       </nav>
@@ -268,17 +285,21 @@ function Quiz({ region }) {
       {/* How to play, the game, then the leaderboard: the order on a phone. A wide screen puts the leaderboard
           left of the map, under How to play (styles.css). */}
       <div className="quiz">
-        <aside className="quiz__help-area" aria-label="How to play">
+        <aside className="quiz__help-area" aria-label={t('How to play', 'Zo speel je')}>
           <HowToPlay region={region} keysId="quiz-keys" />
         </aside>
 
-        <section className="quiz__game" aria-label="Game">
+        <section className="quiz__game" aria-label={t('Game', 'Spel')}>
           <div className="quiz__bar">
             <p className="quiz__prompt">
-              {isPlaying ? <>Find <strong>{map.byCode[target].name}</strong></> : `${region.count} ${region.units}, one at a time.`}
+              {isPlaying ? (
+                <>{t('Find', 'Zoek')} <strong>{nameOf(target)}</strong></>
+              ) : (
+                t(`${region.count} ${units}, one at a time.`, `${region.count} ${units}, één voor één.`)
+              )}
             </p>
             <button type="button" className={isPlaying ? 'button button--secondary' : 'button'} onClick={start} disabled={!map}>
-              {{ playing: 'Restart', finished: 'Play again' }[phase] ?? 'Start'}
+              {{ playing: t('Restart', 'Opnieuw beginnen'), finished: t('Play again', 'Nog een keer') }[phase] ?? 'Start'}
             </button>
           </div>
           <div className="quiz__controls">
@@ -286,10 +307,12 @@ function Quiz({ region }) {
               <>
                 {/* "12/50" on screen; screen readers get the words. */}
                 <span>
-                  <span className="is-visually-hidden">{capitalise(region.unit)} {answers.length + 1} of {order.length}</span>
+                  <span className="is-visually-hidden">
+                    {capitalise(t(...region.unit))} {answers.length + 1} {t('of', 'van')} {order.length}
+                  </span>
                   <span aria-hidden="true">{answers.length + 1}/{order.length}</span>
                 </span>
-                <span>{correctSoFar} correct</span>
+                <span>{correctSoFar} {t('correct', 'goed')}</span>
                 {showClock && (
                   <span className="quiz__clock"><Clock key={startedAt} startedAt={startedAt} pausedAt={pausedAt} /></span>
                 )}
@@ -300,18 +323,18 @@ function Quiz({ region }) {
               {isPlaying && (
                 <button type="button" className="quiz__toggle" onClick={() => (isPaused ? resume() : pause())}>
                   <BarIcon name={isPaused ? 'play' : 'pause'} className="quiz__toggle-icon" />
-                  <span className="quiz__toggle-label">{isPaused ? 'Resume' : 'Pause'}</span>
+                  <span className="quiz__toggle-label">{isPaused ? t('Resume', 'Verder') : t('Pause', 'Pauze')}</span>
                 </button>
               )}
               {isPlaying && (
                 <button type="button" className="quiz__toggle" onClick={() => setShowClock(!showClock)}>
                   <BarIcon name={showClock ? 'clock' : 'noClock'} className="quiz__toggle-icon" />
-                  <span className="quiz__toggle-label">{showClock ? 'Hide clock' : 'Show clock'}</span>
+                  <span className="quiz__toggle-label">{showClock ? t('Hide clock', 'Klok verbergen') : t('Show clock', 'Klok tonen')}</span>
                 </button>
               )}
               <button type="button" className="quiz__toggle" onClick={() => setSoundOn(!soundOn)}>
                 <BarIcon name={soundOn ? 'sound' : 'noSound'} className="quiz__toggle-icon" />
-                <span className="quiz__toggle-label">{soundOn ? 'Mute' : 'Unmute'}</span>
+                <span className="quiz__toggle-label">{soundOn ? t('Mute', 'Geluid uit') : t('Unmute', 'Geluid aan')}</span>
               </button>
             </span>
           </div>
@@ -320,21 +343,23 @@ function Quiz({ region }) {
             {mapArea}
             {isPaused && (
               <div className="quiz__paused" data-crystal="quiz-map" /* the map's crystal: pausing keeps the outline */>
-                <p>Paused</p>
+                <p>{t('Paused', 'Gepauzeerd')}</p>
                 <button ref={resumeRef} type="button" className="button" onClick={() => resume({ focusMap: true })}>
-                  Resume
+                  {t('Resume', 'Verder')}
                 </button>
               </div>
             )}
           </div>
-          <p className="quiz__rotate-hint">Turn your phone sideways for a bigger map.</p>
+          <p className="quiz__rotate-hint">
+            {t('Turn your phone sideways for a bigger map.', 'Draai je telefoon een kwartslag voor een grotere kaart.')}
+          </p>
 
           {/* While paused, the panel on the map says so; this line only tells screen readers. */}
           <p className="quiz__feedback" role="status">
             {isPaused ? (
-              <span className="is-visually-hidden">Paused. The clock has stopped.</span>
+              <span className="is-visually-hidden">{t('Paused. The clock has stopped.', 'Gepauzeerd. De klok staat stil.')}</span>
             ) : (
-              isPlaying && feedbackText(map.byCode, lastPick, target)
+              isPlaying && feedbackText(nameOf, lastPick, target)
             )}
           </p>
 
@@ -342,37 +367,41 @@ function Quiz({ region }) {
             <div className="quiz-result">
               <h2 ref={resultRef} tabIndex={-1}>
                 {result.correct === result.total
-                  ? `All ${result.total} ${region.units} in ${formatTime(result.timeMs)}`
-                  : `${result.correct}/${result.total} ${region.units}`}
+                  ? t(`All ${result.total} ${units} in ${formatTime(result.timeMs)}`, `Alle ${result.total} ${units} in ${formatTime(result.timeMs)}`)
+                  : `${result.correct}/${result.total} ${units}`}
               </h2>
-              {result.correct < result.total && <p>Time: {formatTime(result.timeMs)}</p>}
+              {result.correct < result.total && <p>{t('Time', 'Tijd')}: {formatTime(result.timeMs)}</p>}
               {namedId ? (
-                <p>You're in the top 10.</p>
+                <p>{t("You're in the top 10.", 'Je staat in de top 10.')}</p>
               ) : qualifies(result, leaderboard.data) ? (
                 <>
                   <p>Top 10!</p>
                   <NicknameForm onSave={saveName} />
                 </>
               ) : (
-                <p>Not in the top 10 this time.</p>
+                <p>{t('Not in the top 10 this time.', 'Deze keer niet in de top 10.')}</p>
               )}
             </div>
           )}
 
           <p className="quiz__credit">
-            Map: <a className="text-link" href={region.credit.url} target="_blank" rel="noreferrer">
-              {region.credit.name}<span className="is-visually-hidden"> (opens in a new tab)</span></a>, public domain.
+            {t('Map', 'Kaart')}:{' '}
+            <a className="text-link" href={region.credit.url} target="_blank" rel="noreferrer">
+              {region.credit.name}
+              <span className="is-visually-hidden"> {t('(opens in a new tab)', '(opent in een nieuw tabblad)')}</span>
+            </a>
+            , {t('public domain', 'publiek domein')}.
           </p>
         </section>
 
-        <aside className="quiz__board-area" aria-label="Leaderboard">
+        <aside className="quiz__board-area" aria-label={t('Leaderboard', 'Scorebord')}>
           <Leaderboard leaderboard={leaderboard} total={region.count} highlightId={namedId}
             onRemove={canEdit ? removeEntry : undefined} />
         </aside>
       </div>
 
       <p className="detail-page__back">
-        <Link to="/projects" className="text-link">Back to all projects</Link>
+        <Link to="/projects" className="text-link">{t('Back to all projects', 'Terug naar alle projecten')}</Link>
       </p>
     </main>
   );
