@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Services;
 
 namespace PortfolioApi.Controllers;
@@ -18,7 +19,7 @@ public class ContactController(IContactService contactService) : ControllerBase
     public async Task<IActionResult> Send(ContactMessageDto dto) => await contactService.SendAsync(dto) switch
     {
         ContactResult.Sent => NoContent(),
-        ContactResult.TooManyMessages => Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many messages. Try again later."),
-        _ => Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The message could not be sent.")
+        ContactResult.TooManyMessages => Problem(statusCode: StatusCodes.Status429TooManyRequests, title: Language.Pick("Too many messages. Try again later.", "Te veel berichten. Probeer het later opnieuw.")),
+        _ => Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: Language.Pick("The message could not be sent.", "Het bericht kon niet worden verstuurd."))
     };
 }

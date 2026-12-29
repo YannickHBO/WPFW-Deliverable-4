@@ -65,6 +65,31 @@ Foto's bij blogposts volgen dezelfde regels (`ImageRules`), getest in `BlogPosts
 | `POST /api/blogposts` | 400 bij `//`, `http://` of `javascript:`, niets opgeslagen | `Create_AsEditorWithInvalidPhotoAddress_Returns400AndStoresNothing` |
 | `PUT /api/blogposts/{id}` | 400 bij dezelfde foto twee keer, niets veranderd | `Update_AsEditorWithTheSamePhotoTwice_Returns400AndChangesNothing` |
 
+Nederlandse versie van posts en projecten (uitbreiding): een Nederlandse titel en tekst, elk los optioneel. Waar er
+geen is, toont de site de Engelse.
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `GET /api/blogposts/{id}` | geschreven posts uit de seed hebben een Nederlandse versie, de commits niet | `GetById_SeededPosts_HaveTheirDutchVersionExceptTheCommits` |
+| `PUT /api/blogposts/{id}` | 200, Nederlandse tekst opgeslagen; een leeg veld daarna wordt `null` (geen Nederlandse versie) | `Update_AsEditorWithDutchTextsThenWithout_StoresThemThenNoDutchVersion` |
+| `POST /api/blogposts` | 400 bij een Nederlandse titel van meer dan 150 tekens, niets opgeslagen | `Create_AsEditorWithTooLongDutchTitle_Returns400AndStoresNothing` |
+| `GET /api/projects/{id}` | project uit de seed heeft een Nederlandse versie | `GetById_SeededProject_HasItsDutchVersion` |
+| `POST /api/projects` | 201 met alleen een Nederlandse beschrijving: titel blijft `null` | `Create_AsEditorWithOnlyADutchDescription_StoresItAndNoDutchTitle` |
+| | 400 bij een Nederlandse beschrijving van meer dan 2000 tekens, niets opgeslagen | `Create_AsEditorWithTooLongDutchDescription_Returns400AndStoresNothing` |
+
+Meldingen in de taal van de site (uitbreiding): de React-app stuurt `Accept-Language` mee, en de API antwoordt in het
+Nederlands als dat de eerste taal is, anders in het Engels (`LanguageTests`).
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `POST /api/contact` | `nl`: 400 met Nederlandse meldingen per veld en een Nederlandse titel | `Validation_InDutch_ReturnsDutchMessagesAndTitle` |
+| | zonder taal: precies de Engelse meldingen van ASP.NET Core zelf | `Validation_WithoutLanguage_ReturnsAspNetCoresOwnEnglishMessages` |
+| `POST /api/auth/login` | 401 met de melding in de eerste gevraagde taal; Duits wordt Engels | `OwnMessage_FollowsTheFirstLanguageAsked` |
+| `POST /api/auth/register` | `nl`: de wachtwoordregels van Identity in het Nederlands | `Register_WeakPasswordInDutch_ReturnsIdentitysRulesInDutch` |
+| `GET /api/projects/{id}` | `nl`: 404 met de titel "Niet gevonden" | `NotFound_InDutch_HasADutchTitle` |
+| `POST /api/demo/plan`, `/plans` | schemanaam, sessies en notities van de demo in de gevraagde taal | `DemoPlan_HasItsTextsInTheLanguageAsked` |
+| | elke tekst van de demo heeft een Nederlandse versie | `DemoDutch_HasEveryTextOfTheDemo` |
+
 Foto's en screenshots uploaden: `PhotosRoutesTests`, en `PhotoRulesTests` voor het weghalen van de metadata. De
 testbestanden zijn verzonnen JPEG's met een GPS-tekst en een opmerking erin (`JpegFiles`), en verzonnen PNG's met
 tekst-, EXIF- en tijdchunks (`PngFiles`).

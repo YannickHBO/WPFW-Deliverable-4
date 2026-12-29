@@ -5,14 +5,15 @@ import NavMenu from './NavMenu.jsx';
 import Notice from './Notice.jsx';
 import HandwritingToggle from './HandwritingToggle.jsx';
 import { logoName, logoSub } from './logoLettering.js';
+import { useT } from '../language.js';
 
 // Page order for the scroll cue: each page links to the next one, looping back to home.
 const pages = [
-  { path: '/', label: 'Home' },
-  { path: '/whoami', label: 'Who Am I' },
-  { path: '/projects', label: 'Projects' },
-  { path: '/blog', label: 'Blog' },
-  { path: '/contact', label: 'Contact' }
+  { path: '/', label: ['Home', 'Home'] },
+  { path: '/whoami', label: ['Who Am I', 'Wie ben ik'] },
+  { path: '/projects', label: ['Projects', 'Projecten'] },
+  { path: '/blog', label: ['Blog', 'Blog'] },
+  { path: '/contact', label: ['Contact', 'Contact'] }
 ];
 
 /** A word of the logo in my handwriting (logoLettering.js), sized in em like the text it replaces. */
@@ -33,6 +34,7 @@ function Lettering({ shape }) {
 }
 
 export default function Layout() {
+  const t = useT();
   const { pathname } = useLocation();
   // A detail page such as /projects/3 belongs to /projects: the same next page. So does a playable project under
   // /play.
@@ -49,11 +51,11 @@ export default function Layout() {
     <>
       {/* First on the page, so keyboard users can skip the bar and the menu (WCAG 2.4.1). */}
       <a className="skip-link" href="#content">
-        Skip to content
+        {t('Skip to content', 'Naar de inhoud')}
       </a>
       <AccessibilityBar />
 
-      <Link to="/" className="brand-logo" aria-label="Vulpen Design, go to the home page">
+      <Link to="/" className="brand-logo" aria-label={t('Vulpen Design, go to the home page', 'Vulpen Design, naar de homepage')}>
         {/* Logo mark: a terminal console as a crystal, black with a white border and a ">_" prompt (as favicon.svg). */}
         <svg className="brand-logo__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
           <polygon
@@ -92,12 +94,17 @@ export default function Layout() {
         <Outlet />
       </div>
 
-      <Link className="scroll-cue" to={next.path} aria-label={`Continue to ${next.label}`}>
+      <Link className="scroll-cue" to={next.path} aria-label={t(`Continue to ${next.label[0]}`, `Verder naar ${next.label[1]}`)}>
         <span className="scroll-cue__arrow" aria-hidden="true">↓</span>
       </Link>
 
       <footer className="site-footer">
-        <p>© 2026 Vulpen Design. All rights reserved. Running in Docker containers on Azure.</p>
+        <p>
+          {t(
+            '© 2026 Vulpen Design. All rights reserved. Running in Docker containers on Azure.',
+            '© 2026 Vulpen Design. Alle rechten voorbehouden. Draait in Docker-containers op Azure.'
+          )}
+        </p>
       </footer>
       <HandwritingToggle />
     </>

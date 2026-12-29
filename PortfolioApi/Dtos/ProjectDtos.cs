@@ -1,11 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using PortfolioApi.Localization;
 
 namespace PortfolioApi.Dtos;
 
 /// <summary>
 /// What the API returns for a project. A project is open source only when it has a public GitHubUrl;
 /// without one it is treated as closed source. Images are the screenshots, in gallery order. TryItUrl: where the
-/// project can be tried out, such as "/play/us-states"; null when it can't.
+/// project can be tried out, such as "/play/us-states"; null when it can't. TitleNl and DescriptionNl: the Dutch
+/// version, null where there is none.
 /// </summary>
 public record ProjectDto(
     int Id,
@@ -17,12 +19,15 @@ public record ProjectDto(
     bool InProgress,
     IReadOnlyList<string> Tags,
     IReadOnlyList<ProjectImageDto> Images,
-    string? TryItUrl);
+    string? TryItUrl,
+    string? TitleNl,
+    string? DescriptionNl);
 
 /// <summary>
 /// Request body for POST /api/projects. No Id: the database generates it. Date is nullable so that
 /// [Required] can see a missing date; a plain DateOnly would silently become 0001-01-01. Images are optional;
 /// their order is the gallery order. TryItUrl is a page on this site ("/play/...") or a full https address.
+/// TitleNl and DescriptionNl are optional, each on its own: the site shows the English one where there is no Dutch one.
 /// </summary>
 public record CreateProjectDto(
     [Required, StringLength(100, MinimumLength = 1)] string Title,
@@ -33,7 +38,9 @@ public record CreateProjectDto(
     List<string>? Tags = null,
     bool InProgress = false,
     [MaxLength(ImageRules.MaxImages)] List<ProjectImageDto>? Images = null,
-    [StringLength(300)] string? TryItUrl = null) : IValidatableObject
+    [StringLength(300)] string? TryItUrl = null,
+    [StringLength(100)] string? TitleNl = null,
+    [StringLength(2000)] string? DescriptionNl = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ProjectTagRules.Validate(Tags)
@@ -54,7 +61,9 @@ public record UpdateProjectDto(
     List<string>? Tags = null,
     bool InProgress = false,
     [MaxLength(ImageRules.MaxImages)] List<ProjectImageDto>? Images = null,
-    [StringLength(300)] string? TryItUrl = null) : IValidatableObject
+    [StringLength(300)] string? TryItUrl = null,
+    [StringLength(100)] string? TitleNl = null,
+    [StringLength(2000)] string? DescriptionNl = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ProjectTagRules.Validate(Tags)
@@ -87,20 +96,19 @@ public static class ProjectTagRules
         string[] member = [nameof(CreateProjectDto.Tags)];
 
         if (tags.Count > MaxTags)
-            yield return new ValidationResult($"A project can have at most {MaxTags} tags.", member);
+            yield return new ValidationResult(Language.Pick($"A project can have at most {MaxTags} tags.", $"Een project heeft hoogstens {MaxTags} tags."), member);
 
         if (tags.Any(tag => string.IsNullOrWhiteSpace(tag) || tag.Trim().Length > MaxTagLength))
-            yield return new ValidationResult($"Each tag must be 1 to {MaxTagLength} characters.", member);
+            yield return new ValidationResult(Language.Pick($"Each tag must be 1 to {MaxTagLength} characters.", $"Elke tag heeft 1 tot en met {MaxTagLength} tekens."), member);
 
         if (tags.Select(tag => tag?.Trim().ToLowerInvariant()).Distinct().Count() != tags.Count)
-            yield return new ValidationResult("Tags must be unique.", member);
+            yield return new ValidationResult(Language.Pick("Tags must be unique.", "Elke tag mag maar één keer voorkomen."), member);
     }
 
     /// <summary>The same rule as for image addresses: on this site or https, without spaces.</summary>
     public static IEnumerable<ValidationResult> ValidateTryItUrl(string? url)
     {
         if (!string.IsNullOrEmpty(url) && !ImageRules.IsAllowedAddress(url))
-            yield return new ValidationResult("The address must start with / or https:// and contain no spaces.",
-                [nameof(CreateProjectDto.TryItUrl)]);
+            yield return new ValidationResult(ImageRules.AddressMessage, [nameof(CreateProjectDto.TryItUrl)]);
     }
 }

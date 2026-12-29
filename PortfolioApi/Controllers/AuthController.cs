@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.Auth;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Models;
 
 namespace PortfolioApi.Controllers;
@@ -54,7 +55,7 @@ public class AuthController(UserManager<User> userManager, SignInManager<User> s
         // One message for an unknown e-mail, a wrong password and a locked account,
         // so the response doesn't reveal which e-mail addresses have an account.
         if (!result.Succeeded)
-            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Invalid e-mail or password.");
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: Language.Pick("Invalid e-mail or password.", "Onjuist e-mailadres of wachtwoord."));
 
         var user = await userManager.FindByEmailAsync(dto.Email);
         var roles = await userManager.GetRolesAsync(user!);

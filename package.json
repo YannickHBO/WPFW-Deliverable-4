@@ -1,0 +1,8 @@
+{
+  "name": "wpfw-portfolio",
+  "private": true,
+  "description": "Only for starting locally: npm run dev stops earlier runs and starts the API and React (scripts/start.ps1). The React app's own packages are in client/package.json.",
+  "scripts": {
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1"
+  }
+}

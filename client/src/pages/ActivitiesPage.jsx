@@ -10,16 +10,19 @@ import { publishAll } from '../api/activities.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import NothingYet from '../activities/NothingYet.jsx';
+import { formatNumber } from '../format.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import { translate, useT } from '../language.js';
 
 const PAGE_SIZE = 30;
 
-/** "1,234.5 km in 112 hours" for the totals line. */
+/** "12 activities · 1234.5 km · 112 hours" for the totals line ("1234,5 km" in Dutch). */
 function describeTotals(list) {
-  const km = (list.totalDistanceM / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const t = translate;
+  const km = formatNumber(list.totalDistanceM / 1000, 1);
   const hours = Math.round(list.totalSeconds / 3600);
-  const count = `${list.totalCount} ${list.totalCount === 1 ? 'activity' : 'activities'}`;
-  return `${count} · ${km} km · ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  const count = `${list.totalCount} ${list.totalCount === 1 ? t('activity', 'activiteit') : t('activities', 'activiteiten')}`;
+  return `${count} · ${km} km · ${hours} ${hours === 1 ? t('hour', 'uur') : t('hours', 'uur')}`;
 }
 
 /**
@@ -28,7 +31,8 @@ function describeTotals(list) {
  * starts.
  */
 export default function ActivitiesPage() {
-  useDocumentTitle('Activities');
+  const t = useT();
+  useDocumentTitle(t('Activities', 'Activiteiten'));
   const { demo, getActivities } = useDataSource();
   const canEdit = useAuth().canEdit && !demo;
   // The filter is in the address, so the back button and a shared link keep it.
@@ -81,9 +85,11 @@ export default function ActivitiesPage() {
 
   return (
     <main className="page-content activities-page">
-      <h1>Activities</h1>
+      <h1>{t('Activities', 'Activiteiten')}</h1>
       <RunningNav />
-      {demo ? <DemoTour /> : <p className="page-intro">My runs, walks and hikes, straight from my Garmin watch.</p>}
+      {demo ? <DemoTour /> : <p className="page-intro">
+        {t('My runs, walks and hikes, straight from my Garmin watch.', 'Mijn loopjes, wandelingen en hikes, rechtstreeks van mijn Garmin-horloge.')}
+      </p>}
       {demo && <DemoUpload />}
 
       {list && status !== 'empty' && (
@@ -91,14 +97,14 @@ export default function ActivitiesPage() {
           <div className="activity-filter__field">
             <label htmlFor="activity-sport">Sport</label>
             <select id="activity-sport" value={sport} onChange={(event) => setFilter('sport', event.target.value)}>
-              <option value="">All sports</option>
+              <option value="">{t('All sports', 'Alle sporten')}</option>
               {list.sports.map((name) => <option key={name} value={name}>{sportName(name)}</option>)}
             </select>
           </div>
           <div className="activity-filter__field">
-            <label htmlFor="activity-year">Year</label>
+            <label htmlFor="activity-year">{t('Year', 'Jaar')}</label>
             <select id="activity-year" value={year} onChange={(event) => setFilter('year', event.target.value)}>
-              <option value="">All years</option>
+              <option value="">{t('All years', 'Alle jaren')}</option>
               {list.years.map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
           </div>
@@ -106,14 +112,14 @@ export default function ActivitiesPage() {
       )}
 
       {status === 'empty'
-        ? <NothingYet what="activities" />
-        : <LoadMessage status={status} what="activities" onRetry={() => setAttempt((n) => n + 1)} />}
+        ? <NothingYet what={['activities', 'activiteiten']} />
+        : <LoadMessage status={status} what="activities" whatNl="de activiteiten" onRetry={() => setAttempt((n) => n + 1)} />}
 
       {status === 'success' && (
         <>
           <div className="activity-totals-row">
             <p className="activity-totals" role="status">
-              {list.totalCount === 0 ? 'No activities match this filter.' : describeTotals(list)}
+              {list.totalCount === 0 ? t('No activities match this filter.', 'Geen activiteiten bij dit filter.') : describeTotals(list)}
             </p>
             {canEdit && list.unpublishedCount > 0 && (
               <PublishAll count={list.unpublishedCount} sport={sport} year={year} onDone={() => setAttempt((n) => n + 1)} />
@@ -144,7 +150,8 @@ function PublishAll({ count, sport, year, onDone }) {
   const dialogRef = useRef(null);
   const titleId = useId();
   const [state, setState] = useState({ busy: false, error: '' });
-  const what = `${count} ${count === 1 ? 'activity' : 'activities'}`;
+  const t = useT();
+  const what = `${count} ${count === 1 ? t('activity', 'activiteit') : t('activities', 'activiteiten')}`;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -168,21 +175,21 @@ function PublishAll({ count, sport, year, onDone }) {
       <button
         type="button"
         className="button button--secondary activity-publish-all"
-        aria-label={`Publish ${what}`}
+        aria-label={t(`Publish ${what}`, `${what} publiceren`)}
         onClick={() => dialogRef.current.showModal()}
       >
-        Publish {count}
+        {t(`Publish ${count}`, `${count} publiceren`)}
       </button>
       <dialog ref={dialogRef} className="confirm-dialog" aria-labelledby={titleId}>
-        <h2 id={titleId}>Publish {what}?</h2>
-        <p>Visitors will see them.</p>
+        <h2 id={titleId}>{t(`Publish ${what}?`, `${what} publiceren?`)}</h2>
+        <p>{t('Visitors will see them.', 'Bezoekers zien ze dan.')}</p>
         <p className="form-message is-error" role="alert">{state.error}</p>
         <div className="actions">
           <button type="button" className="button button--secondary" onClick={() => dialogRef.current.close()}>
-            Cancel
+            {t('Cancel', 'Annuleren')}
           </button>
           <button type="button" className="button" onClick={publish} disabled={state.busy}>
-            {state.busy ? 'Publishing...' : 'Publish'}
+            {state.busy ? t('Publishing...', 'Publiceren...') : t('Publish', 'Publiceren')}
           </button>
         </div>
       </dialog>

@@ -6,6 +6,13 @@ public class Project
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The Dutch title and description, both optional: the site shows the English one where there is no Dutch one.
+    /// Category and tags have no Dutch version: they are terms that are used in English in Dutch too.
+    /// </summary>
+    public string? TitleNl { get; set; }
+    public string? DescriptionNl { get; set; }
     public string Category { get; set; } = string.Empty;
     public string? GitHubUrl { get; set; }
 

@@ -1,3 +1,5 @@
+import { formatDecimal } from '../format.js';
+import { translate as t } from '../language.js';
 import { formatDuration, formatPace, isOnFoot } from './activityFormat.js';
 
 // Turns the measurements of an activity (one per second or so, thousands of them) into what the charts draw: about
@@ -60,7 +62,7 @@ function domain(values, minimumSpan) {
   return [low - pad, high + pad];
 }
 
-const formatKm = (km) => `${km.toFixed(km < 10 ? 2 : 1)} km`;
+const formatKm = (km) => `${formatDecimal(km, km < 10 ? 2 : 1)} km`;
 
 /**
  * Everything the charts and the map need.
@@ -108,22 +110,22 @@ export function buildSeries(streams, activity) {
     const speed = smooth(median(column(streams.speed), 3), 2);
     if (onFoot) {
       const pace = speed.map((v) => (v === null || v < STANDING_SPEED ? null : 1000 / v));
-      series.push({ key: 'pace', label: 'Pace', unit: '/km', values: pace, inverted: true,
+      series.push({ key: 'pace', label: t('Pace', 'Tempo'), unit: '/km', values: pace, inverted: true,
         domain: domain(pace, 60), format: (v) => formatPace(v) });
     } else {
       const kmh = speed.map((v) => (v === null ? null : v * 3.6));
-      series.push({ key: 'speed', label: 'Speed', unit: 'km/h', values: kmh, inverted: false,
-        domain: domain(kmh, 5), format: (v) => `${v.toFixed(1)} km/h` });
+      series.push({ key: 'speed', label: t('Speed', 'Snelheid'), unit: 'km/h', values: kmh, inverted: false,
+        domain: domain(kmh, 5), format: (v) => `${formatDecimal(v, 1)} km/h` });
     }
   }
   if (streams.heartRate) {
     const values = smooth(column(streams.heartRate), 1);
-    series.push({ key: 'heartRate', label: 'Heart rate', unit: 'bpm', values, inverted: false,
+    series.push({ key: 'heartRate', label: t('Heart rate', 'Hartslag'), unit: 'bpm', values, inverted: false,
       domain: domain(values, 20), format: (v) => `${Math.round(v)} bpm` });
   }
   if (streams.altitude) {
     const values = smooth(column(streams.altitude), 2);
-    series.push({ key: 'altitude', label: 'Elevation', unit: 'm', values, inverted: false,
+    series.push({ key: 'altitude', label: t('Elevation', 'Hoogte'), unit: 'm', values, inverted: false,
       domain: domain(values, 10), format: (v) => `${Math.round(v)} m` });
   }
   if (streams.cadence) {
@@ -133,7 +135,7 @@ export function buildSeries(streams, activity) {
     const floor = usual.length > 0 ? usual[Math.floor(usual.length / 2)] * STANDING_CADENCE : 0;
     const values = smooth(median(raw.map((v) => (v === null || v < floor ? null : v)), 3), 2);
     const unit = onFoot ? 'spm' : 'rpm';
-    series.push({ key: 'cadence', label: 'Cadence', unit, values, inverted: false,
+    series.push({ key: 'cadence', label: t('Cadence', 'Cadans'), unit, values, inverted: false,
       domain: domain(values, 10), format: (v) => `${Math.round(v)} ${unit}` });
   }
 

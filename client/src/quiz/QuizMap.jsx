@@ -1,3 +1,5 @@
+import { translate as t } from '../language.js';
+
 /**
  * The map of the quiz, for any region. Without a name anywhere (no <title>, no label): that would give the answer
  * away. Answered states or countries differ in more than the hue: correct is a clearly lighter (dark mode) or darker
@@ -35,7 +37,7 @@ export default function QuizMap({ map, label, mapRef, resolved, cursor, wrongPic
       data-crystal="quiz-map"
       viewBox={viewBox}
       role="application"
-      aria-roledescription="map"
+      aria-roledescription={t('map', 'kaart')}
       aria-label={label}
       aria-describedby={describedBy}
       tabIndex={0}

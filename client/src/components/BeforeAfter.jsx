@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import imageSizes from 'virtual:image-sizes';
+import { useLanguage, useT } from '../language.js';
 import Picture from './Picture.jsx';
 
 const STEP = 5; // Percent per arrow key.
@@ -26,6 +27,8 @@ export function splitPairs(images) {
  * when it has the focus. It starts in the middle.
  */
 export default function BeforeAfter({ before, after }) {
+  const t = useT();
+  const altLang = useLanguage() === 'en' ? undefined : 'en'; // The descriptions of screenshots are in English.
   const [split, setSplit] = useState(50);
   const frameRef = useRef(null);
   const dragging = useRef(false);
@@ -72,27 +75,27 @@ export default function BeforeAfter({ before, after }) {
         onPointerUp={stopDragging}
         onPointerCancel={stopDragging}
       >
-        <Picture className="before-after__image" src={before.url} alt={before.alt} width={size?.[0]}
+        <Picture className="before-after__image" src={before.url} alt={before.alt} lang={altLang} width={size?.[0]}
           height={size?.[1]} draggable={false} />
         <div className="before-after__after">
-          <Picture className="before-after__image" src={after.url} alt={after.alt} draggable={false} />
+          <Picture className="before-after__image" src={after.url} alt={after.alt} lang={altLang} draggable={false} />
         </div>
         <span className={`before-after__label${split < LABEL_ROOM ? ' is-hidden' : ''}`} aria-hidden="true">
-          Before
+          {t('Before', 'Voor')}
         </span>
         <span aria-hidden="true"
           className={`before-after__label before-after__label--after${split > 100 - LABEL_ROOM ? ' is-hidden' : ''}`}>
-          After
+          {t('After', 'Na')}
         </span>
         <div
           className="before-after__divider"
           role="slider"
           tabIndex={0}
-          aria-label="Before and after"
+          aria-label={t('Before and after', 'Voor en na')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={shown}
-          aria-valuetext={`${shown}% before, ${100 - shown}% after`}
+          aria-valuetext={t(`${shown}% before, ${100 - shown}% after`, `${shown}% voor, ${100 - shown}% na`)}
           onKeyDown={handleKeyDown}
         />
       </div>

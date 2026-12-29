@@ -2,15 +2,27 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { applySettings, colours, defaults, readSettings, textSizes } from '../accessibility.js';
 import { applyHandwriting } from '../handwriting.js';
+import { applyLanguage, languages, useLanguage, useT } from '../language.js';
 import useReadAloud from '../hooks/useReadAloud.js';
 import BarIcon from './BarIcon.jsx';
 import Magnifier from './Magnifier.jsx';
 
-const colourLabels = { dark: 'Dark', light: 'Light', contrast: 'High contrast' };
+const colourLabels = (t) => ({ dark: t('Dark', 'Donker'), light: t('Light', 'Licht'), contrast: t('High contrast', 'Hoog contrast') });
 
 // The on/off settings.
-const readingToggles = { readableFont: 'Readable font', textSpacing: 'Text spacing', magnifier: 'Magnifier' };
-const pageToggles = { hideImages: 'Hide images', largeCursor: 'Larger cursor', noMotion: 'Stop motion' };
+const readingToggles = (t) => ({
+  readableFont: t('Readable font', 'Leesbaar lettertype'),
+  textSpacing: t('Text spacing', 'Tekstafstand'),
+  magnifier: t('Magnifier', 'Vergrootglas')
+});
+const pageToggles = (t) => ({
+  hideImages: t('Hide images', 'Afbeeldingen verbergen'),
+  largeCursor: t('Larger cursor', 'Grotere cursor'),
+  noMotion: t('Stop motion', 'Beweging stoppen')
+});
+
+// Each language by its own name, in that language, so a visitor who can't read the other one still finds theirs.
+const languageNames = { en: 'English', nl: 'Nederlands' };
 
 /** The label is the button's name. styles.css shows it as a tooltip, or next to the icon when there is room. */
 function BarButton({ name, label, className = '', children, ...props }) {
@@ -28,11 +40,13 @@ function BarButton({ name, label, className = '', children, ...props }) {
  * The last button, above the menu, folds the bar away. Until the visitor chooses, it is open, except on a phone.
  */
 export default function AccessibilityBar() {
+  const t = useT();
+  const language = useLanguage();
   const { pathname } = useLocation();
   const [settings, setSettings] = useState(readSettings);
   const [openByDefault] = useState(() => window.matchMedia('(min-width: 701px)').matches);
   const [tooltipsOff, setTooltipsOff] = useState(false);
-  const { supported, reading, start, stop } = useReadAloud(pathname);
+  const { supported, reading, start, stop } = useReadAloud(`${pathname} ${language}`); // Stops on another page or language.
   const bar = useRef(null);
   const open = settings.barOpen ?? openByDefault;
 
@@ -80,18 +94,18 @@ export default function AccessibilityBar() {
     <>
       <section
         className={`a11y-bar ${open ? 'is-open' : ''} ${tooltipsOff ? 'has-no-tooltips' : ''}`}
-        aria-label="Accessibility"
+        aria-label={t('Accessibility', 'Toegankelijkheid')}
         ref={bar}
         onPointerOver={() => setTooltipsOff(false)}
         onFocus={() => setTooltipsOff(false)}
       >
         <div className="a11y-bar__options" id="a11y-options" hidden={!open}>
-          <div className="a11y-bar__group" role="group" aria-label="Text size">
+          <div className="a11y-bar__group" role="group" aria-label={t('Text size', 'Tekstgrootte')}>
             {textSizes.map((size, index) => (
               <BarButton
                 key={size}
                 name="textSize"
-                label={`Text size ${size}%`}
+                label={`${t('Text size', 'Tekstgrootte')} ${size}%`}
                 aria-pressed={settings.textSize === size}
                 onClick={() => change('textSize', size)}
               >
@@ -100,35 +114,49 @@ export default function AccessibilityBar() {
             ))}
           </div>
 
-          <div className="a11y-bar__group" role="group" aria-label="Colours">
+          <div className="a11y-bar__group" role="group" aria-label={t('Colours', 'Kleuren')}>
             {colours.map((colour) => (
               <BarButton
                 key={colour}
                 name={colour}
-                label={colourLabels[colour]}
+                label={colourLabels(t)[colour]}
                 aria-pressed={settings.colours === colour}
                 onClick={() => change('colours', colour)}
               />
             ))}
           </div>
 
-          <div className="a11y-bar__group" role="group" aria-label="Reading">
-            {toggleButtons(readingToggles)}
+          <div className="a11y-bar__group" role="group" aria-label={t('Reading', 'Lezen')}>
+            {toggleButtons(readingToggles(t))}
             {supported && (
-              <BarButton name="readAloud" label="Read aloud" aria-pressed={reading} onClick={reading ? stop : start} />
+              <BarButton name="readAloud" label={t('Read aloud', 'Voorlezen')} aria-pressed={reading} onClick={reading ? stop : start} />
             )}
           </div>
 
-          <div className="a11y-bar__group" role="group" aria-label="Images, cursor and motion">
-            {toggleButtons(pageToggles)}
+          <div className="a11y-bar__group" role="group" aria-label={t('Images, cursor and motion', 'Afbeeldingen, cursor en beweging')}>
+            {toggleButtons(pageToggles(t))}
           </div>
 
-          <BarButton name="reset" label="Reset" onClick={reset} />
+          <div className="a11y-bar__group" role="group" aria-label={t('Language', 'Taal')}>
+            {languages.map((code) => (
+              <BarButton
+                key={code}
+                name="language"
+                label={<span lang={code}>{languageNames[code]}</span>}
+                aria-pressed={language === code}
+                onClick={() => applyLanguage(code)}
+              >
+                <span aria-hidden="true">{code.toUpperCase()}</span>
+              </BarButton>
+            ))}
+          </div>
+
+          <BarButton name="reset" label={t('Reset', 'Herstellen')} onClick={reset} />
         </div>
 
         <BarButton
           name="toggle"
-          label="Accessibility"
+          label={t('Accessibility', 'Toegankelijkheid')}
           aria-expanded={open}
           aria-controls="a11y-options"
           onClick={() => change('barOpen', !open)}

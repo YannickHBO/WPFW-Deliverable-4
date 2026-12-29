@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useGoWithNotice } from './Notice.jsx';
+import { useT } from '../language.js';
 
 /** The role that says most about what the account can do. An Editor or Admin also has the role Gast. */
 const mainRole = (roles) => ['Admin', 'Editor', 'Gast'].find((role) => roles.includes(role));
@@ -9,6 +10,7 @@ const mainRole = (roles) => ['Admin', 'Editor', 'Gast'].find((role) => roles.inc
  * The account part of the menu: Sign in (that page also links to registration), or who is signed in and Sign out.
  */
 export default function AccountMenu() {
+  const t = useT();
   const { user, logout } = useAuth();
   const goTo = useGoWithNotice();
 
@@ -17,7 +19,7 @@ export default function AccountMenu() {
   if (user === null) {
     return (
       <li className="nav-account">
-        <NavLink to="/login">Sign in</NavLink>
+        <NavLink to="/login">{t('Sign in', 'Inloggen')}</NavLink>
       </li>
     );
   }
@@ -25,21 +27,24 @@ export default function AccountMenu() {
   async function handleLogout() {
     try {
       await logout();
-      goTo('/', 'You are signed out.');
+      goTo('/', t('You are signed out.', 'Je bent uitgelogd.'));
     } catch {
-      goTo('/', 'Signing out did not work, so you are still signed in. Wait a moment and try again.');
+      goTo('/', t(
+        'Signing out did not work, so you are still signed in. Wait a moment and try again.',
+        'Uitloggen is niet gelukt, dus je bent nog ingelogd. Wacht even en probeer het opnieuw.'
+      ));
     }
   }
 
   return (
     <li className="nav-account">
       <p>
-        Signed in as <strong>{user.email}</strong>
+        {t('Signed in as', 'Ingelogd als')} <strong>{user.email}</strong>
         <br />
-        Role: <strong>{mainRole(user.roles)}</strong>
+        {t('Role', 'Rol')}: <strong>{mainRole(user.roles)}</strong>
       </p>
       <button type="button" className="button" onClick={handleLogout}>
-        Sign out
+        {t('Sign out', 'Uitloggen')}
       </button>
     </li>
   );

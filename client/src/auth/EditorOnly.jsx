@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ApiError } from '../api/client.js';
+import { useT } from '../language.js';
 import { useAuth } from './AuthContext.jsx';
 
 /**
@@ -8,6 +9,7 @@ import { useAuth } from './AuthContext.jsx';
  * for security: the API checks the role itself.
  */
 export default function EditorOnly({ children }) {
+  const t = useT();
   const { user, canEdit } = useAuth();
   const { pathname } = useLocation();
 
@@ -18,13 +20,13 @@ export default function EditorOnly({ children }) {
   }, [canEdit]);
 
   if (canEdit || isOpen) return children;
-  if (user === undefined) return <p role="status">Checking your account...</p>;
+  if (user === undefined) return <p role="status">{t('Checking your account...', 'Je account controleren...')}</p>;
 
   if (user === null) {
     return (
       <p role="alert">
         {new ApiError(401).message}{' '}
-        <Link to="/login" state={{ from: pathname }} className="text-link">Sign in</Link>
+        <Link to="/login" state={{ from: pathname }} className="text-link">{t('Sign in', 'Inloggen')}</Link>
       </p>
     );
   }

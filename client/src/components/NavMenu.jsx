@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import AccountMenu from './AccountMenu.jsx';
+import { useT } from '../language.js';
 
+// Whoami is the name of a command, so it stays the same in Dutch.
 const links = [
-  { to: '/whoami', label: 'Whoami' },
-  { to: '/projects', label: 'Projects' },
-  { to: '/blog', label: 'Blog' },
-  { to: '/contact', label: 'Contact' }
+  { to: '/whoami', label: ['Whoami', 'Whoami'] },
+  { to: '/projects', label: ['Projects', 'Projecten'] },
+  { to: '/blog', label: ['Blog', 'Blog'] },
+  { to: '/contact', label: ['Contact', 'Contact'] }
 ];
 
 export default function NavMenu() {
+  const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const navRef = useRef(null);
   const toggleRef = useRef(null);
@@ -40,13 +43,13 @@ export default function NavMenu() {
   }, [isOpen]);
 
   return (
-    <nav className="top-nav" aria-label="Main navigation" ref={navRef}>
+    <nav className="top-nav" aria-label={t('Main navigation', 'Hoofdmenu')} ref={navRef}>
       <button
         ref={toggleRef}
         className="menu-toggle"
         data-crystal="menu-toggle"
         type="button"
-        aria-label="Toggle navigation"
+        aria-label={t('Toggle navigation', 'Menu openen of sluiten')}
         aria-expanded={isOpen}
         aria-controls="site-nav-menu"
         onClick={() => setIsOpen((open) => !open)}
@@ -59,7 +62,7 @@ export default function NavMenu() {
       <ul className={`nav-menu${isOpen ? ' open' : ''}`} id="site-nav-menu" data-crystal="nav-menu">
         {links.map((link) => (
           <li key={link.to}>
-            <NavLink to={link.to}>{link.label}</NavLink>
+            <NavLink to={link.to}>{t(...link.label)}</NavLink>
           </li>
         ))}
         <AccountMenu />

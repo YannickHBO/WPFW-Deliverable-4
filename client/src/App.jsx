@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { useT } from './language.js';
 import Layout from './components/Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import WhoamiPage from './pages/WhoamiPage.jsx';
@@ -36,17 +37,20 @@ const TrainingDemoPage = lazy(() => import('./pages/TrainingDemoPage.jsx'));
 // The demo: the real running pages on made-up data, inside one layout that keeps the visitor's changes and the tour.
 const DemoLayout = lazy(() => import('./pages/DemoLayout.jsx'));
 
-const loadingPage = (
-  <main className="page-content">
-    <p className="load-message is-loading" role="status">Loading the page...</p>
-  </main>
-);
+/** Shown while the file of a page loads. */
+function Loading({ quiz = false }) {
+  const t = useT();
+  return (
+    <main className="page-content">
+      <p className="load-message is-loading" role="status">
+        {quiz ? t('Loading the quiz...', 'De quiz laden...') : t('Loading the page...', 'De pagina laden...')}
+      </p>
+    </main>
+  );
+}
 
-const loadingQuiz = (
-  <main className="page-content">
-    <p className="load-message is-loading" role="status">Loading the quiz...</p>
-  </main>
-);
+const loadingPage = <Loading />;
+const loadingQuiz = <Loading quiz />;
 
 export default function App() {
   return (

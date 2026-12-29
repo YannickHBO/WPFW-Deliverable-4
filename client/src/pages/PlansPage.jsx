@@ -9,6 +9,7 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate } from '../format.js';
+import { translate as t, useLanguage, useT } from '../language.js';
 
 function todayIso() {
   const now = new Date();
@@ -16,8 +17,8 @@ function todayIso() {
 }
 
 function status(plan, today) {
-  if (today < plan.startDate) return 'Upcoming';
-  return today <= plan.endDate ? 'Running' : 'Finished';
+  if (today < plan.startDate) return t('Upcoming', 'Gepland');
+  return today <= plan.endDate ? t('Running', 'Bezig') : t('Finished', 'Afgerond');
 }
 
 /**
@@ -25,11 +26,14 @@ function status(plan, today) {
  * score of each finished one. Editors also see the unpublished plans, and add a new plan here.
  */
 export default function PlansPage() {
-  useDocumentTitle('Plans');
+  const t = useT();
+  useDocumentTitle(t('Plans', "Schema's"));
   const { demo, paths, getPlans } = useDataSource();
   const canEdit = useAuth().canEdit && !demo;
-  // canEdit as the "id": an editor also gets the plans that aren't published, so the list loads again on sign-in.
-  const { data, status: loadStatus, reload } = useApiData(getPlans, canEdit);
+  // canEdit as the "id": an editor also gets the plans that aren't published, so the list loads again on sign-in. The
+  // demo's plan names come in the language of the site: there the language is the "id".
+  const language = useLanguage();
+  const { data, status: loadStatus, reload } = useApiData(getPlans, demo ? language : canEdit);
   const today = todayIso();
   const plans = loadStatus === 'success' ? data : [];
   const best = Math.max(-1, ...plans.map((plan) => plan.score?.score ?? -1));
@@ -37,26 +41,26 @@ export default function PlansPage() {
 
   return (
     <main className="page-content training-page plans-page">
-      <h1>Plans</h1>
+      <h1>{t('Plans', "Schema's")}</h1>
       <RunningNav />
       {demo && <DemoTour />}
       {!demo && (canEdit || plans.length > 0) && (
         <p className="training-page__try">
           {canEdit
-            ? <Link to="/training/new" className="button">New plan</Link>
-            : <Link to="/training/demo/activities" className="button button--secondary">Try it</Link>}
+            ? <Link to="/training/new" className="button">{t('New plan', 'Nieuw schema')}</Link>
+            : <Link to="/training/demo/activities" className="button button--secondary">{t('Try it', 'Probeer het')}</Link>}
         </p>
       )}
       {loadStatus === 'empty'
-        ? <NothingYet what="plans" />
-        : <LoadMessage status={loadStatus} what="training plans" onRetry={reload} />}
+        ? <NothingYet what={['plans', "schema's"]} />
+        : <LoadMessage status={loadStatus} what="training plans" whatNl="de trainingsschema's" onRetry={reload} />}
       {loadStatus === 'success' && (
         <div className="table-scroll">
           <table className="data-table plans-table">
             <thead>
               <tr>
-                <th scope="col">Plan</th>
-                <th scope="col">Dates</th>
+                <th scope="col">{t('Plan', 'Schema')}</th>
+                <th scope="col">{t('Dates', 'Periode')}</th>
                 <th scope="col">Status</th>
                 {withScores && <th scope="col">Score</th>}
               </tr>
@@ -72,7 +76,7 @@ export default function PlansPage() {
                   <td className="plans-table__dates">{formatDate(plan.startDate)} – {formatDate(plan.endDate)}</td>
                   <td>
                     {status(plan, today)}
-                    {canEdit && !plan.isPublished && <span className="activity-flag">Not published</span>}
+                    {canEdit && !plan.isPublished && <span className="activity-flag">{t('Not published', 'Niet gepubliceerd')}</span>}
                   </td>
                   {withScores && <td><ScoreCell score={plan.score} isBest={plan.score?.score === best && best >= 0} /></td>}
                 </tr>
@@ -91,7 +95,7 @@ function ScoreCell({ score, isBest }) {
   return (
     <span className="plans-table__score">
       <strong>{score.score ?? '–'}</strong>
-      {isBest && <span className="plans-table__best">best</span>}
+      {isBest && <span className="plans-table__best">{t('best', 'beste')}</span>}
       {score.tags.map((tag) => <span key={tag} className="activity-flag">{eventName(tag)}</span>)}
     </span>
   );

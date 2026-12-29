@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { isUploadedPhoto, uploadPhoto } from '../api/photos.js';
 import { shrinkPhoto } from '../photoUpload.js';
 import FormField from './FormField.jsx';
+import { imageNoun } from '../imageFields.js';
+import { useT } from '../language.js';
 
 const MAX_PHOTOS = 10; // The same limit as the API.
 
@@ -30,7 +32,8 @@ export default function PhotoFields({
   keepPng = false,
   pairs = false
 }) {
-  const Noun = noun[0].toUpperCase() + noun.slice(1);
+  const t = useT();
+  const [one, more, One, More] = imageNoun(noun);
   const legendRef = useRef(null);
   const fileRef = useRef(null);
   const nextKey = useRef(images.length);
@@ -59,7 +62,7 @@ export default function PhotoFields({
     const first = rows.length;
     let stored = 0;
     for (const [index, file] of files.entries()) {
-      setProgress(`Uploading ${index + 1} of ${files.length}...`);
+      setProgress(t(`Uploading ${index + 1} of ${files.length}...`, `Uploaden: ${index + 1} van ${files.length}...`));
       try {
         const { url } = await uploadPhoto(await shrinkPhoto(file, { keepPng }));
         setRows((current) => [...current, { key: nextKey.current++, url, alt: '' }]);
@@ -76,10 +79,12 @@ export default function PhotoFields({
 
   return (
     <fieldset className="photo-fields">
-      <legend ref={legendRef} tabIndex={-1}>{Noun}s (optional)</legend>
+      <legend ref={legendRef} tabIndex={-1}>{More} {t('(optional)', '(optioneel)')}</legend>
       <p className="form-hint">
-        At most {MAX_PHOTOS}, shown in this order. {upload ? `Upload a ${noun}, or use` : 'Use'} an address on this
-        site, such as {example}, or a full address that starts with https://.
+        {t(
+          `At most ${MAX_PHOTOS}, shown in this order. ${upload ? `Upload a ${one}, or use` : 'Use'} an address on this site, such as ${example}, or a full address that starts with https://.`,
+          `Hoogstens ${MAX_PHOTOS}, in deze volgorde getoond. ${upload ? `Upload een ${one}, of gebruik` : 'Gebruik'} een adres op deze site, zoals ${example}, of een volledig adres dat begint met https://.`
+        )}
       </p>
 
       {rows.map((row, index) => (
@@ -87,20 +92,22 @@ export default function PhotoFields({
           {upload && isUploadedPhoto(row.url) ? (
             <>
               <input type="hidden" name={`images[${index}].url`} defaultValue={row.url} />
-              <img className="photo-fields__preview" src={row.url} alt={`${Noun} ${index + 1}`} />
+              <img className="photo-fields__preview" src={row.url} alt={`${One} ${index + 1}`} />
             </>
           ) : (
-            <FormField label={`${Noun} ${index + 1}: address`} name={`images[${index}].url`} maxLength={300}
+            <FormField label={t(`${One} ${index + 1}: address`, `${One} ${index + 1}: adres`)} name={`images[${index}].url`} maxLength={300}
               defaultValue={row.url} error={errors[`images[${index}].url`]} autoFocus={row.isNew} />
           )}
-          <FormField label={`${Noun} ${index + 1}: what is in the ${noun}`} name={`images[${index}].alt`}
-            maxLength={300} hint={`For visitors who can't see the ${noun}.`}
+          {/* In English, also on the Dutch site: the galleries mark the descriptions as English (lang). */}
+          <FormField label={t(`${One} ${index + 1}: what is in the ${one}`, `${One} ${index + 1}: wat staat er op de ${one}`)}
+            name={`images[${index}].alt`} lang="en" maxLength={300}
+            hint={t(`In English, for visitors who can't see the ${one}.`, `In het Engels, voor bezoekers die de ${one} niet kunnen zien.`)}
             defaultValue={row.alt} error={errors[`images[${index}].alt`]} />
           {pairs && index > 0 && (
             <AfterCheck index={index} noun={noun} row={row} error={errors[`images[${index}].isAfter`]} />
           )}
           <button type="button" className="button button--secondary" onClick={() => removeRow(row.key)}>
-            Remove {noun} {index + 1}
+            {t(`Remove ${one} ${index + 1}`, `${One} ${index + 1} verwijderen`)}
           </button>
         </div>
       ))}
@@ -113,12 +120,12 @@ export default function PhotoFields({
                 aria-hidden="true" onChange={uploadFiles} />
               <button type="button" className="button" disabled={Boolean(progress)}
                 onClick={() => fileRef.current.click()}>
-                {progress || `Upload ${noun}s`}
+                {progress || t(`Upload ${more}`, `${More} uploaden`)}
               </button>
             </>
           )}
           <button type="button" className="button button--secondary" onClick={addRow}>
-            {upload ? 'Add by address' : `Add ${noun}`}
+            {upload ? t('Add by address', 'Toevoegen via adres') : t(`Add ${one}`, `${One} toevoegen`)}
           </button>
         </div>
       )}
@@ -129,6 +136,8 @@ export default function PhotoFields({
 
 /** Ticked: this image and the one above it are one before/after slider. */
 function AfterCheck({ index, noun, row, error }) {
+  const t = useT();
+  const [one] = imageNoun(noun);
   const id = `field-images[${index}].isAfter`;
   return (
     <div>
@@ -136,7 +145,8 @@ function AfterCheck({ index, noun, row, error }) {
         <input id={id} name={`images[${index}].isAfter`} type="checkbox" defaultChecked={row.isAfter}
           aria-invalid={Boolean(error)} aria-describedby={`${id}-error`} />
         <label htmlFor={id}>
-          After<span className="is-visually-hidden"> version of {noun} {index}</span>
+          {t('After', 'Na')}
+          <span className="is-visually-hidden">{t(` version of ${one} ${index}`, `-versie van ${one} ${index}`)}</span>
         </label>
       </div>
       <p className="form-error" id={`${id}-error`} hidden={!error}>{error}</p>

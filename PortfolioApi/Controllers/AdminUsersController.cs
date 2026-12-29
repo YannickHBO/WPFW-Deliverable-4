@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.Auth;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Services;
 
 namespace PortfolioApi.Controllers;
@@ -40,7 +41,8 @@ public class AdminUsersController(IUserAdminService userAdminService) : Controll
             GrantEditorStatus.Granted => Ok(result.User),
             GrantEditorStatus.UserNotFound => NotFound(),
             _ => Problem(statusCode: StatusCodes.Status409Conflict,
-                title: "Only a user with just the role Gast can be made Editor.")
+                title: Language.Pick("Only a user with just the role Gast can be made Editor.",
+                    "Alleen een gebruiker met alleen de rol Gast kan Editor worden."))
         };
     }
 }

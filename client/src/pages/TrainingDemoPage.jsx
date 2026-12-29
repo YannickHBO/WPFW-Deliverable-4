@@ -9,6 +9,7 @@ import useOpenDay from '../activities/useOpenDay.js';
 import LoadMessage from '../components/LoadMessage.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate } from '../format.js';
+import { translate as t, useT } from '../language.js';
 
 /** Beyond this many moves, only a run's last one is kept: the request carries them all. */
 const MAX_MOVES = 200;
@@ -24,7 +25,8 @@ function compact(moves) {
  * suggestions and the score are the real ones on the server; what the visitor changes stays in this tab (DemoLayout).
  */
 export default function TrainingDemoPage() {
-  useDocumentTitle('Training demo');
+  const t = useT();
+  useDocumentTitle(t('Training demo', 'Trainingsdemo'));
   const { plan, planStatus, retryPlan, commit, done, mark } = useDemo();
   const [error, setError] = useState('');
   const opened = useOpenDay(null);
@@ -61,12 +63,12 @@ export default function TrainingDemoPage() {
       <RunningNav />
       <DemoTour />
       {planStatus !== 'success' ? (
-        <LoadMessage status={planStatus} what="demo" onRetry={retryPlan} />
+        <LoadMessage status={planStatus} what="demo" whatNl="de demo" onRetry={retryPlan} />
       ) : (
         <section className="training-plan" aria-labelledby="plan-title">
           <h2 id="plan-title">{plan.summary.name}</h2>
           <p className="training-plan__dates">
-            {formatDate(plan.summary.startDate)} – {formatDate(plan.summary.endDate)} · {plan.summary.weekCount} weeks
+            {formatDate(plan.summary.startDate)} – {formatDate(plan.summary.endDate)} · {plan.summary.weekCount} {t('weeks', 'weken')}
           </p>
           {plan.summary.score && <PlanScore summary={plan.summary} plans={[]} />}
           {error && <p className="form-message is-error" role="alert">{error}</p>}
@@ -110,7 +112,7 @@ function AssignButton({ runs, onAssign, hinted }) {
       className={`button button--secondary${hinted ? ' is-hinted' : ''}`}
       onClick={() => onAssign(suggested.map((run) => ({ runId: run.id, date: run.suggestedDate })))}
     >
-      Assign {suggested.length}
+      {t(`Assign ${suggested.length}`, `${suggested.length} toewijzen`)}
     </button>
   );
 }

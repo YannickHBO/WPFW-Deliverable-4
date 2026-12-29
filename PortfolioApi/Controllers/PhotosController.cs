@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.Auth;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Photos;
 using PortfolioApi.Services;
 
@@ -31,12 +32,13 @@ public class PhotosController(IPhotoService photoService) : ControllerBase
     {
         if (file is null || file.Length == 0)
         {
-            ModelState.AddModelError(nameof(file), "Choose an image.");
+            ModelState.AddModelError(nameof(file), Language.Pick("Choose an image.", "Kies een afbeelding."));
             return ValidationProblem();
         }
         if (file.Length > PhotoRules.MaxBytes)
             return Problem(statusCode: StatusCodes.Status413PayloadTooLarge,
-                title: $"An image may be at most {PhotoRules.MaxBytes / (1024 * 1024)} MB.");
+                title: Language.Pick($"An image may be at most {PhotoRules.MaxBytes / (1024 * 1024)} MB.",
+                    $"Een afbeelding mag hoogstens {PhotoRules.MaxBytes / (1024 * 1024)} MB zijn."));
 
         using var memory = new MemoryStream((int)file.Length);
         await file.CopyToAsync(memory);

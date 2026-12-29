@@ -1,3 +1,5 @@
+import { getLanguage, translate as t } from '../language.js';
+
 /**
  * A loaded map file (see regions.js) with every state or country by its code as well, such as
  * map.byCode.OH.name === 'Ohio'.
@@ -7,11 +9,25 @@ export const indexMap = (module) => ({
   byCode: Object.fromEntries(module.areas.map((area) => [area.code, area]))
 });
 
-/** 133400 ms becomes "2:13.4". */
+/** The Dutch names of countries, from the browser itself. Undefined in a browser without them: then English. */
+const dutchNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['nl'], { type: 'region' }) : undefined;
+
+/**
+ * The name of a state or country in the language of the page. Countries have a country code (ISO 3166), so the
+ * browser knows their Dutch name; US states keep their English name, as in Dutch.
+ */
+export function areaName(area, region) {
+  if (getLanguage() !== 'nl' || !region.countries || !dutchNames) return area.name;
+  const name = dutchNames.of(area.code);
+  return name && name !== area.code ? name : area.name;
+}
+
+/** 133400 ms becomes "2:13.4", in Dutch "2:13,4". */
 export function formatTime(ms) {
   const tenths = Math.floor(ms / 100);
   const seconds = Math.floor(tenths / 10) % 60;
-  return `${Math.floor(tenths / 600)}:${String(seconds).padStart(2, '0')}.${tenths % 10}`;
+  const point = getLanguage() === 'nl' ? ',' : '.';
+  return `${Math.floor(tenths / 600)}:${String(seconds).padStart(2, '0')}${point}${tenths % 10}`;
 }
 
 /** The running clock: whole seconds, "2:13". */
@@ -22,8 +38,8 @@ export const formatScore = ({ correct, total, timeMs }) => (correct === total ? 
 
 /** The same rule as the API: exactly 3 letters (A to Z) or digits, like on an arcade machine. */
 export function findNicknameError(nickname) {
-  if (nickname.length !== 3) return 'Use exactly 3 characters.';
-  if (!/^[A-Za-z0-9]{3}$/.test(nickname)) return 'Use only letters A to Z or digits.';
+  if (nickname.length !== 3) return t('Use exactly 3 characters.', 'Gebruik precies 3 tekens.');
+  if (!/^[A-Za-z0-9]{3}$/.test(nickname)) return t('Use only letters A to Z or digits.', 'Gebruik alleen de letters A tot Z of cijfers.');
   return '';
 }
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.Auth;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Services;
 
 namespace PortfolioApi.Controllers;
@@ -98,7 +99,7 @@ public class TrainingPlansController(ITrainingPlanService planService, IAuthoriz
     private bool StartsOnMonday(DateOnly startDate)
     {
         if (startDate.DayOfWeek == DayOfWeek.Monday) return true;
-        ModelState.AddModelError("StartDate", "The plan starts on a Monday.");
+        ModelState.AddModelError("StartDate", Language.Pick("The plan starts on a Monday.", "Het schema begint op een maandag."));
         return false;
     }
 

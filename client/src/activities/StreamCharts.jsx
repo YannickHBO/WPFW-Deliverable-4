@@ -1,3 +1,5 @@
+import { formatNumber } from '../format.js';
+import { translate, useT } from '../language.js';
 import { useId, useState } from 'react';
 import { formatDuration, formatPace } from './activityFormat.js';
 import { niceStep } from './streamSeries.js';
@@ -57,12 +59,16 @@ const areaPath = (stretches, bottom) =>
 
 /** "from 4:48 to 6:10 /km, 5:21 on average" for a screen reader. */
 function describe(series) {
+  const t = translate;
   const values = series.values.filter((v) => v !== null);
-  if (values.length === 0) return `${series.label}: no measurements.`;
+  if (values.length === 0) return t(`${series.label}: no measurements.`, `${series.label}: geen metingen.`);
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
   const [low, high] = [Math.min(...values), Math.max(...values)];
   const [fastest, slowest] = series.inverted ? [low, high] : [high, low];
-  return `${series.label}: from ${series.format(slowest)} to ${series.format(fastest)}, ${series.format(mean)} on average.`;
+  return t(
+    `${series.label}: from ${series.format(slowest)} to ${series.format(fastest)}, ${series.format(mean)} on average.`,
+    `${series.label}: van ${series.format(slowest)} tot ${series.format(fastest)}, gemiddeld ${series.format(mean)}.`
+  );
 }
 
 /** A dot in the colour of a measurement, next to its name or value. */
@@ -94,6 +100,7 @@ function tableRows(data) {
  * @param onHover (bucket | null) => void
  */
 export default function StreamCharts({ data, hover, onHover }) {
+  const t = useT();
   const [ref, width] = useWidth();
   const readoutId = useId();
   // Pace (or speed) and heart rate to start with: four lines at once is a lot to read. The others are a click away.
@@ -157,7 +164,7 @@ export default function StreamCharts({ data, hover, onHover }) {
   return (
     <div className="stream-charts">
       {/* One button per measurement: pressed = on the chart. The last one stays on: an empty chart says nothing. */}
-      <div className="stream-charts__choice" role="group" aria-label="Lines on the chart">
+      <div className="stream-charts__choice" role="group" aria-label={t('Lines on the chart', 'Lijnen in de grafiek')}>
         {data.series.map((series) => {
           const on = shown.has(series.key);
           return (
@@ -196,7 +203,10 @@ export default function StreamCharts({ data, hover, onHover }) {
         className="stream-charts__plots"
         tabIndex={0}
         role="group"
-        aria-label={`Chart along the ${data.axis === 'distance' ? 'distance' : 'time'}.${single ? '' : ' Every line has its own scale, from its lowest to its highest value; for pace, faster is higher.'} Arrow keys move the cursor and read out the values, Shift moves faster, Home and End go to the start and the end.`}
+        aria-label={t(
+          `Chart along the ${data.axis === 'distance' ? 'distance' : 'time'}.${single ? '' : ' Every line has its own scale, from its lowest to its highest value; for pace, faster is higher.'} Arrow keys move the cursor and read out the values, Shift moves faster, Home and End go to the start and the end.`,
+          `Grafiek langs de ${data.axis === 'distance' ? 'afstand' : 'tijd'}.${single ? '' : ' Elke lijn heeft een eigen schaal, van de laagste tot de hoogste waarde; bij tempo is sneller hoger.'} Met de pijltjestoetsen beweeg je de cursor en hoor je de waarden, Shift gaat sneller, Home en End gaan naar het begin en het eind.`
+        )}
         aria-describedby={readoutId}
         onPointerMove={(event) => onHover(bucketAt(event.clientX))}
         onPointerLeave={() => onHover(null)}
@@ -231,7 +241,7 @@ export default function StreamCharts({ data, hover, onHover }) {
           {xTicks.map((tick) => (
             // Without a y-axis the first label starts at the edge: centred, it would be cut off.
             <text key={tick} className="stream-chart__tick" x={xPixel(tick)} y={bottom + 16} textAnchor={xPixel(tick) < 30 ? 'start' : 'middle'}>
-              {data.axis === 'distance' ? `${Number(tick.toFixed(2))} km` : formatDuration(tick)}
+              {data.axis === 'distance' ? `${formatNumber(tick, 2)} km` : formatDuration(tick)}
             </text>
           ))}
 
@@ -247,12 +257,12 @@ export default function StreamCharts({ data, hover, onHover }) {
       </div>
 
       <details className="stream-charts__table">
-        <summary>Show the chart as a table</summary>
+        <summary>{t('Show the chart as a table', 'Toon de grafiek als tabel')}</summary>
         <div className="table-scroll">
           <table className="data-table">
             <thead>
               <tr>
-                <th scope="col">{data.axis === 'distance' ? 'Distance' : 'Time'}</th>
+                <th scope="col">{data.axis === 'distance' ? t('Distance', 'Afstand') : t('Time', 'Tijd')}</th>
                 {data.series.map((s) => <th key={s.key} scope="col">{s.label}</th>)}
               </tr>
             </thead>

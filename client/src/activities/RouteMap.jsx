@@ -1,3 +1,4 @@
+import { useT } from '../language.js';
 import { useMemo } from 'react';
 import { routeSegments } from './streamSeries.js';
 import useWidth from './useWidth.js';
@@ -21,6 +22,7 @@ const markerStep = (km) => (km <= 12 ? 1 : km <= 30 ? 5 : 10);
  * @param label what the map shows, for a screen reader
  */
 export default function RouteMap({ streams, data, hover, onHover, label }) {
+  const t = useT();
   const [ref, width] = useWidth();
   const segments = useMemo(() => routeSegments(streams), [streams]);
 
@@ -139,8 +141,8 @@ export default function RouteMap({ streams, data, hover, onHover, label }) {
         </g>
       </svg>
       <figcaption className="route-map__legend">
-        <span><svg width="14" height="14" aria-hidden="true"><circle className="route-map__start" cx="7" cy="7" r="5" /></svg> Start of the line</span>
-        <span><svg width="14" height="14" aria-hidden="true"><rect className="route-map__finish" x="2" y="2" width="10" height="10" /></svg> End of the line</span>
+        <span><svg width="14" height="14" aria-hidden="true"><circle className="route-map__start" cx="7" cy="7" r="5" /></svg> {t('Start of the line', 'Begin van de lijn')}</span>
+        <span><svg width="14" height="14" aria-hidden="true"><rect className="route-map__finish" x="2" y="2" width="10" height="10" /></svg> {t('End of the line', 'Eind van de lijn')}</span>
       </figcaption>
     </figure>
   );

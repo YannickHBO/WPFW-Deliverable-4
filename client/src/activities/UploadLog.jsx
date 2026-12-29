@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { formatDate } from '../format.js';
 import { formatDistance, sportName } from './activityFormat.js';
+import { translate, useT } from '../language.js';
 
 /** What one answer of the API means. `stop`: the files after it would fail for the same reason. */
 export function explain(error) {
   switch (error.status) {
     case 409:
-      return { outcome: 'duplicate', text: 'Uploaded before' };
+      return { outcome: 'duplicate', text: translate('Uploaded before', 'Al eerder geüpload') };
     case 400:
     case 413:
       return { outcome: 'refused', text: error.title ?? error.message };
@@ -19,23 +20,34 @@ export function explain(error) {
 }
 
 export function describe(activity) {
-  const parts = [`${sportName(activity.sport, activity.subSport)} on ${formatDate(activity.startTime)}`];
-  if (activity.isIndoor) parts.push('indoors, without positions');
+  const t = translate;
+  const parts = [t(
+    `${sportName(activity.sport, activity.subSport)} on ${formatDate(activity.startTime)}`,
+    `${sportName(activity.sport, activity.subSport)} op ${formatDate(activity.startTime)}`
+  )];
+  if (activity.isIndoor) parts.push(t('indoors, without positions', 'binnen, zonder posities'));
   else {
     parts.push(formatDistance(activity.distanceM));
-    if (!activity.hasRoute) parts.push('no route left after the privacy zone');
+    if (!activity.hasRoute) parts.push(t('no route left after the privacy zone', 'geen route over na de privacyzone'));
   }
   return parts.join(', ');
 }
 
-const outcomeLabels = { stored: 'stored', duplicate: 'skipped', refused: 'refused' };
+const outcomeLabels = {
+  stored: ['stored', 'opgeslagen'],
+  duplicate: ['skipped', 'overgeslagen'],
+  refused: ['refused', 'geweigerd']
+};
 
 /**
  * The results as a terminal: a fixed height, scrolling by. It follows the newest line, until I scroll up to read;
  * scrolling back to the bottom follows again. Screen readers get the summary once, at the end, instead of every line.
  */
 export default function UploadLog({ results, names, running }) {
+  const t = useT();
   const total = names.length;
+  const labels = Object.fromEntries(Object.entries(outcomeLabels).map(([key, label]) => [key, t(...label)]));
+  const labelWidth = Math.max(...Object.values(labels).map((label) => label.length));
   // Every name as wide as the longest of the batch, known from the start: the columns line up and never shift.
   const nameWidth = Math.max(0, ...names.map((name) => name.length));
   const log = useRef(null);
@@ -52,13 +64,13 @@ export default function UploadLog({ results, names, running }) {
   }
 
   return (
-    <div ref={log} className="upload-log" tabIndex={0} aria-label="Upload log" onScroll={scrolled}>
-      <div className="upload-log__line upload-log__prompt">$ upload {total} {total === 1 ? 'file' : 'files'}</div>
+    <div ref={log} className="upload-log" tabIndex={0} aria-label={t('Upload log', 'Uploadlog')} onScroll={scrolled}>
+      <div className="upload-log__line upload-log__prompt">$ upload {total} {total === 1 ? t('file', 'bestand') : t('files', 'bestanden')}</div>
       {results.map((result, index) => (
         <div key={index} className={`upload-log__line is-${result.outcome}`}>
           <span className="upload-log__count">[{String(index + 1).padStart(width)}/{total}]</span>{' '}
           {result.name.padEnd(nameWidth)}{' '}
-          <span className="upload-log__outcome">{outcomeLabels[result.outcome].padEnd(7)}</span>{' '}
+          <span className="upload-log__outcome">{labels[result.outcome].padEnd(labelWidth)}</span>{' '}
           {result.text}
         </div>
       ))}

@@ -1,5 +1,22 @@
-// Formatting of API values for the screen. Dates are shown as ISO 8601 (year-month-day) everywhere: one order that
-// can't be misread, the same as the API sends them. Split by hand, so they never shift by a timezone.
+import { getLanguage } from './language.js';
+
+// Formatting of API values for the screen. Dates are shown as ISO 8601 (year-month-day) everywhere, in both languages:
+// one order that can't be misread, the same as the API sends them. Split by hand, so they never shift by a timezone.
+// Called while a component renders, so they follow the language that component uses (useT, language.js).
+
+/** The locale for the browser's own formatting: names of weekdays and decimal separators. */
+const locale = () => (getLanguage() === 'nl' ? 'nl-NL' : 'en-US');
+
+/**
+ * A number with a fixed number of decimals, with a decimal comma in Dutch: 5.2 or 5,2. No thousands separators, so it
+ * reads the same as before in English.
+ */
+export const formatDecimal = (value, digits) =>
+  value.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+
+/** At most maxDigits decimals, without zeros at the end: 2.5 or 2,5, and 3 for 3.00. */
+export const formatNumber = (value, maxDigits) =>
+  value.toLocaleString(locale(), { maximumFractionDigits: maxDigits, useGrouping: false });
 
 /** "2026-11-01T18:00:00" or "2026-11-01" as "2026-11-01". */
 export const formatDate = (isoDate) => isoDate.slice(0, 10);
@@ -7,10 +24,10 @@ export const formatDate = (isoDate) => isoDate.slice(0, 10);
 /** "2024-12-01" as "2024-12". Used for projects, whose dates are month precision. */
 export const formatMonthYear = (isoDate) => isoDate.slice(0, 7);
 
-/** "2026-11-01" as "Sun", or with long: true as "Sunday". */
+/** "2026-11-01" as "Sun" ("zo"), or with long: true as "Sunday" ("zondag"). */
 export function formatWeekday(isoDate, { long = false } = {}) {
   const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('en-US', { weekday: long ? 'long' : 'short' });
+  return new Date(year, month - 1, day).toLocaleDateString(locale(), { weekday: long ? 'long' : 'short' });
 }
 
 /** "2026-11-01" as "Sunday 2026-11-01": for a single day, where the weekday helps. */

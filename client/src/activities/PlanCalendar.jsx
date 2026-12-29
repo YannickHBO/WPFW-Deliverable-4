@@ -1,17 +1,24 @@
 import { useMemo, useState } from 'react';
-import { formatDate } from '../format.js';
+import { formatDate, formatDecimal } from '../format.js';
+import { translate as t, useLanguage } from '../language.js';
 import { runTypeBookName, runTypeCode, runTypeFamily, runTypeName } from './activityFormat.js';
 import { EventIcon, eventKinds, eventName, eventsOn, NoteIcon } from './EventIcon.jsx';
 import { VerdictMark, verdictLabel } from './RunGrade.jsx';
 
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const weekdays = { en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], nl: ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'] };
+const weekdayNames = {
+  en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  nl: ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag']
+};
+const monthNames = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  nl: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
+};
 const dragType = 'application/x-plan-runs';
 
 // The grades in the key, as the calendar marks them.
-const grades = [['on_target', 'heart rate on target'], ['partly', 'partly'], ['off_target', 'off target'],
-  ['not_judged', 'not graded']];
+const grades = [['on_target', ['heart rate on target', 'hartslag op schema']], ['partly', ['partly', 'deels']],
+  ['off_target', ['off target', 'niet op schema']], ['not_judged', ['not graded', 'niet beoordeeld']]];
 
 // The key under the calendar, from easy to race.
 const legend = ['recovery', 'general_aerobic', 'medium_long', 'long', 'marathon_pace', 'dress_rehearsal',
@@ -24,7 +31,7 @@ function toDate(iso) {
 }
 
 const daysBetween = (from, to) => Math.round((toDate(to) - toDate(from)) / 86_400_000);
-const weekName = (week) => (week === 0 ? 'Race week' : `Week ${week}`);
+const weekName = (week) => (week === 0 ? t('Race week', 'Raceweek') : `Week ${week}`);
 
 function todayIso() {
   const now = new Date();
@@ -33,9 +40,9 @@ function todayIso() {
 
 const hasDistance = (runs) => runs.every((run) => run.distanceM !== null);
 
-/** "10.2" (km), or the minutes when a treadmill run has no distance yet. */
+/** "10.2" (km, "10,2" in Dutch), or the minutes when a treadmill run has no distance yet. */
 function amount(runs) {
-  if (hasDistance(runs)) return (runs.reduce((sum, run) => sum + run.distanceM, 0) / 1000).toFixed(1);
+  if (hasDistance(runs)) return formatDecimal(runs.reduce((sum, run) => sum + run.distanceM, 0) / 1000, 1);
   return `${Math.round(runs.reduce((sum, run) => sum + run.timerSeconds, 0) / 60)}′`;
 }
 
@@ -81,6 +88,7 @@ function startBlock(plan, blocks, today) {
  */
 export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpenDay, tray = false, hintDate = null,
   trayAction = null }) {
+  const language = useLanguage();
   const today = todayIso();
   const blocks = useMemo(() => [...new Set(plan.days.map((day) => day.block).filter(Boolean))], [plan.days]);
   const [block, setBlock] = useState(() => startBlock(plan, blocks, today));
@@ -138,7 +146,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
   return (
     <div className="plan-calendar">
       {blocks.length > 1 && (
-        <div className="plan-blocks" role="group" aria-label="Block">
+        <div className="plan-blocks" role="group" aria-label={t('Block', 'Blok')}>
           {blocks.map((name) => (
             <button key={name} type="button" className="plan-blocks__button" aria-pressed={name === block}
               onClick={() => setBlock(name)}>
@@ -152,7 +160,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
           className={['plan-tray', dropTarget === 'tray' && 'is-drop-target'].filter(Boolean).join(' ')}
           {...(canEdit ? dropProps(null) : {})}
         >
-          <span className="plan-tray__label">Not on a day</span>
+          <span className="plan-tray__label">{t('Not on a day', 'Niet op een dag')}</span>
           {waiting.map((group) => (
             <RunChip key={group.key} group={group} date={group.runs[0].date} canEdit={canEdit}
               onSelect={() => onOpenDay(group.runs[0].date)} />
@@ -163,13 +171,14 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
       <div className="table-scroll">
         <table className="plan-calendar__table">
           <caption className="is-visually-hidden">
-            {plan.summary.name}{block ? `, ${block}` : ''}: the run type per day, week by week up to the race, with the runs and their grades.
+            {plan.summary.name}{block ? `, ${block}` : ''}: {t('the run type per day, week by week up to the race, with the runs and their grades.',
+              'het soort loop per dag, week na week tot de wedstrijd, met de loopjes en hun beoordeling.')}
           </caption>
           <thead>
             <tr>
               <th scope="col"><span className="is-visually-hidden">Week</span></th>
-              {weekdays.map((name, index) => (
-                <th key={name} scope="col"><abbr title={weekdayNames[index]}>{name}</abbr></th>
+              {weekdays[language].map((name, index) => (
+                <th key={name} scope="col"><abbr title={weekdayNames[language][index]}>{name}</abbr></th>
               ))}
             </tr>
           </thead>
@@ -194,7 +203,8 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
                         day={day}
                         // Like a paper calendar: the month on the first day shown and on every 1st.
                         dayOfMonth={(rowIndex === 0 && index === 0) || date.getDate() === 1
-                          ? `${monthNames[date.getMonth()]} ${date.getDate()}` : date.getDate()}
+                          ? (language === 'nl' ? `${date.getDate()} ${monthNames.nl[date.getMonth()]}`
+                          : `${monthNames.en[date.getMonth()]} ${date.getDate()}`) : date.getDate()}
                         groups={groups}
                         events={iso ? eventsOn(plan.events, iso) : []}
                         canEdit={canEdit}
@@ -216,18 +226,19 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
 
       {/* The key folds away: the codes and marks are learned once, and the day's panel names everything. */}
       <details className="plan-key">
-        <summary>Key</summary>
+        <summary>{t('Key', 'Legenda')}</summary>
         <dl className="plan-legend">
           {legend.filter((code) => used.has(code)).map((code) => (
             <div key={code}>
               <dt><span className={`plan-legend__swatch plan-type-${runTypeFamily(code)}`} aria-hidden="true" />{runTypeCode(code)}</dt>
-              <dd>{runTypeBookName(code)}</dd>
+              {/* The book's terms in English; in Dutch the Dutch names. */}
+              <dd>{language === 'nl' ? runTypeName(code) : runTypeBookName(code)}</dd>
             </div>
           ))}
           {withSpeed && (
             <div>
               <dt>+</dt>
-              <dd>with short sprints</dd>
+              <dd>{t('with short sprints', 'met korte sprints')}</dd>
             </div>
           )}
         </dl>
@@ -236,7 +247,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
             {grades.map(([verdict, label]) => (
               <div key={verdict}>
                 <dt><VerdictMark verdict={verdict} /><span className="is-visually-hidden">{verdictLabel(verdict)}</span></dt>
-                <dd>{label}</dd>
+                <dd>{t(...label)}</dd>
               </div>
             ))}
           </dl>
@@ -252,7 +263,7 @@ export default function PlanCalendar({ plan, canEdit, onAssign, openDate, onOpen
             {hasNotes && (
               <div>
                 <dt><NoteIcon /></dt>
-                <dd>Note</dd>
+                <dd>{t('Note', 'Notitie')}</dd>
               </div>
             )}
           </dl>
@@ -273,9 +284,9 @@ function PlanDayCell({ day, dayOfMonth, groups, events, canEdit, isToday, isSele
         <>
           <span className="plan-day__type" aria-hidden="true">{runTypeCode(day.runType)}</span>
           <span className="is-visually-hidden">
-            {formatDate(day.date)}: {runTypeName(day.runType)}{isToday ? ', today' : ''}
+            {formatDate(day.date)}: {runTypeName(day.runType)}{isToday ? t(', today', ', vandaag') : ''}
             {kinds.map((kind) => `, ${eventName(kind).toLowerCase()}`).join('')}
-            {day.note ? ', note' : ''}
+            {day.note ? t(', note', ', notitie') : ''}
           </span>
         </>
       )}
@@ -310,8 +321,8 @@ function PlanDayCell({ day, dayOfMonth, groups, events, canEdit, isToday, isSele
  * @param date shown in front, in the tray, where the run isn't on its date
  */
 function RunChip({ group, canEdit, onSelect, date = null }) {
-  const count = group.runs.length > 1 ? `${group.runs.length} runs` : 'Run';
-  const unit = hasDistance(group.runs) ? ' km' : ' minutes';
+  const count = group.runs.length > 1 ? t(`${group.runs.length} runs`, `${group.runs.length} loopjes`) : t('Run', 'Loopje');
+  const unit = hasDistance(group.runs) ? ' km' : t(' minutes', ' minuten');
   const what = `${count}, ${amount(group.runs).replace('′', '')}${unit}`;
   const editorProps = canEdit ? {
     draggable: true,

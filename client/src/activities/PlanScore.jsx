@@ -1,4 +1,5 @@
 import { EventIcon, eventName } from './EventIcon.jsx';
+import { useT } from '../language.js';
 
 /** One part of the score as a bar: the percentage to read at a glance, the numbers behind it small. */
 function Meter({ label, percent, detail }) {
@@ -21,12 +22,15 @@ function Meter({ label, percent, detail }) {
  * from my other finished plans. An injury or holiday during the plan is a tag next to it. Public with a published plan.
  */
 export default function PlanScore({ summary, plans }) {
+  const t = useT();
   const score = summary.score;
   const best = plans
     .filter((other) => other.id !== summary.id && other.score?.score != null)
     .sort((a, b) => b.score.score - a.score.score)[0];
   const compared = best && score.score != null
-    ? (best.score.score > score.score ? `To beat: ${best.name} · ${best.score.score}` : 'Best so far')
+    ? (best.score.score > score.score
+      ? t(`To beat: ${best.name} · ${best.score.score}`, `Te verslaan: ${best.name} · ${best.score.score}`)
+      : t('Best so far', 'Beste tot nu toe'))
     : null;
 
   return (
@@ -37,14 +41,14 @@ export default function PlanScore({ summary, plans }) {
       </p>
       <dl className="plan-score__parts">
         <Meter
-          label="Distance"
+          label={t('Distance', 'Afstand')}
           percent={score.distancePercent}
           detail={`${Math.round(score.doneKm)} / ${Math.round(score.plannedKm)} km`}
         />
         <Meter
-          label="On target"
+          label={t('On target', 'Op schema')}
           percent={score.graded > 0 ? score.onTargetPercent : null}
-          detail={`${score.onTarget} / ${score.graded}${score.partly > 0 ? ` · ${score.partly} partly` : ''}`}
+          detail={`${score.onTarget} / ${score.graded}${score.partly > 0 ? t(` · ${score.partly} partly`, ` · ${score.partly} deels`) : ''}`}
         />
       </dl>
       {(score.tags.length > 0 || compared) && (

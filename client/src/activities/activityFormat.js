@@ -1,19 +1,23 @@
+import { formatDecimal } from '../format.js';
+import { translate as t } from '../language.js';
+
 // How activities are written on the screen. The API names sports the way the watch does ("fitness_equipment").
+// Every name is [English, Dutch]; the functions give the one of the language of the page.
 
 const sportNames = {
-  running: 'Run',
-  walking: 'Walk',
-  hiking: 'Hike',
-  cycling: 'Ride',
-  fitness_equipment: 'Gym session',
-  training: 'Training',
-  kayaking: 'Kayak trip'
+  running: ['Run', 'Loop'],
+  walking: ['Walk', 'Wandeling'],
+  hiking: ['Hike', 'Hike'],
+  cycling: ['Ride', 'Fietsrit'],
+  fitness_equipment: ['Gym session', 'Fitness'],
+  training: ['Training', 'Training'],
+  kayaking: ['Kayak trip', 'Kajaktocht']
 };
 
 /** "running" + "treadmill" as "Treadmill run", "fitness_equipment" as "Gym session", anything else readable. */
 export function sportName(sport, subSport) {
-  if (sport === 'running' && subSport === 'treadmill') return 'Treadmill run';
-  const name = sportNames[sport] ?? sport.replaceAll('_', ' ');
+  if (sport === 'running' && subSport === 'treadmill') return t('Treadmill run', 'Loopband');
+  const name = sportNames[sport] ? t(...sportNames[sport]) : sport.replaceAll('_', ' ');
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
@@ -21,25 +25,28 @@ export function sportName(sport, subSport) {
  * Pete Pfitzinger's run types (Advanced Marathoning), from easy to race, as the API names them, in plain words: the
  * site is also for people who don't run. The book's own terms are in runTypeBookName.
  */
-export const runTypes = [
-  ['recovery', 'Recovery run'],
-  ['recovery_speed', 'Recovery run + sprints'],
-  ['general_aerobic', 'Easy run'],
-  ['general_aerobic_speed', 'Easy run + sprints'],
-  ['medium_long', 'Mid-long run'],
-  ['long', 'Long run'],
-  ['marathon_pace', 'Race-pace run'],
-  ['lactate_threshold', 'Tempo run'],
-  ['vo2max', 'Intervals'],
-  ['tune_up_race', 'Test race'],
-  ['dress_rehearsal', 'Race rehearsal'],
-  ['race', 'Race']
+const runTypeTexts = [
+  ['recovery', ['Recovery run', 'Herstelloop']],
+  ['recovery_speed', ['Recovery run + sprints', 'Herstelloop + sprints']],
+  ['general_aerobic', ['Easy run', 'Rustige duurloop']],
+  ['general_aerobic_speed', ['Easy run + sprints', 'Rustige duurloop + sprints']],
+  ['medium_long', ['Mid-long run', 'Middellange duurloop']],
+  ['long', ['Long run', 'Lange duurloop']],
+  ['marathon_pace', ['Race-pace run', 'Loop op racetempo']],
+  ['lactate_threshold', ['Tempo run', 'Tempoloop']],
+  ['vo2max', ['Intervals', 'Intervallen']],
+  ['tune_up_race', ['Test race', 'Testwedstrijd']],
+  ['dress_rehearsal', ['Race rehearsal', 'Generale repetitie']],
+  ['race', ['Race', 'Wedstrijd']]
 ];
 
-const runTypeNames = new Map([...runTypes, ['rest', 'Rest']]);
+/** The run types as [code, name] in the language of the page, for a list to choose from. */
+export const runTypes = () => runTypeTexts.map(([code, name]) => [code, t(...name)]);
+
+const runTypeNames = new Map([...runTypeTexts, ['rest', ['Rest', 'Rust']]]);
 
 /** "lactate_threshold" as "Tempo run". */
-export const runTypeName = (code) => runTypeNames.get(code) ?? code.replaceAll('_', ' ');
+export const runTypeName = (code) => (runTypeNames.has(code) ? t(...runTypeNames.get(code)) : code.replaceAll('_', ' '));
 
 const bookNames = {
   recovery: 'Recovery',
@@ -56,27 +63,27 @@ const bookNames = {
   race: 'Race'
 };
 
-/** The book's term ("Lactate threshold"), for the small print; null for a rest day. */
+/** The book's term ("Lactate threshold"), for the small print; null for a rest day. English in both languages: the book is. */
 export const runTypeBookName = (code) => bookNames[code] ?? null;
 
 /** The short names in the calendar, in plain words; rest days stay empty. "+": with short sprints. */
 const runTypeCodes = {
-  rest: '',
-  recovery: 'Recovery',
-  recovery_speed: 'Recovery+',
-  general_aerobic: 'Easy',
-  general_aerobic_speed: 'Easy+',
-  medium_long: 'Mid-long',
-  long: 'Long',
-  marathon_pace: 'Race pace',
-  lactate_threshold: 'Tempo',
-  vo2max: 'Intervals',
-  tune_up_race: 'Test race',
-  dress_rehearsal: 'Rehearsal',
-  race: 'Race'
+  rest: ['', ''],
+  recovery: ['Recovery', 'Herstel'],
+  recovery_speed: ['Recovery+', 'Herstel+'],
+  general_aerobic: ['Easy', 'Rustig'],
+  general_aerobic_speed: ['Easy+', 'Rustig+'],
+  medium_long: ['Mid-long', 'Middellang'],
+  long: ['Long', 'Lang'],
+  marathon_pace: ['Race pace', 'Racetempo'],
+  lactate_threshold: ['Tempo', 'Tempo'],
+  vo2max: ['Intervals', 'Intervallen'],
+  tune_up_race: ['Test race', 'Testrace'],
+  dress_rehearsal: ['Rehearsal', 'Repetitie'],
+  race: ['Race', 'Race']
 };
 
-export const runTypeCode = (code) => runTypeCodes[code] ?? code;
+export const runTypeCode = (code) => (runTypeCodes[code] ? t(...runTypeCodes[code]) : code);
 
 const runTypeFamilies = {
   recovery: 'recovery',
@@ -96,11 +103,11 @@ const runTypeFamilies = {
 /** The calendar's colour for a run type: run types that train the same thing share one. */
 export const runTypeFamily = (code) => runTypeFamilies[code] ?? 'rest';
 
-/** 8810 as "8.81 km". */
-export const formatDistance = (metres) => `${(metres / 1000).toFixed(2)} km`;
+/** 8810 as "8.81 km" (Dutch: "8,81 km"). */
+export const formatDistance = (metres) => `${formatDecimal(metres / 1000, 2)} km`;
 
 /** 12437 as "12.4 km", 812 as "0.8 km": for titles and the list. */
-export const formatKilometres = (metres) => `${(metres / 1000).toFixed(1)} km`;
+export const formatKilometres = (metres) => `${formatDecimal(metres / 1000, 1)} km`;
 
 /** The sports where speed is shown as pace (minutes per km) and cadence counts both feet. */
 export const isOnFoot = (sport) => ['running', 'walking', 'hiking'].includes(sport);
@@ -112,8 +119,11 @@ export function activityTitle(activity) {
   return activity.distanceM ? `${name} · ${formatKilometres(activity.distanceM)}` : name;
 }
 
+const dayParts = { morning: ['Morning', 'Ochtend'], afternoon: ['Afternoon', 'Middag'], evening: ['Evening', 'Avond'] };
+
 /** "morning" as "Morning". */
-export const dayPartName = (dayPart) => dayPart.charAt(0).toUpperCase() + dayPart.slice(1);
+export const dayPartName = (dayPart) =>
+  dayParts[dayPart] ? t(...dayParts[dayPart]) : dayPart.charAt(0).toUpperCase() + dayPart.slice(1);
 
 /** 312 seconds per km as "5:12 /km". */
 export function formatPace(secondsPerKm) {
@@ -124,7 +134,7 @@ export function formatPace(secondsPerKm) {
 /** Pace for sports on foot ("5:12 /km"), speed for the others ("24.3 km/h"); null without a distance. */
 export function formatSpeed(sport, metres, seconds) {
   if (!metres || !seconds) return null;
-  return isOnFoot(sport) ? formatPace(seconds / (metres / 1000)) : `${((metres / seconds) * 3.6).toFixed(1)} km/h`;
+  return isOnFoot(sport) ? formatPace(seconds / (metres / 1000)) : `${formatDecimal((metres / seconds) * 3.6, 1)} km/h`;
 }
 
 /** 3735 as "1:02:15", 2710 as "45:10". */

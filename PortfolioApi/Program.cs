@@ -9,6 +9,7 @@ using PortfolioApi.Contact;
 using PortfolioApi.Data;
 using PortfolioApi.Demo;
 using PortfolioApi.GitHub;
+using PortfolioApi.Localization;
 using PortfolioApi.Models;
 using PortfolioApi.Quiz;
 using PortfolioApi.Services;
@@ -34,7 +35,8 @@ builder.Services.AddIdentityCore<User>(options =>
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<PortfolioDbContext>()
-    .AddSignInManager();
+    .AddSignInManager()
+    .AddErrorDescriber<DutchIdentityErrors>(); // Its messages in Dutch for a Dutch request.
 
 // Authentication: Identity's cookie is the only way to sign in.
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
@@ -161,8 +163,10 @@ builder.Services.AddKeyedSingleton<RateLimiter>(DemoService.LimiterKey, (_, _) =
 }));
 
 // HTTP layer + Swagger (Swashbuckle.AspNetCore). The filter checks the CSRF token on every POST, PUT and DELETE,
-// also on routes added later. It is part of "WithViews"; this API has no views.
-builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+// also on routes added later. It is part of "WithViews"; this API has no views. ASP.NET Core's own messages (validation,
+// "Not Found") follow the language of the request, like the API's (Localization).
+builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()))
+    .AddDutchFrameworkMessages();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -193,6 +197,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// English or Dutch messages, from the Accept-Language the React app sends.
+app.UseLanguage();
 
 // Order matters: first find out who is calling (cookie), then check what they may do.
 app.UseAuthentication();

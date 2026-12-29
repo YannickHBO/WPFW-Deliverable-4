@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Dynastream.Fit;
 using DateTime = System.DateTime;
+using Language = PortfolioApi.Localization.Language; // The FIT SDK has a Language of its own.
 
 namespace PortfolioApi.Activities;
 
@@ -40,10 +41,11 @@ public static partial class FitReader
         FitMessages messages;
         try
         {
-            if (!decoder.IsFIT(stream)) throw new InvalidFitFileException("This is not a FIT file.");
+            if (!decoder.IsFIT(stream)) throw new InvalidFitFileException(Language.Pick("This is not a FIT file.", "Dit is geen FIT-bestand."));
             stream.Position = 0;
             if (!decoder.CheckIntegrity(stream))
-                throw new InvalidFitFileException("The FIT file is damaged: its checksum doesn't match.");
+                throw new InvalidFitFileException(Language.Pick("The FIT file is damaged: its checksum doesn't match.",
+                    "Het FIT-bestand is beschadigd: de controlesom klopt niet."));
             stream.Position = 0;
 
             var listener = new FitListener();
@@ -53,15 +55,17 @@ public static partial class FitReader
         }
         catch (FitException)
         {
-            throw new InvalidFitFileException("The FIT file could not be read.");
+            throw new InvalidFitFileException(Language.Pick("The FIT file could not be read.", "Het FIT-bestand kon niet worden gelezen."));
         }
 
         if (messages.FileIdMesgs.FirstOrDefault()?.GetType() != Dynastream.Fit.File.Activity)
-            throw new InvalidFitFileException("This FIT file is no activity (it may be a course, settings or daily monitoring).");
+            throw new InvalidFitFileException(Language.Pick("This FIT file is no activity (it may be a course, settings or daily monitoring).",
+                "Dit FIT-bestand is geen activiteit (misschien een parcours, instellingen of dagelijkse metingen)."));
         var session = messages.SessionMesgs.FirstOrDefault()
-            ?? throw new InvalidFitFileException("This FIT file has no summary of the activity.");
+            ?? throw new InvalidFitFileException(Language.Pick("This FIT file has no summary of the activity.",
+                "Dit FIT-bestand heeft geen samenvatting van de activiteit."));
         if (session.GetStartTime() is not { } start)
-            throw new InvalidFitFileException("This FIT file has no start time.");
+            throw new InvalidFitFileException(Language.Pick("This FIT file has no start time.", "Dit FIT-bestand heeft geen starttijd."));
 
         var startTime = Utc(start);
         var points = messages.RecordMesgs

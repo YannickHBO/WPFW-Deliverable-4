@@ -1,11 +1,13 @@
+import { formatDecimal, formatNumber } from '../format.js';
+import { translate as t, useLanguage } from '../language.js';
 import { runTypeBookName, runTypeName } from './activityFormat.js';
 
 // The verdict as a word with an icon in a status colour: the word carries the meaning, the colour only helps.
 const verdicts = {
-  on_target: { label: 'On target', glyph: 'M5 10.5l3 3 7-7' },
-  partly: { label: 'Partly', glyph: 'M5 10h10' },
-  off_target: { label: 'Off target', glyph: 'M6 6l8 8M14 6l-8 8' },
-  not_judged: { label: 'Not graded', glyph: 'M7 10h6' }
+  on_target: { label: ['On target', 'Op schema'], glyph: 'M5 10.5l3 3 7-7' },
+  partly: { label: ['Partly', 'Deels'], glyph: 'M5 10h10' },
+  off_target: { label: ['Off target', 'Niet op schema'], glyph: 'M6 6l8 8M14 6l-8 8' },
+  not_judged: { label: ['Not graded', 'Niet beoordeeld'], glyph: 'M7 10h6' }
 };
 
 /** The book's term when the plain name says something else ("Tempo run" is "Lactate threshold"). */
@@ -16,9 +18,9 @@ function bookTerm(purpose) {
 
 const share = (part, whole) => `${Math.round((part / whole) * 100)}%`;
 const minutes = (seconds) => Math.round(seconds / 60);
-const km = (metres) => (metres / 1000).toFixed(1);
+const km = (metres) => formatDecimal(metres / 1000, 1);
 
-export const verdictLabel = (verdict) => verdicts[verdict].label;
+export const verdictLabel = (verdict) => t(...verdicts[verdict].label);
 
 /**
  * The grade as a mark in the text colour, without the status colour: for places that have their own colours, like the
@@ -37,20 +39,21 @@ export function VerdictMark({ verdict, size = 14 }) {
 /** "133–149 bpm", or "138 bpm or lower" for recovery runs, which have no bottom. */
 function band(grade) {
   return grade.bandMinBpm === null
-    ? `${grade.bandMaxBpm} bpm or lower`
+    ? t(`${grade.bandMaxBpm} bpm or lower`, `${grade.bandMaxBpm} bpm of lager`)
     : `${grade.bandMinBpm}–${grade.bandMaxBpm} bpm`;
 }
 
 /** Why a run has no grade. */
 const notGraded = {
-  no_heart_rate: 'No heart rate to grade it by.',
-  intervals: 'Intervals are too short to grade by heart rate.',
-  race: 'Races aren\'t graded.'
+  no_heart_rate: ['No heart rate to grade it by.', 'Geen hartslag om het op te beoordelen.'],
+  intervals: ['Intervals are too short to grade by heart rate.', 'Intervallen zijn te kort om op hartslag te beoordelen.'],
+  race: ['Races aren\'t graded.', 'Wedstrijden worden niet beoordeeld.']
 };
 
 const percent = (fraction) => `${Math.round(fraction * 100)}%`;
 
-const kmRange = (min, max) => (min === max || max === null ? `${min}` : `${min}–${max}`);
+const kmRange = (min, max) =>
+  (min === max || max === null ? formatNumber(min, 1) : `${formatNumber(min, 1)}–${formatNumber(max, 1)}`);
 
 /**
  * What was graded, one line each: what the day asked, what the run did, and what that needed. The distance counts on
@@ -63,11 +66,11 @@ function gradeChecks(grade) {
   if (grade.plannedKmMin !== null && grade.distanceM !== null) {
     const isShort = grade.distanceM < rules.shortRunShare * grade.plannedKmMin * 1000;
     checks.push({
-      label: 'Distance',
+      label: t('Distance', 'Afstand'),
       goal: `${kmRange(grade.plannedKmMin, grade.plannedKmMax)} km`,
       done: `${km(grade.distanceM)} km`,
       status: judged ? (isShort ? 'partly' : 'on_target') : null,
-      note: judged ? `${(rules.shortRunShare * grade.plannedKmMin).toFixed(1)} km needed` : null
+      note: judged ? t(`${km(rules.shortRunShare * grade.plannedKmMin * 1000)} km needed`, `${km(rules.shortRunShare * grade.plannedKmMin * 1000)} km nodig`) : null
     });
   }
   if (!judged) return checks;
@@ -76,28 +79,42 @@ function gradeChecks(grade) {
   const status = grade.reason === 'short_run' ? 'on_target' : grade.verdict;
   if (grade.segmentSeconds !== null) {
     const inKm = grade.targetMetres !== null;
-    const notes = [inKm
-      ? `${km(rules.workoutOnTargetShare * grade.targetMetres)} km needed`
-      : `${minutes(rules.workoutOnTargetShare * grade.targetSeconds)} min needed`];
-    if (grade.marginBpm > 0 && grade.bandMinBpm !== null) notes.push(`up to ${grade.marginBpm} bpm under counts`);
-    if (grade.reason === 'harder') notes.push('mostly above the band');
-    if (grade.reason === 'easier') notes.push('mostly below the band');
+    const needed = inKm
+      ? `${km(rules.workoutOnTargetShare * grade.targetMetres)} km`
+      : `${minutes(rules.workoutOnTargetShare * grade.targetSeconds)} min`;
+    const notes = [t(`${needed} needed`, `${needed} nodig`)];
+    if (grade.marginBpm > 0 && grade.bandMinBpm !== null) {
+      notes.push(t(`up to ${grade.marginBpm} bpm under counts`, `tot ${grade.marginBpm} bpm eronder telt mee`));
+    }
+    if (grade.reason === 'harder') notes.push(t('mostly above the band', 'vooral boven de zone'));
+    if (grade.reason === 'easier') notes.push(t('mostly below the band', 'vooral onder de zone'));
+    const goal = inKm ? `${km(grade.targetMetres)} km` : `${minutes(grade.targetSeconds)} min`;
+    const done = inKm ? `${km(grade.segmentMetres)} km` : `${minutes(grade.segmentSeconds)} min`;
     checks.push({
-      label: 'Heart rate',
-      goal: inKm ? `${km(grade.targetMetres)} km at ${band(grade)}` : `${minutes(grade.targetSeconds)} min at ${band(grade)}`,
-      done: inKm ? `${km(grade.segmentMetres)} km in one stretch` : `${minutes(grade.segmentSeconds)} min in one stretch`,
+      label: t('Heart rate', 'Hartslag'),
+      goal: t(`${goal} at ${band(grade)}`, `${goal} op ${band(grade)}`),
+      done: t(`${done} in one stretch`, `${done} aan één stuk`),
       status,
       note: notes.join(' · ')
     });
   } else {
-    const notes = [`${percent(rules.easyInBandShare)} needed, at most ${percent(rules.easyTooHardShare)} above`];
-    if (grade.reason === 'harder') notes.push(`${share(grade.aboveSeconds, grade.countedSeconds)} was above`);
-    if (grade.reason === 'easier') notes.push(`${share(grade.belowSeconds, grade.countedSeconds)} was below`);
-    if (grade.skippedSeconds > 0) notes.push(`first ${minutes(grade.skippedSeconds)} min not counted`);
+    const notes = [t(
+      `${percent(rules.easyInBandShare)} needed, at most ${percent(rules.easyTooHardShare)} above`,
+      `${percent(rules.easyInBandShare)} nodig, hoogstens ${percent(rules.easyTooHardShare)} erboven`
+    )];
+    const above = share(grade.aboveSeconds, grade.countedSeconds);
+    const below = share(grade.belowSeconds, grade.countedSeconds);
+    if (grade.reason === 'harder') notes.push(t(`${above} was above`, `${above} zat erboven`));
+    if (grade.reason === 'easier') notes.push(t(`${below} was below`, `${below} zat eronder`));
+    if (grade.skippedSeconds > 0) {
+      const skipped = minutes(grade.skippedSeconds);
+      notes.push(t(`first ${skipped} min not counted`, `eerste ${skipped} min telt niet mee`));
+    }
+    const inBand = share(grade.inBandSeconds, grade.countedSeconds);
     checks.push({
-      label: 'Heart rate',
+      label: t('Heart rate', 'Hartslag'),
       goal: band(grade),
-      done: `${share(grade.inBandSeconds, grade.countedSeconds)} of the time`,
+      done: t(`${inBand} of the time`, `${inBand} van de tijd`),
       status,
       note: notes.join(' · ')
     });
@@ -110,15 +127,18 @@ function gradeChecks(grade) {
  * "as" names the run type a run on its own was graded as.
  */
 export function GradeChecks({ grade, as }) {
-  if (!grade) return <p className="grade-checks__reason">No heart rate to grade it by.</p>;
+  useLanguage(); // Follows a switch of language.
+  if (!grade) return <p className="grade-checks__reason">{t(...notGraded.no_heart_rate)}</p>;
   const checks = gradeChecks(grade);
   return (
     <div className="grade-checks">
       <p className="grade-checks__verdict">
         <Verdict verdict={grade.verdict} />
-        {as && <span className="grade-checks__as">as {as}</span>}
+        {as && <span className="grade-checks__as">{t('as', 'als')} {as}</span>}
       </p>
-      {grade.verdict === 'not_judged' && <p className="grade-checks__reason">{notGraded[grade.reason]}</p>}
+      {grade.verdict === 'not_judged' && notGraded[grade.reason] && (
+        <p className="grade-checks__reason">{t(...notGraded[grade.reason])}</p>
+      )}
       {checks.length > 0 && (
         <dl className="grade-checks__list">
           {checks.map((check) => (
@@ -130,8 +150,8 @@ export function GradeChecks({ grade, as }) {
               </dt>
               <dd>
                 <span className="grade-checks__values">
-                  <span className="is-visually-hidden">Goal: </span>{check.goal}
-                  {' '}<span aria-hidden="true">→</span><span className="is-visually-hidden">, done: </span>{' '}
+                  <span className="is-visually-hidden">{t('Goal: ', 'Doel: ')}</span>{check.goal}
+                  {' '}<span aria-hidden="true">→</span><span className="is-visually-hidden">{t(', done: ', ', gedaan: ')}</span>{' '}
                   {check.done}
                 </span>
                 {check.note && <span className="grade-checks__note">{check.note}</span>}
@@ -140,7 +160,9 @@ export function GradeChecks({ grade, as }) {
           ))}
         </dl>
       )}
-      {grade.runCount > 1 && <p className="grade-checks__reason">{grade.runCount} runs together.</p>}
+      {grade.runCount > 1 && (
+        <p className="grade-checks__reason">{t(`${grade.runCount} runs together.`, `${grade.runCount} loopjes samen.`)}</p>
+      )}
     </div>
   );
 }
@@ -157,10 +179,11 @@ export function VerdictDisc({ verdict, size = 18 }) {
 }
 
 export function Verdict({ verdict }) {
+  useLanguage();
   return (
     <span className={`run-verdict run-verdict--${verdict}`}>
       <VerdictDisc verdict={verdict} />
-      {verdicts[verdict].label}
+      {verdictLabel(verdict)}
     </span>
   );
 }
@@ -171,14 +194,15 @@ export function Verdict({ verdict }) {
  * @param plan a link to the plan day the run was for
  */
 export default function RunGrade({ purpose, isEstimated, grade, control, plan }) {
+  useLanguage();
   return (
     <section className="activity-section run-grade">
-      <h2>Purpose</h2>
+      <h2>{t('Purpose', 'Doel')}</h2>
       <p className="run-grade__line">
         {control || (
           <>
             <strong>{runTypeName(purpose)}</strong>
-            {isEstimated && <span className="activity-flag">Estimated</span>}
+            {isEstimated && <span className="activity-flag">{t('Estimated', 'Geschat')}</span>}
           </>
         )}
         {plan}
@@ -186,8 +210,8 @@ export default function RunGrade({ purpose, isEstimated, grade, control, plan })
       <GradeChecks grade={grade} />
       <p className="activity-page__note">
         {bookTerm(purpose)
-          ? `In Pete Pfitzinger's Advanced Marathoning: ${bookTerm(purpose)}.`
-          : "Run types from Pete Pfitzinger's Advanced Marathoning."}
+          ? t(`In Pete Pfitzinger's Advanced Marathoning: ${bookTerm(purpose)}.`, `In Advanced Marathoning van Pete Pfitzinger: ${bookTerm(purpose)}.`)
+          : t("Run types from Pete Pfitzinger's Advanced Marathoning.", 'Looptypes uit Advanced Marathoning van Pete Pfitzinger.')}
       </p>
     </section>
   );

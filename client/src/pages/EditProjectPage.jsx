@@ -6,24 +6,27 @@ import { useGoWithNotice } from '../components/Notice.jsx';
 import ProjectForm from '../components/ProjectForm.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import { inLanguage, useT } from '../language.js';
 
 /** /projects/:projectId/edit */
 export default function EditProjectPage() {
-  useDocumentTitle('Edit project');
+  const t = useT();
+  useDocumentTitle(t('Edit project', 'Project bewerken'));
   const { projectId } = useParams();
   const { data: project, status, reload } = useApiData(getProject, projectId);
   const goTo = useGoWithNotice();
 
   async function saveProject(values) {
     const saved = await updateProject(projectId, values);
-    goTo(`/projects/${projectId}`, `The project "${saved.title}" has been saved.`);
+    const { title } = inLanguage(saved);
+    goTo(`/projects/${projectId}`, t(`The project "${title}" has been saved.`, `Het project "${title}" is opgeslagen.`));
   }
 
   return (
     <main className="page-content form-page">
-      <h1>Edit project</h1>
+      <h1>{t('Edit project', 'Project bewerken')}</h1>
       <EditorOnly>
-        <LoadMessage status={status} what="project" onRetry={reload} />
+        <LoadMessage status={status} what="project" whatNl="het project" onRetry={reload} />
         {status === 'success' && (
           <ProjectForm project={project} onSave={saveProject} cancelTo={`/projects/${projectId}`} />
         )}

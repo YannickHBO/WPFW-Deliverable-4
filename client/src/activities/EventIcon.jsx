@@ -1,8 +1,15 @@
+import { translate as t } from '../language.js';
+
 /** The kinds of events, in the order the forms and the key name them. */
 export const eventKinds = ['holiday', 'injury', 'illness', 'other'];
 
-const names = { holiday: 'Holiday', injury: 'Injury', illness: 'Illness', other: 'Other' };
-export const eventName = (kind) => names[kind] ?? kind;
+const names = {
+  holiday: ['Holiday', 'Vakantie'],
+  injury: ['Injury', 'Blessure'],
+  illness: ['Illness', 'Ziekte'],
+  other: ['Other', 'Anders']
+};
+export const eventName = (kind) => (names[kind] ? t(...names[kind]) : kind);
 
 /** The events that cover this date ("2026-05-12"); ISO dates compare as text. */
 export const eventsOn = (events, date) => events.filter((event) => event.from <= date && date <= event.to);

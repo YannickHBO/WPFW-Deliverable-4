@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using PortfolioApi.Activities;
 using PortfolioApi.Data;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Models;
 
 namespace PortfolioApi.Services;
@@ -45,7 +46,7 @@ public class ActivityService(
         }
         catch (TimeoutException)
         {
-            return new(ActivityUploadOutcome.Invalid, Reason: "Reading the FIT file took too long.");
+            return new(ActivityUploadOutcome.Invalid, Reason: Language.Pick("Reading the FIT file took too long.", "Het lezen van het FIT-bestand duurde te lang."));
         }
 
         var activity = Build(fit, hash, zone);

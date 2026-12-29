@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.Activities;
 using PortfolioApi.Auth;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Services;
 
 namespace PortfolioApi.Controllers;
@@ -34,7 +35,8 @@ public class HeartRateController(IHeartRateService heartRateService) : Controlle
     {
         if (await heartRateService.SetAsync(from, dto.RestBpm!.Value, dto.MaxBpm!.Value)) return NoContent();
         ModelState.AddModelError(nameof(dto.MaxBpm),
-            $"Max heart rate must be at least {HeartRateRules.MinReserve} above resting.");
+            Language.Pick($"Max heart rate must be at least {HeartRateRules.MinReserve} above resting.",
+                $"De maximale hartslag moet minstens {HeartRateRules.MinReserve} boven de rusthartslag liggen."));
         return ValidationProblem();
     }
 

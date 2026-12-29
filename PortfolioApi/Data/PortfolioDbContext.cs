@@ -43,6 +43,8 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
         {
             project.Property(p => p.Title).HasMaxLength(100).IsRequired();
             project.Property(p => p.Description).HasMaxLength(2000).IsRequired();
+            project.Property(p => p.TitleNl).HasMaxLength(100);
+            project.Property(p => p.DescriptionNl).HasMaxLength(2000);
             project.Property(p => p.Category).HasMaxLength(50).IsRequired();
             project.Property(p => p.GitHubUrl).HasMaxLength(300);
             project.Property(p => p.TryItUrl).HasMaxLength(300);
@@ -58,30 +60,45 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             project.HasData(
                 new Project { Id = 1, Title = "Movie Database", Category = "Web development", Date = new DateOnly(2023, 6, 1),
                     Description = "A movie database I built for a family member to keep track of their film collection: browse, search and add movies in one place instead of scattered lists.",
+                    TitleNl = "Filmdatabase",
+                    DescriptionNl = "Een filmdatabase die ik voor een familielid heb gebouwd, zodat de hele filmcollectie op één plek staat: films bekijken, zoeken en toevoegen, in plaats van losse lijstjes.",
                     Tags = ["JavaScript", "HTML & CSS", "SQL"] },
                 new Project { Id = 2, Title = "Stichting Accessibility Website", Category = "Accessibility", Date = new DateOnly(2024, 12, 1),
                     Description = "A website for Stichting Accessibility, designed and tested against WCAG so it works for people who use a screen reader, can't use a mouse or have low vision.",
+                    TitleNl = "Website Stichting Accessibility",
+                    DescriptionNl = "Een website voor Stichting Accessibility, ontworpen en getest volgens WCAG, zodat hij werkt voor mensen die een schermlezer gebruiken, geen muis kunnen gebruiken of slecht zien.",
                     Tags = ["WCAG", "HTML & CSS", "JavaScript"] },
                 new Project { Id = 3, Title = "Package Poisoning Deepdive", Category = "Cybersecurity", Date = new DateOnly(2026, 6, 1),
                     Description = "An investigation into package poisoning and the Shai-Hulud worms that have been hitting the developer community since late 2025. \n\nShai-Hulud spreads through npm: an infected package runs code on install, steals developer credentials such as npm and GitHub tokens, and uses them to publish poisoned versions of other packages its victim maintains. I looked at how these attacks spread, how to detect them, and how to defend against them: lockfiles and pinned versions, disabling install scripts, waiting before adopting brand-new releases, and scoped, short-lived publishing tokens.",
+                    TitleNl = "Deepdive in package poisoning",
+                    DescriptionNl = "Een onderzoek naar package poisoning en de Shai-Hulud-wormen die de ontwikkelaarswereld sinds eind 2025 teisteren.\n\nShai-Hulud verspreidt zich via npm: een besmet pakket voert bij de installatie code uit, steelt inloggegevens van ontwikkelaars zoals npm- en GitHub-tokens, en publiceert daarmee vergiftigde versies van andere pakketten die het slachtoffer beheert. Ik heb onderzocht hoe deze aanvallen zich verspreiden, hoe je ze ontdekt en hoe je je ertegen verdedigt: lockfiles en vastgezette versies, installatiescripts uitzetten, wachten voordat je gloednieuwe releases gebruikt, en publicatietokens met beperkte rechten die snel verlopen.",
                     Tags = ["Supply chain", "npm", "Cybersecurity"] },
                 new Project { Id = 4, Title = "Local AI Assistant", Category = "Cybersecurity", Date = new DateOnly(2026, 9, 19),
                     Description = "A large language model running entirely on my own hardware instead of in the cloud. \n\nPrompts and documents never leave the machine, so there is no third party that can store, read or train on them, no API keys that can leak, and no data crossing the internet. It also works offline and keeps me in control of which model runs and when it gets updated, which makes it suitable for sensitive or confidential data.",
+                    TitleNl = "Lokale AI-assistent",
+                    DescriptionNl = "Een groot taalmodel dat volledig op mijn eigen hardware draait in plaats van in de cloud.\n\nPrompts en documenten verlaten de computer nooit. Er is dus geen derde partij die ze kan opslaan, lezen of er een model mee kan trainen, er zijn geen API-sleutels die kunnen uitlekken en er gaan geen gegevens over het internet. Het werkt ook offline en ik bepaal zelf welk model draait en wanneer het wordt bijgewerkt. Daardoor is het geschikt voor gevoelige of vertrouwelijke gegevens.",
                     Tags = ["Local LLM", "Cybersecurity", "Self-hosting"] },
                 new Project { Id = 5, Title = "Kubernetes Cluster", Category = "DevOps", Date = new DateOnly(2026, 10, 1),
                     InProgress = true,
                     Description = "Setting up my own Kubernetes cluster: learning how to deploy containerised applications, scale them, and keep them running reliably and securely.\n\nThe project is on hold for now: running a cluster costs more than my budget allows at the moment.",
+                    TitleNl = "Kubernetes-cluster",
+                    DescriptionNl = "Mijn eigen Kubernetes-cluster opzetten: leren hoe je applicaties in containers uitrolt, opschaalt en betrouwbaar en veilig laat draaien.\n\nHet project ligt voorlopig stil: een cluster laten draaien kost op dit moment meer dan mijn budget toelaat.",
                     Tags = ["Kubernetes", "Docker", "DevOps"] },
                 new Project { Id = 6, Title = "This Website", Category = "Web development", Date = new DateOnly(2026, 9, 7), InProgress = true,
                     Description = "You're looking at it: a portfolio and blog that I built from the database up, without a template.\n\nThe frontend is made with React and has a typewriter look, photo galleries and an accessibility bar that can read pages aloud. Behind it is my own ASP.NET Core Web API, which stores the projects and blog posts in SQL Server via EF Core. Accounts have roles, so only an editor or admin can change the content.\n\nEverything runs in Docker containers on Azure. Every change is tested first, and goes online automatically when the tests pass.",
+                    TitleNl = "Deze website",
+                    DescriptionNl = "Je kijkt ernaar: een portfolio en blog die ik vanaf de database zelf heb gebouwd, zonder template.\n\nDe frontend is gemaakt met React en heeft een typemachinelook, fotogalerijen en een toegankelijkheidsbalk die pagina's kan voorlezen. Daarachter zit mijn eigen ASP.NET Core Web API, die de projecten en blogposts via EF Core in SQL Server opslaat. Accounts hebben rollen, dus alleen een editor of admin kan de inhoud wijzigen.\n\nAlles draait in Docker-containers op Azure. Elke wijziging wordt eerst getest en gaat automatisch online als de tests slagen.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     Tags = ["React", "ASP.NET Core", "Azure"] },
                 // Private repository, so no GitHubUrl.
                 new Project { Id = 7, Title = "UI Overhaul (GW2 addon)", Category = "Game modding", Date = new DateOnly(2026, 11, 11), InProgress = true,
                     Description = "An addon for Guild Wars 2 that lets players rearrange the game's busy interface: move, resize or hide parts of it, and see what matters in a fight at a glance.\n\nGuild Wars 2 is an older game and, unlike its competitors, has very few options to customize its interface. Some PvE addons solve this by editing the game's memory. Mine is made for competitive modes, so it leaves the memory alone: it only uses what the game already draws on the player's own screen, and changes how it is drawn. The one exception is the fight overview, which gets its numbers from the addon ArcDPS.\n\nWhat it does:\n- Skill bar: move and resize each part on its own, with a layout per profession.\n- Boons and conditions: your own icons, wherever you want them, with a warning when one you need is missing in combat.\n- Squad panel: a compact view of your party's health, boons and conditions.\n- Fight overview: your squad's kills, deaths and downs per fight.\n- Markers: resize and recolour the icons above players, commanders and targets.\n- Layouts: switch between them with a keybind, or share one with a code.\n\nHow it works: the addon hooks into the game's DirectX 11 draw calls. It recognizes icons by their pixels and reads text with Windows OCR, and then moves, hides or replaces what the game draws.\n\nThe hardest part is finding solid logic for elements that depend on a condition. Reading a value from memory and replacing it would be much easier. To give one commander's tag its own picture, for example, the addon has to work out whose tag it is. It reads the names on screen and picks the one that stays right under the tag for a quarter of a second, while other players' names drift past.",
+                    DescriptionNl = "Een addon voor Guild Wars 2 waarmee spelers de drukke interface van de game kunnen herindelen: onderdelen verplaatsen, vergroten of verbergen, en in een gevecht in één oogopslag zien wat ertoe doet.\n\nGuild Wars 2 is een oudere game en heeft, anders dan zijn concurrenten, weinig opties om de interface aan te passen. Sommige PvE-addons lossen dat op door het geheugen van de game te bewerken. De mijne is gemaakt voor competitieve modi en laat het geheugen daarom met rust: hij gebruikt alleen wat de game al op het scherm van de speler tekent, en verandert hoe dat getekend wordt. De enige uitzondering is het gevechtsoverzicht, dat zijn cijfers uit de addon ArcDPS haalt.\n\nWat hij doet:\n- Skill bar: elk onderdeel apart verplaatsen en vergroten, met een indeling per profession.\n- Boons en conditions: je eigen iconen, waar je ze maar wilt, met een waarschuwing als er in een gevecht een ontbreekt die je nodig hebt.\n- Squadpaneel: een compact overzicht van de health, boons en conditions van je party.\n- Gevechtsoverzicht: de kills, deaths en downs van je squad per gevecht.\n- Markers: de iconen boven spelers, commanders en targets vergroten en een andere kleur geven.\n- Indelingen: wissel ertussen met een sneltoets, of deel er een met een code.\n\nHoe het werkt: de addon haakt in op de DirectX 11-draw-calls van de game. Hij herkent iconen aan hun pixels en leest tekst met Windows OCR, en verplaatst, verbergt of vervangt daarna wat de game tekent.\n\nHet moeilijkste is solide logica vinden voor onderdelen die van een voorwaarde afhangen. Een waarde uit het geheugen lezen en vervangen zou veel makkelijker zijn. Om de tag van één commander een eigen afbeelding te geven, moet de addon bijvoorbeeld uitzoeken van wie die tag is. Hij leest de namen op het scherm en kiest de naam die een kwart seconde recht onder de tag blijft staan, terwijl de namen van andere spelers voorbijschuiven.",
                     Tags = ["C++", "DirectX 11", "ImGui"] },
                 new Project { Id = 8, Title = "Geography Quiz", Category = "Web development", Date = new DateOnly(2026, 7, 1),
                     Description = "A simple geography quiz with three maps: the US states, Europe and Africa, each with its own top 10.\n\nI enjoy geography a lot, but most sites with these quizzes are plastered with ads or just not very user-friendly, so I made my own: with accessibility features and without ads.",
+                    TitleNl = "Topografiequiz",
+                    DescriptionNl = "Een simpele topografiequiz met drie kaarten: de Amerikaanse staten, Europa en Afrika, elk met een eigen top 10.\n\nIk vind aardrijkskunde erg leuk, maar de meeste sites met dit soort quizzen hangen vol advertenties of zijn gewoon niet erg gebruiksvriendelijk. Dus heb ik er zelf een gemaakt: met toegankelijkheidsfuncties en zonder advertenties.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     TryItUrl = "/play/us-states",
                     Tags = ["React", "SVG", "ASP.NET Core"] },
@@ -89,6 +106,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 // button that shows the whole site in this font (client/src/handwriting.js).
                 new Project { Id = 9, Title = "Hanepoten", Category = "Typography", Date = new DateOnly(2026, 12, 24),
                     Description = "A font made from my own handwriting. Hanepoten is Dutch for scrawly handwriting.\n\nI wrote every character on a printed template and took a photo of it. A Python program I wrote does the rest: it straightens the photo, finds the ink in every box and traces it into the outlines of a font.\n\nIn real handwriting no two letters are exactly the same, so I wrote every lowercase letter three times and the font switches between those versions as you type. Press \"try it\" to read this whole site in my handwriting.",
+                    DescriptionNl = "Een lettertype gemaakt van mijn eigen handschrift. De naam komt van hanenpoten: een slordig, kriebelig handschrift.\n\nIk heb elk teken op een geprint sjabloon geschreven en er een foto van gemaakt. Een Python-programma dat ik heb geschreven doet de rest: het trekt de foto recht, vindt de inkt in elk vakje en zet die om in de contouren van een lettertype.\n\nIn een echt handschrift zijn geen twee letters precies hetzelfde. Daarom heb ik elke kleine letter drie keer geschreven, en wisselt het lettertype tijdens het typen tussen die versies. Druk op \"probeer het\" om deze hele site in mijn handschrift te lezen.",
                     TryItUrl = "/try/hanepoten",
                     Tags = ["Python", "Image processing", "OpenType"] },
                 // "/try/training" sends an editor or admin to the real calendar, anyone else to the demo
@@ -96,6 +114,8 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                 new Project { Id = 10, Title = "Running Analysis", Category = "Web development", Date = new DateOnly(2025, 12, 1),
                     InProgress = true,
                     Description = "My own analysis of the runs from my Garmin watch, built into this site.\n\nI upload the files from the watch, and the site draws the route, pace and heart rate, splits and personal records. A privacy zone around my home cuts the start and end off every route before anything is stored.\n\nOn a training calendar I drag every run onto a day of my marathon plan. The site grades each session on heart rate (on target, partly or off target) and says why. A finished plan gets a score from the distance I ran and how well the sessions went.\n\nPress \"try it\" for a demo with a made-up plan and made-up runs: drag runs onto days, open a day and upload sample files. Nothing is saved.",
+                    TitleNl = "Hardloopanalyse",
+                    DescriptionNl = "Mijn eigen analyse van de loopjes van mijn Garmin-horloge, ingebouwd in deze site.\n\nIk upload de bestanden van het horloge, en de site tekent de route, het tempo en de hartslag, de splits en persoonlijke records. Een privacyzone rond mijn huis knipt het begin en het eind van elke route af voordat er iets wordt opgeslagen.\n\nOp een trainingskalender sleep ik elk loopje naar een dag van mijn marathonschema. De site beoordeelt elke training op hartslag (op schema, deels of niet op schema) en legt uit waarom. Een afgerond schema krijgt een score op basis van de afstand die ik heb gelopen en hoe goed de trainingen gingen.\n\nDruk op \"probeer het\" voor een demo met een verzonnen schema en verzonnen loopjes: sleep loopjes naar dagen, open een dag en upload voorbeeldbestanden. Er wordt niets opgeslagen.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     TryItUrl = "/try/training",
                     Tags = ["React", "ASP.NET Core", "SVG"] });
@@ -105,6 +125,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
         {
             post.Property(b => b.Title).HasMaxLength(150).IsRequired();
             post.Property(b => b.Content).IsRequired();
+            post.Property(b => b.TitleNl).HasMaxLength(150);
 
             // A commit can be a blog post only once. Unique index on the SHA; SQL Server only applies it
             // to rows that have one (filter "CommitSha IS NOT NULL"), so hand-written posts don't clash.
@@ -121,7 +142,9 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
             // it started. Later commits are not posts: the home page shows my GitHub activity instead.
             post.HasData(
                 new BlogPost { Id = 1, Title = "Climbing Mount Fuji", PublishedDate = new DateTime(2026, 5, 24, 21, 0, 0),
-                    Content = "Climbed Mount Fuji via the Sengen trail, before the official climbing season had started. The upper mountain was still covered in snow, which made the going slow: the whole journey took 15 hours, with 42 kilometres and roughly 3,000 metres of ascent and descent." },
+                    Content = "Climbed Mount Fuji via the Sengen trail, before the official climbing season had started. The upper mountain was still covered in snow, which made the going slow: the whole journey took 15 hours, with 42 kilometres and roughly 3,000 metres of ascent and descent.",
+                    TitleNl = "Mount Fuji beklommen",
+                    ContentNl = "Mount Fuji beklommen via het Sengen-pad, voordat het officiële klimseizoen was begonnen. Het bovenste deel van de berg lag nog onder de sneeuw, waardoor het traag ging: de hele tocht duurde 15 uur, met 42 kilometer en zo'n 3.000 meter stijgen en dalen." },
                 new BlogPost { Id = 2, Title = "Blog Post 2", CommitSha = "0528197412911dc969f23a635a02faa0688c9543",
                     PublishedDate = new DateTime(2026, 9, 14, 11, 28, 13),
                     Content = "Add initial todo list to README" },
@@ -153,9 +176,13 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                     PublishedDate = new DateTime(2026, 9, 28, 15, 17, 49),
                     Content = "Added extra elements to dark mode: logo with inverted colors, higher contrast labels. Also reduced the width of the hamburgermenu when expanded by replacing light and dark text with sun and moon icons, also removed redundant auto:mode text since it will be very visually apparent already what mode is currently running." },
                 new BlogPost { Id = 12, Title = "The Hague Marathon", PublishedDate = new DateTime(2026, 11, 1, 18, 0, 0),
-                    Content = "No commit this time, but definitely a milestone worth logging: today I ran the very first edition of The Hague Marathon. 42.195 kilometres, finished in 3:35:59." },
+                    Content = "No commit this time, but definitely a milestone worth logging: today I ran the very first edition of The Hague Marathon. 42.195 kilometres, finished in 3:35:59.",
+                    TitleNl = "The Hague Marathon",
+                    ContentNl = "Deze keer geen commit, maar zeker een mijlpaal om vast te leggen: vandaag liep ik de allereerste editie van The Hague Marathon. 42,195 kilometer, binnen in 3:35:59." },
                 new BlogPost { Id = 13, Title = "Why my commits left the blog", PublishedDate = new DateTime(2026, 12, 13, 12, 45, 0),
-                    Content = "Until now, every commit on this site became a blog post by itself. That was fun for the first ten, but after a few weeks the real updates were buried under commit messages. So I moved them: the home page now shows my GitHub activity of the last four weeks, counted per day and including the work in private repositories. The first commits, up to the marathon, stay here as a reminder of how this site started. From now on, this blog is for life updates." });
+                    Content = "Until now, every commit on this site became a blog post by itself. That was fun for the first ten, but after a few weeks the real updates were buried under commit messages. So I moved them: the home page now shows my GitHub activity of the last four weeks, counted per day and including the work in private repositories. The first commits, up to the marathon, stay here as a reminder of how this site started. From now on, this blog is for life updates.",
+                    TitleNl = "Waarom mijn commits van de blog zijn verdwenen",
+                    ContentNl = "Tot nu toe werd elke commit op deze site vanzelf een blogpost. Dat was leuk voor de eerste tien, maar na een paar weken raakten de echte updates ondergesneeuwd door commitberichten. Dus heb ik ze verplaatst: de homepage toont nu mijn GitHub-activiteit van de afgelopen vier weken, geteld per dag en inclusief het werk in privérepository's. De eerste commits, tot aan de marathon, blijven hier staan als herinnering aan hoe deze site begon. Vanaf nu is deze blog voor updates uit mijn leven." });
         });
 
         modelBuilder.Entity<BlogPostImage>(image =>

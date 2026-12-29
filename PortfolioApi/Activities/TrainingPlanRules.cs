@@ -1,4 +1,5 @@
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Models;
 
 namespace PortfolioApi.Activities;
@@ -50,15 +51,23 @@ public static class TrainingPlanRules
                 : int.TryParse(line.Week, out var value) && value is >= 1 and <= MaxWeeks ? value
                 : null;
             var day = Array.IndexOf(DayNames, line.Day);
-            if (week is null) errors.Add($"Line {number}: the week is a number from 1 to {MaxWeeks}, or \"{RaceWeek}\".");
-            if (day < 0) errors.Add($"Line {number}: the day is Mon, Tue, Wed, Thu, Fri, Sat or Sun.");
-            if (!IsKnownRunType(line.Type)) errors.Add($"Line {number}: \"{line.Type}\" is no run type.");
-            if (line.KmMin > line.KmMax) errors.Add($"Line {number}: the shortest distance is longer than the longest.");
+            if (week is null)
+                errors.Add(Language.Pick($"Line {number}: the week is a number from 1 to {MaxWeeks}, or \"{RaceWeek}\".",
+                    $"Regel {number}: de week is een getal van 1 tot en met {MaxWeeks}, of \"{RaceWeek}\"."));
+            if (day < 0)
+                errors.Add(Language.Pick($"Line {number}: the day is Mon, Tue, Wed, Thu, Fri, Sat or Sun.",
+                    $"Regel {number}: de dag is Mon, Tue, Wed, Thu, Fri, Sat of Sun."));
+            if (!IsKnownRunType(line.Type))
+                errors.Add(Language.Pick($"Line {number}: \"{line.Type}\" is no run type.", $"Regel {number}: \"{line.Type}\" is geen soort loop."));
+            if (line.KmMin > line.KmMax)
+                errors.Add(Language.Pick($"Line {number}: the shortest distance is longer than the longest.",
+                    $"Regel {number}: de kortste afstand is langer dan de langste."));
             if (week is not null && day >= 0) parsed.Add((week.Value, day, line));
         }
 
         foreach (var twice in parsed.GroupBy(p => (p.Week, p.Day)).Where(g => g.Count() > 1))
-            errors.Add($"{WeekName(twice.Key.Week)} {DayNames[twice.Key.Day]} is in the file more than once.");
+            errors.Add(Language.Pick($"{WeekName(twice.Key.Week)} {DayNames[twice.Key.Day]} is in the file more than once.",
+                $"{WeekName(twice.Key.Week)} {DayNames[twice.Key.Day]} staat meer dan eens in het bestand."));
 
         // The race week (0) comes after week 1.
         var weeks = parsed.Select(p => p.Week).Distinct().OrderByDescending(week => week == 0 ? int.MinValue : week).ToList();
@@ -98,8 +107,10 @@ public static class TrainingPlanRules
 
         foreach (var week in weeks)
         {
-            if (!named.TryGetValue(week, out var names)) errors.Add($"{WeekName(week)} has no block.");
-            else if (names.Count > 1) errors.Add($"{WeekName(week)} is in more than one block.");
+            if (!named.TryGetValue(week, out var names))
+                errors.Add(Language.Pick($"{WeekName(week)} has no block.", $"{WeekName(week)} heeft geen blok."));
+            else if (names.Count > 1)
+                errors.Add(Language.Pick($"{WeekName(week)} is in more than one block.", $"{WeekName(week)} staat in meer dan één blok."));
         }
         if (errors.Count > 0) return [];
 
@@ -108,12 +119,12 @@ public static class TrainingPlanRules
         string? previous = null;
         foreach (var block in weeks.Select(week => blocks[week]))
         {
-            if (block != previous && !seen.Add(block)) errors.Add($"The block \"{block}\" is split up.");
+            if (block != previous && !seen.Add(block)) errors.Add(Language.Pick($"The block \"{block}\" is split up.", $"Het blok \"{block}\" is opgesplitst."));
             previous = block;
         }
         return blocks;
     }
 
-    /// <summary>"Week 17", or "Race week".</summary>
-    public static string WeekName(int week) => week == 0 ? "Race week" : $"Week {week}";
+    /// <summary>"Week 17", or "Race week" ("Raceweek").</summary>
+    public static string WeekName(int week) => week == 0 ? Language.Pick("Race week", "Raceweek") : $"Week {week}";
 }
