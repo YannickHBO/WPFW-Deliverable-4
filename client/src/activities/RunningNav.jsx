@@ -56,11 +56,12 @@ export default function RunningNav() {
     { to: paths.training, label: ['Training', 'Training'], end: true, has: shown?.plans },
     { to: paths.plans, label: ['Plans', "Schema's"], has: shown?.plans }
   ].filter((page) => page.has || page.to === pathname); // The page you are on keeps its tab.
-  // The overview (/running) only has my real runs: the demo has no overview of its own. Outside the demo the last
-  // tab leads into it.
+  // The overview (/running) only has my real runs: the demo has no overview of its own, so there its tab leads back out
+  // of the demo. Outside the demo the last tab leads into it.
+  const overview = { to: '/running', label: ['Overview', 'Overzicht'], end: true };
   let links = demo
-    ? pages
-    : [{ to: '/running', label: ['Overview', 'Overzicht'], end: true }, ...pages, { to: '/training/demo/activities', label: ['Demo', 'Demo'] }];
+    ? [overview, ...pages]
+    : [overview, ...pages, { to: '/training/demo/activities', label: ['Demo', 'Demo'] }];
   if (!demo && canEdit) links = [...links, ...tools.map((tool, index) => ({ ...tool, first: index === 0 }))];
 
   return (

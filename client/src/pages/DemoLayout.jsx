@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { DataSource } from '../activities/dataSource.js';
+import RunningNav from '../activities/RunningNav.jsx';
 import { DemoContext, demoPaths, demoSource, savedState, STORAGE_KEY, TOUR_KEY } from '../activities/demoState.js';
 import { getDemoPlan, getDemoStart } from '../api/demo.js';
 import LoadMessage from '../components/LoadMessage.jsx';
@@ -8,7 +9,8 @@ import { useLanguage, useT } from '../language.js';
 
 /**
  * Around every page of the demo (/training/demo/...): loads where the demo starts, and keeps what the visitor did and
- * how far they got in the tour for this tab. The pages are the real ones, reading from the demo's data source.
+ * how far they got in the tour for this tab. The pages are the real ones, reading from the demo's data source. While
+ * the demo loads, the navigation is the one outside it, so the way back is there from the start.
  */
 export default function DemoLayout() {
   const start = useDemoStart();
@@ -16,6 +18,7 @@ export default function DemoLayout() {
     return (
       <main className="page-content">
         <h1>Demo</h1>
+        <RunningNav />
         {start.data ? (
           <DemoBuilding built={start.data.built} steps={start.data.steps} />
         ) : (
