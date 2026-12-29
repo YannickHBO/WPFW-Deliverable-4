@@ -4330,8 +4330,10 @@ body.theme-dark .purpose-select {
     outline-offset: 2px;
 }
 
-/* Published: an ordinary switch under the date line, as on every other site. Off: a grey track, knob on the left.
-   On: a blue track, knob on the right. The word next to it stays. Rounded for now; the crystal style comes later. */
+/* Published: a switch under the date line, as on every other site but cut as a crystal. Off: a grey track, the stone
+   on the left. On: a blue track, the stone on the right. The word next to it stays. The track is an uneven cut shape:
+   its edge colour, with the face 2px inside it (::after), so high contrast keeps a frame. The stone is an uneven
+   diamond with a light facet. */
 .publish-switch-row {
     margin: -4px 0 12px;
     text-align: left;
@@ -4349,6 +4351,30 @@ body.theme-dark .purpose-select {
     font: inherit;
     font-size: 0.9rem;
     cursor: pointer;
+    --switch-edge: #94a3b8;
+    --switch-face: #94a3b8;
+    --switch-stone: #ffffff;
+    --switch-facet: #dbe3ee;
+}
+
+.publish-switch[aria-checked="true"] {
+    --switch-edge: #257de0;
+    --switch-face: #257de0;
+    --switch-facet: #c7dcf7;
+}
+
+body.theme-dark .publish-switch {
+    --switch-edge: #526273;
+    --switch-face: #526273;
+    --switch-stone: #e5e7eb;
+    --switch-facet: #c3cad3;
+}
+
+body.theme-dark .publish-switch[aria-checked="true"] {
+    --switch-edge: #338ced;
+    --switch-face: #338ced;
+    --switch-stone: #ffffff;
+    --switch-facet: #cfe2fa;
 }
 
 .publish-switch:disabled {
@@ -4360,48 +4386,71 @@ body.theme-dark .purpose-select {
     outline-offset: 2px;
 }
 
+/* One corner sharp, one cut long, the others each their own size: the crystal's unevenness. */
+.publish-switch__track,
+.publish-switch__track::after {
+    clip-path: polygon(6px 0, 100% 0, 100% 9px, calc(100% - 9px) 100%, 3px 100%, 0 calc(100% - 3px), 0 7px);
+}
+
 .publish-switch__track {
     position: relative;
     flex: none;
-    width: 36px;
+    width: 38px;
     height: 20px;
-    border-radius: 10px;
-    background: #94a3b8;
+    background: var(--switch-edge);
+    transition: background-color 0.15s;
+}
+
+.publish-switch__track::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    background: var(--switch-face);
     transition: background-color 0.15s;
 }
 
 .publish-switch__knob {
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.3);
+    z-index: 1;
+    top: 3px;
+    left: 4px;
+    width: 14px;
+    height: 14px;
+    clip-path: polygon(40% 0, 100% 38%, 62% 100%, 0 58%);
+    background: linear-gradient(120deg, var(--switch-facet) 0 42%, var(--switch-stone) 42%);
     transition: transform 0.15s;
-}
-
-.publish-switch[aria-checked="true"] .publish-switch__track {
-    background: #257de0;
 }
 
 .publish-switch[aria-checked="true"] .publish-switch__knob {
     transform: translateX(16px);
 }
 
-body.theme-dark .publish-switch__track { background: #526273; }
-body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__track { background: #338ced; }
-
 /* The global high-contrast rules frame every button and paint every element black: the switch keeps its own look. */
-.a11y-high-contrast #root button.publish-switch { border: 0 !important; background: none !important; }
-.a11y-high-contrast #root .publish-switch .publish-switch__track { background: #000000 !important; box-shadow: inset 0 0 0 2px #ffffff !important; }
-.a11y-high-contrast #root .publish-switch .publish-switch__knob { background: #ffffff !important; box-shadow: none; }
-.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__track { background: #ffd800 !important; box-shadow: none !important; }
-.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__knob { background: #000000 !important; }
+.a11y-high-contrast #root button.publish-switch {
+    border: 0 !important;
+    background: none !important;
+    --switch-edge: #ffffff;
+    --switch-face: #000000;
+    --switch-stone: #ffffff;
+    --switch-facet: #ffffff;
+}
+
+.a11y-high-contrast #root button.publish-switch[aria-checked="true"] {
+    --switch-edge: #ffd800;
+    --switch-face: #ffd800;
+    --switch-stone: #000000;
+    --switch-facet: #000000;
+}
+
+.a11y-high-contrast #root .publish-switch .publish-switch__track { background: var(--switch-edge) !important; }
+.a11y-high-contrast #root .publish-switch .publish-switch__track::after { background: var(--switch-face) !important; }
+.a11y-high-contrast #root .publish-switch .publish-switch__knob {
+    background: linear-gradient(120deg, var(--switch-facet) 0 42%, var(--switch-stone) 42%) !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
     .publish-switch__track,
+    .publish-switch__track::after,
     .publish-switch__knob {
         transition: none;
     }
