@@ -62,7 +62,7 @@ export default function TrainingPage() {
       )}
 
       {plans.status === 'empty'
-        ? <NothingYet what={['plans', "schema's"]} />
+        ? <NothingYet what={['plans', "schema's"]} mine={["My training isn't", 'Mijn training is']} />
         : <LoadMessage status={plans.status} what="training plans" whatNl="de trainingsschema's" onRetry={plans.reload} />}
       {planId && (
         <Plan

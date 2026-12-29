@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { getActivities } from '../api/activities.js';
+import { getPlans } from '../api/plans.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useDataSource } from './dataSource.js';
 import { tourSteps, useDemo } from './demoState.js';
@@ -13,6 +16,32 @@ const tools = [
   { to: '/activities/heart-rate', label: ['Heart rate', 'Hartslag'] }
 ];
 
+// What a visitor can see, asked once per visit: a tab leading only to "not public yet" stays hidden. Training and Plans
+// both show the published plans.
+let published = null;
+
+function loadPublished() {
+  published ??= Promise.all([getActivities(undefined, { take: 1 }), getPlans()])
+    .then(([activities, plans]) => ({ activities: activities.totalCount > 0, plans: plans.length > 0 }))
+    .catch(() => {
+      published = null; // Try again on the next page; until then, show every tab.
+      return { activities: true, plans: true };
+    });
+  return published;
+}
+
+/** null while unknown: the tabs that may be empty wait until it is known. */
+function usePublished(ask) {
+  const [found, setFound] = useState(null);
+  useEffect(() => {
+    if (!ask) return undefined;
+    let current = true;
+    loadPublished().then((result) => { if (current) setFound(result); });
+    return () => { current = false; };
+  }, [ask]);
+  return ask ? found : { activities: true, plans: true };
+}
+
 export default function RunningNav() {
   const t = useT();
   const { canEdit } = useAuth();
@@ -21,11 +50,12 @@ export default function RunningNav() {
   const { pathname } = useLocation();
   const next = demo && tour ? tourSteps.find((step) => !tour.done.has(step.key)) : null;
   const hinted = next && next.path !== pathname ? next.path : null;
+  const shown = usePublished(!demo && !canEdit);
   const pages = [
-    { to: paths.activities, label: ['Activities', 'Activiteiten'], end: true },
-    { to: paths.training, label: ['Training', 'Training'], end: true },
-    { to: paths.plans, label: ['Plans', "Schema's"] }
-  ];
+    { to: paths.activities, label: ['Activities', 'Activiteiten'], end: true, has: shown?.activities },
+    { to: paths.training, label: ['Training', 'Training'], end: true, has: shown?.plans },
+    { to: paths.plans, label: ['Plans', "Schema's"], has: shown?.plans }
+  ].filter((page) => page.has || page.to === pathname); // The page you are on keeps its tab.
   // The overview (/running) only has my real runs: the demo has no overview of its own. Outside the demo the last
   // tab leads into it.
   let links = demo
