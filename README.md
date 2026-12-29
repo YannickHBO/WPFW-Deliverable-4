@@ -143,6 +143,16 @@ Open http://localhost:5173. Draait de API op een andere poort, zet dan in `clien
 VITE_API_TARGET=http://localhost:5099
 ```
 
+Stap 2 en 3 kunnen ook in één keer, in één terminal (Windows, na een eerste `npm install` in `client`). In de map
+van de repository:
+
+```powershell
+npm run dev
+```
+
+Dat start `scripts/start.ps1` (dat kan ook rechtstreeks: `.\scripts\start.ps1`). Het script stopt eerst wat er nog draait op poort 5080 en 5173, en start dan de API en React. Elke regel begint met
+`[api]` of `[web]`. Ctrl+C stopt allebei.
+
 ### 4. Testrollen
 
 1. Registreer op http://localhost:5173/register drie accounts, bijvoorbeeld `gast@example.test`,
