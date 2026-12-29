@@ -40,8 +40,8 @@ export default function RunningPage() {
             <h2 id="fitness-title">{t('Fitness', 'Fitheid')}</h2>
             <p>
               {t(
-                `My training load of about the last ${Math.round(data.fitnessDays / 7)} weeks: every run adds to it, hard minutes far more than easy ones, and it fades when I rest.`,
-                `Mijn trainingsbelasting van ongeveer de laatste ${Math.round(data.fitnessDays / 7)} weken: elk loopje telt mee, zware minuten veel meer dan rustige, en ze zakt weg als ik rust.`
+                `Every point is my training load of the ${Math.round(data.fitnessDays / 7)} weeks before it: every run adds to it, hard minutes far more than easy ones, and it fades when I rest.`,
+                `Elk punt is mijn trainingsbelasting van de ${Math.round(data.fitnessDays / 7)} weken ervoor: elk loopje telt mee, zware minuten veel meer dan rustige, en ze zakt weg als ik rust.`
               )}
             </p>
             <FitnessChart weeks={data.weeks} />
