@@ -9,7 +9,8 @@ namespace PortfolioApi.Services;
 /// <summary>
 /// Works out the trends from every run and its measurements. That means reading all streams, so the result is kept in
 /// memory until something it depends on changes: a run added or removed, a corrected distance, the heart-rate
-/// settings, or a new day (fitness fades on days without running).
+/// settings, or a new day (fitness fades on days without running). The injuries are one small query, so they are read
+/// fresh every time: publishing one shows at once.
 /// </summary>
 public class RunningTrendsService(
     PortfolioDbContext db,
@@ -22,6 +23,18 @@ public class RunningTrendsService(
     private sealed record Entry(string Stamp, RunningTrendsDto Trends);
 
     public async Task<RunningTrendsDto> GetAsync(CancellationToken cancellationToken = default)
+    {
+        var trends = await RunsAsync(cancellationToken);
+        var injuries = await db.TrainingEvents.AsNoTracking()
+            .Where(e => e.Kind == TrainingEventRules.Injury && e.IsPublished)
+            .OrderBy(e => e.From)
+            .Select(e => new TrendInjury(e.From, e.To))
+            .ToListAsync(cancellationToken);
+        return trends with { Injuries = injuries };
+    }
+
+    /// <summary>Everything worked out from the runs, from memory when nothing changed.</summary>
+    private async Task<RunningTrendsDto> RunsAsync(CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
         var history = await heartRateService.HistoryAsync();
@@ -59,7 +72,8 @@ public class RunningTrendsService(
             RunningTrends.FitnessDays,
             RunningTrends.Weeks(trendRuns, today),
             RunningTrends.Quarters(trendRuns),
-            RunningTrends.Marathons(trendRuns));
+            RunningTrends.Marathons(trendRuns),
+            []);
         cache.Set(CacheKey, new Entry(stamp, trends), TimeSpan.FromDays(1));
         return trends;
     }

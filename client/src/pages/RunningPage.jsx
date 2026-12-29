@@ -57,11 +57,11 @@ export default function RunningPage() {
             <h2 id="fitness-title">{t('Chronic training load (CTL)', 'Chronische trainingsbelasting (CTL)')}</h2>
             <p>
               {t(
-                <>My training impulse (TRIMP) per day, from heart rate and duration <Cite sources={[2, 3]} />, as an exponentially weighted average with a time constant of {data.fitnessDays} days <Cite sources={[1, 4]} />. A minute at a high heart rate counts far more than an easy one. The unit is arbitrary: 100 is not a maximum. The line starts at 0 with my first recorded run; training before it does not count.</>,
-                <>Mijn trainingsimpuls (TRIMP) per dag, uit hartslag en duur <Cite sources={[2, 3]} />, als exponentieel gewogen gemiddelde met een tijdconstante van {data.fitnessDays} dagen <Cite sources={[1, 4]} />. Een minuut op een hoge hartslag telt veel zwaarder dan een rustige. De eenheid is willekeurig: 100 is geen maximum. De lijn begint op 0 bij mijn eerste opgenomen loopje; training daarvoor telt niet mee.</>
+                <>My training impulse (TRIMP) per day, from heart rate and duration <Cite sources={[2, 3]} />, as an exponentially weighted average with a time constant of {data.fitnessDays} days <Cite sources={[1, 4]} />. A minute at a high heart rate counts far more than an easy one. The unit is arbitrary, so the line has no numbers: what matters is where it rises and falls. It starts with my first recorded run; training before it does not count.</>,
+                <>Mijn trainingsimpuls (TRIMP) per dag, uit hartslag en duur <Cite sources={[2, 3]} />, als exponentieel gewogen gemiddelde met een tijdconstante van {data.fitnessDays} dagen <Cite sources={[1, 4]} />. Een minuut op een hoge hartslag telt veel zwaarder dan een rustige. De eenheid is willekeurig, dus de lijn heeft geen getallen: het gaat om waar hij stijgt en daalt. Hij begint bij mijn eerste opgenomen loopje; training daarvoor telt niet mee.</>
               )}
             </p>
-            <FitnessChart weeks={data.weeks} marathons={data.marathons} />
+            <FitnessChart weeks={data.weeks} marathons={data.marathons} injuries={data.injuries} />
           </section>
 
           <section className="running-trend" aria-labelledby="pace-title">

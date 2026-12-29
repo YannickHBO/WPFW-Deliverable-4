@@ -3457,6 +3457,7 @@ body.theme-dark .correction-form input {
     --series-altitude: #00b894;
     --series-cadence: #f2a600;
     --series-marathon: #6a4ce2;
+    --series-injury: #b07000;
     --zone-0: #cbd5e1; --zone-0-ink: #0f172a;
     --zone-1: #257de0; --zone-1-ink: #0f172a;
     --zone-2: #00b894; --zone-2-ink: #0f172a;
@@ -3481,6 +3482,7 @@ body.theme-dark .plan-dialog {
     --series-altitude: #00a888;
     --series-cadence: #d69608;
     --series-marathon: #9887ef;
+    --series-injury: #d69608;
     --zone-0: #475569; --zone-0-ink: #ffffff;
     --zone-1: #338ced; --zone-1-ink: #0f172a;
     --zone-2: #00a888; --zone-2-ink: #0f172a;
@@ -3505,6 +3507,7 @@ body.theme-dark .plan-dialog {
     --series-altitude: #ffffff;
     --series-cadence: #ffd800;
     --series-marathon: #ffd800;
+    --series-injury: #ffffff;
     --zone-0: #ffffff; --zone-0-ink: #000000;
     --zone-1: #ffd800; --zone-1-ink: #000000;
     --zone-2: #ffffff; --zone-2-ink: #000000;
@@ -3951,6 +3954,87 @@ body.theme-dark .zone-bar {
 
 .trend-chart__swatch--marathon {
     fill: var(--series-marathon);
+}
+
+/* An injury in amber and dashed, so it differs from the marathon also without colour. A longer one is a band. */
+.trend-chart__injury {
+    stroke: var(--series-injury);
+    stroke-width: 2;
+    stroke-dasharray: 4 3;
+}
+
+.trend-chart__injury-band {
+    fill: var(--series-injury);
+    fill-opacity: 0.18;
+}
+
+/* The zoom below the chart: all weeks, the shown part as a window between two handles. */
+.trend-brush {
+    margin-top: 8px;
+}
+
+.trend-brush__svg {
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+    user-select: none;
+}
+
+.trend-brush__track {
+    fill: none;
+    stroke: var(--chart-grid);
+}
+
+.trend-brush__line {
+    fill: none;
+    stroke: var(--series-altitude);
+    stroke-width: 1.5;
+}
+
+.trend-brush__mark {
+    stroke-width: 1.5;
+}
+
+.trend-brush__shade {
+    fill: var(--chart-surface);
+    fill-opacity: 0.7;
+}
+
+.trend-brush__window {
+    fill: var(--chart-ink);
+    fill-opacity: 0.06;
+    stroke: var(--chart-muted);
+    cursor: grab;
+}
+
+.trend-brush__handle {
+    fill: var(--chart-muted);
+    cursor: ew-resize;
+}
+
+.trend-brush__window:focus,
+.trend-brush__handle:focus {
+    outline: none;
+}
+
+.trend-brush__window:focus-visible,
+.trend-brush__handle:focus-visible {
+    outline: none;
+    stroke: var(--chart-ink);
+    stroke-width: 2;
+}
+
+.trend-brush__reset {
+    display: block;
+    margin: 4px 0 0 auto;
+    padding: 2px 6px;
+    border: 0;
+    background: none;
+    color: var(--chart-ink);
+    font: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 .trend-chart__swatch[class*="series-"] {

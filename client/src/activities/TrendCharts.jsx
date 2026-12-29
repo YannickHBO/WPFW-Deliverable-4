@@ -1,12 +1,12 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { formatDecimal, formatNumber } from '../format.js';
 import { useT } from '../language.js';
 import { formatPace } from './activityFormat.js';
 import { niceStep } from './streamSeries.js';
 import useWidth from './useWidth.js';
 
-// The two charts of the running page. Each has its own scale: fitness and kilometres are two plots one above the other
-// on the same weeks, never one chart with two y-axes. As on the activity page: the cursor (mouse or arrow keys)
+// The two charts of the running page. Neither has two y-axes: the training load has no unit worth a number, so it is
+// a line without an axis over the kilometres. As on the activity page: the cursor (mouse or arrow keys)
 // reads out the values above the chart, and the table view has every value.
 
 const LEFT = 44;
@@ -64,6 +64,24 @@ function MarathonSwatch() {
   );
 }
 
+/** The injury's mark in the legend: a dashed upright stroke, like in the chart. */
+function InjurySwatch() {
+  return (
+    <svg width="10" height="10" aria-hidden="true" className="stream-charts__dot">
+      <line className="trend-chart__injury" x1="5" x2="5" y1="0" y2="10" />
+    </svg>
+  );
+}
+
+/** The line's mark in the legend: a short stretch of line. */
+function LineSwatch() {
+  return (
+    <svg width="12" height="10" aria-hidden="true" className="stream-charts__dot">
+      <line className="stream-chart__line series-fitness" x1="0" x2="12" y1="5" y2="5" />
+    </svg>
+  );
+}
+
 /** The week (index) a day falls in, or -1 when it is outside the chart. Weeks start on Monday: "2026-10-26". */
 function weekOf(weeks, day) {
   const index = weeks.findLastIndex((w) => w.week <= day);
@@ -73,73 +91,228 @@ function weekOf(weeks, day) {
   return day < end.toISOString().slice(0, 10) ? index : -1;
 }
 
-const FITNESS_HEIGHT = 170;
-const GAP = 30;
-const KM_HEIGHT = 80;
+/** The first and last week (index) of a stretch of days, cut off at the ends of the chart; null when it is outside. */
+function weekSpan(weeks, from, to) {
+  if (to < weeks[0].week) return null;
+  const first = from < weeks[0].week ? 0 : weekOf(weeks, from);
+  if (first < 0) return null;
+  const last = weekOf(weeks, to);
+  return { first, last: last < 0 ? weeks.length - 1 : last };
+}
+
+/** The x-axis labels: the first week of every quarter, or of every month when few quarters show, as many as fit. */
+function axisLabels(shown, plotWidth) {
+  const starts = (months) => shown
+    .map((w, index) => ({ index, month: w.week.slice(0, 7), previous: shown[index - 1]?.week.slice(0, 7) }))
+    .filter(({ month, previous }) => months.includes(month.slice(5)) && previous !== month);
+  const quarters = starts(['01', '04', '07', '10']);
+  const candidates = quarters.length >= 3 ? quarters : starts(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']);
+  const every = Math.max(1, Math.ceil(candidates.length / Math.max(1, Math.floor(plotWidth / 70))));
+  return candidates.filter((_, i) => i % every === 0);
+}
+
+const PLOT_HEIGHT = 220;
+const MARK_ROW = 16; // One row of marker names above the plot.
+const MARK_CHAR = 7.5; // About the width of a character of a marker name, to keep two names apart.
+const BRUSH_HEIGHT = 40;
+const BRUSH_AXIS = 16;
+const MIN_WEEKS = 4; // The narrowest the zoom goes.
 
 /**
- * Fitness as a line over the weeks, with the kilometres per week as bars below it, and an upright line at every
- * marathon: the goal the training was for.
+ * The kilometres per week as bars, with the training load (CTL) as a line over them, and the marathon and my published
+ * injuries as marks. The CTL has no numbers: its unit is arbitrary, only its rise and fall mean something, so it gets
+ * no second axis; it fills the height of the plot. The cursor and the table give it as a share of the highest week.
+ * Below the chart a small overview of all weeks: drag over it (or move its handles with the arrow keys) to zoom in.
  * @param weeks [{week: "2026-05-04", fitness, km}] from the API, oldest first
  * @param marathons ["2026-11-01"]: the days I ran a marathon
+ * @param injuries [{from, to}]: published injuries
  */
-export function FitnessChart({ weeks, marathons = [] }) {
+export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
   const t = useT();
   const [ref, width] = useWidth();
+  const brushRef = useRef(null);
+  const drag = useRef(null);
   const readoutId = useId();
-  const count = weeks.length;
+  const all = weeks.length;
+  const [range, setRange] = useState(null); // null: every week
+  const start = Math.min(range?.start ?? 0, all - 1);
+  const end = Math.min(range?.end ?? all - 1, all - 1);
+  const shown = weeks.slice(start, end + 1);
+  const count = shown.length;
   const cursor = useCursor(count);
-  const { hover } = cursor;
+  const hover = cursor.hover !== null && cursor.hover < count ? cursor.hover : null;
+
+  function zoom(from, to) {
+    setRange(from <= 0 && to >= all - 1 ? null : { start: from, end: to });
+    cursor.setHover(null);
+  }
+
+  const peak = weeks.reduce((best, w) => (w.fitness > best.fitness ? w : best), weeks[0]);
+  const share = (fitness) => (peak.fitness > 0 ? Math.round((fitness / peak.fitness) * 100) : 0);
+
+  // The marks, in the weeks of the whole chart; a fitness week ends on Sunday, so a marathon on a Sunday sits on its point.
+  const races = marathons.map((day) => ({ day, index: weekOf(weeks, day) })).filter((race) => race.index >= 0);
+  const hurts = injuries.map((injury) => ({ ...injury, span: weekSpan(weeks, injury.from, injury.to) })).filter((injury) => injury.span);
+  const raceIn = (index) => races.find((race) => race.index === index);
+  const hurtIn = (index) => hurts.find(({ span }) => span.first <= index && index <= span.last);
+  const injuryText = (injury) => (injury.from === injury.to
+    ? t(`injury on ${injury.from}`, `blessure op ${injury.from}`)
+    : t(`injury from ${injury.from} to ${injury.to}`, `blessure van ${injury.from} tot ${injury.to}`));
 
   const plotWidth = width - LEFT - RIGHT;
   const column = plotWidth / count;
   const xOf = (index) => LEFT + (index + 0.5) * column;
-  const fitnessTicks = ticksUpTo(Math.max(...weeks.map((w) => w.fitness)), 4);
-  const fitnessHigh = fitnessTicks.at(-1);
-  const yFitness = (value) => TOP + (1 - value / fitnessHigh) * FITNESS_HEIGHT;
-  const kmTop = TOP + FITNESS_HEIGHT + GAP;
-  const kmTicks = ticksUpTo(Math.max(...weeks.map((w) => w.km)), 2);
-  const kmHigh = kmTicks.at(-1);
-  const yKm = (value) => kmTop + (1 - value / kmHigh) * KM_HEIGHT;
-  const bottom = kmTop + KM_HEIGHT;
+
+  // The marks that show in the zoomed weeks, with their names above the plot: a second row when two would touch.
+  const marks = [
+    ...races.filter((race) => race.index >= start && race.index <= end)
+      .map((race) => ({ key: `m${race.day}`, kind: 'marathon', x: xOf(race.index - start), index: race.index - start, text: t('Marathon', 'Marathon') })),
+    ...hurts.filter(({ span }) => span.last >= start && span.first <= end).map(({ from, span }) => {
+      const first = Math.max(span.first, start) - start;
+      const last = Math.min(span.last, end) - start;
+      return { key: `i${from}`, kind: 'injury', first, last, x: (xOf(first) + xOf(last)) / 2, text: t('Injury', 'Blessure') };
+    })
+  ].sort((a, b) => a.x - b.x);
+  const rowEnds = [-Infinity, -Infinity];
+  const named = marks.map((mark) => {
+    const half = (mark.text.length * MARK_CHAR) / 2;
+    const labelX = Math.min(Math.max(mark.x, LEFT + half), width - RIGHT - half);
+    const row = rowEnds[0] <= labelX - half - 8 ? 0 : 1;
+    rowEnds[row] = labelX + half;
+    return { ...mark, labelX, row };
+  });
+  const rows = named.length === 0 ? 0 : Math.max(...named.map((mark) => mark.row)) + 1;
+  const top = TOP + rows * MARK_ROW;
+  const bottom = top + PLOT_HEIGHT;
   const height = bottom + AXIS_HEIGHT;
 
-  const line = weeks.map((w, i) => `${i ? 'L' : 'M'}${xOf(i).toFixed(1)},${yFitness(w.fitness).toFixed(1)}`).join('');
-  const area = `${line}L${xOf(count - 1).toFixed(1)},${yFitness(0)}L${xOf(0).toFixed(1)},${yFitness(0)}Z`;
+  const kmTicks = ticksUpTo(Math.max(...shown.map((w) => w.km)), 4);
+  const kmHigh = kmTicks.at(-1);
+  const yKm = (value) => top + (1 - value / kmHigh) * PLOT_HEIGHT;
+  const lineHigh = Math.max(...shown.map((w) => w.fitness)) || 1;
+  const yLine = (fitness) => bottom - (fitness / lineHigh) * PLOT_HEIGHT * 0.92;
+  const line = shown.map((w, i) => `${i ? 'L' : 'M'}${xOf(i).toFixed(1)},${yLine(w.fitness).toFixed(1)}`).join('');
   const barWidth = Math.max(1, column - 2); // A 2px gap between the bars.
+  const labels = axisLabels(shown, plotWidth);
 
-  // A label at the first week of a quarter, as many as fit: "2026-04".
-  const quarterStarts = weeks
-    .map((w, index) => ({ index, month: w.week.slice(0, 7), previous: weeks[index - 1]?.week.slice(5, 7) }))
-    .filter(({ month, previous }) => ['01', '04', '07', '10'].includes(month.slice(5)) && previous !== month.slice(5));
-  const every = Math.max(1, Math.ceil(quarterStarts.length / Math.max(1, Math.floor(plotWidth / 70))));
-  const labels = quarterStarts.filter((_, i) => i % every === 0);
+  // The overview below: all weeks, the line scaled to the highest week, the zoomed part as a window.
+  const edge = (index) => LEFT + (index / all) * plotWidth;
+  const yBrush = (fitness) => 4 + (1 - (peak.fitness ? fitness / peak.fitness : 0)) * (BRUSH_HEIGHT - 8);
+  const brushLine = weeks.map((w, i) => `${i ? 'L' : 'M'}${(edge(i) + plotWidth / all / 2).toFixed(1)},${yBrush(w.fitness).toFixed(1)}`).join('');
+  const years = weeks
+    .map((w, index) => ({ index, year: w.week.slice(0, 4), previous: weeks[index - 1]?.week.slice(0, 4) }))
+    .filter(({ index, year, previous }) => index > 0 && year !== previous);
+  const zoomed = range !== null;
+  const span = end - start;
 
-  const peak = weeks.reduce((best, w) => (w.fitness > best.fitness ? w : best), weeks[0]);
-  // A fitness week ends on Sunday, so a marathon on a Sunday sits exactly on its point.
-  const races = marathons.map((day) => ({ day, index: weekOf(weeks, day) })).filter((race) => race.index >= 0);
-  const raceIn = (index) => races.find((race) => race.index === index);
+  function onBrushDown(event) {
+    if (event.button !== 0) return;
+    const box = brushRef.current.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const index = indexAt(event, brushRef.current, LEFT, width, all);
+    const reach = event.pointerType === 'touch' ? 16 : 8; // A finger needs more room than the 8px handle.
+    const near = (value) => Math.abs(x - value) <= reach;
+    const mode = near(edge(start)) && zoomed ? 'start'
+      : near(edge(end + 1)) && zoomed ? 'end'
+        : zoomed && x > edge(start) && x < edge(end + 1) ? 'move' : 'new';
+    drag.current = { mode, anchor: index, offset: index - start, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onBrushMove(event) {
+    const current = drag.current;
+    if (!current) return;
+    const index = indexAt(event, brushRef.current, LEFT, width, all);
+    if (index !== current.anchor) current.moved = true;
+    if (current.mode === 'start') zoom(Math.min(index, end - MIN_WEEKS + 1), end);
+    else if (current.mode === 'end') zoom(start, Math.max(index, start + MIN_WEEKS - 1));
+    else if (current.mode === 'move') {
+      const from = Math.min(Math.max(index - current.offset, 0), all - 1 - span);
+      zoom(from, from + span);
+    } else if (current.moved) {
+      let from = Math.min(index, current.anchor);
+      let to = Math.max(index, current.anchor);
+      if (to - from < MIN_WEEKS - 1) {
+        if (index >= current.anchor) to = Math.min(all - 1, from + MIN_WEEKS - 1);
+        else from = Math.max(0, to - MIN_WEEKS + 1);
+      }
+      zoom(from, to);
+    }
+  }
+
+  function onBrushUp(event) {
+    const current = drag.current;
+    drag.current = null;
+    // A click beside the window moves the window there.
+    if (current?.mode === 'new' && !current.moved && zoomed) {
+      const index = indexAt(event, brushRef.current, LEFT, width, all);
+      const from = Math.min(Math.max(index - Math.floor(span / 2), 0), all - 1 - span);
+      zoom(from, from + span);
+    }
+  }
+
+  /** The arrow keys on a handle or the window: one week, Shift a tenth of all weeks, Home and End to the ends. */
+  function onBrushKey(event, which) {
+    const step = event.shiftKey ? Math.max(1, Math.round(all / 10)) : 1;
+    const move = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step }[event.key];
+    const home = event.key === 'Home';
+    const finish = event.key === 'End';
+    if (move === undefined && !home && !finish) return;
+    event.preventDefault();
+    if (which === 'start') {
+      const to = home ? 0 : finish ? end - MIN_WEEKS + 1 : start + move;
+      zoom(Math.min(Math.max(to, 0), end - MIN_WEEKS + 1), end);
+    } else if (which === 'end') {
+      const to = home ? start + MIN_WEEKS - 1 : finish ? all - 1 : end + move;
+      zoom(start, Math.max(Math.min(to, all - 1), start + MIN_WEEKS - 1));
+    } else {
+      const from = Math.min(Math.max(home ? 0 : finish ? all - 1 - span : start + move, 0), all - 1 - span);
+      zoom(from, from + span);
+    }
+  }
+
+  const handle = (which, index, x) => (
+    <rect
+      className="trend-brush__handle"
+      x={x - 4}
+      y={0}
+      width={8}
+      height={BRUSH_HEIGHT}
+      tabIndex={0}
+      role="slider"
+      aria-label={which === 'start' ? t('First week shown', 'Eerste getoonde week') : t('Last week shown', 'Laatste getoonde week')}
+      aria-valuemin={0}
+      aria-valuemax={all - 1}
+      aria-valuenow={index}
+      aria-valuetext={weeks[index].week}
+      onKeyDown={(event) => onBrushKey(event, which)}
+    />
+  );
 
   return (
     <div className="stream-charts trend-chart">
       <p className="stream-charts__readout" aria-live="polite" id={readoutId}>
         {hover === null ? (
           <>
-            <span className="stream-charts__value"><Swatch className="trend-chart__swatch series-fitness" />{t('CTL (TRIMP per day)', 'CTL (TRIMP per dag)')}</span>
+            <span className="stream-charts__value"><LineSwatch />CTL</span>
             <span className="stream-charts__value"><Swatch className="trend-chart__swatch trend-chart__swatch--km" />{t('km per week', 'km per week')}</span>
             {races.length > 0 && <span className="stream-charts__value"><MarathonSwatch />{t('Marathon', 'Marathon')}</span>}
+            {hurts.length > 0 && <span className="stream-charts__value"><InjurySwatch />{t('Injury', 'Blessure')}</span>}
           </>
         ) : (
           <>
-            <strong>{t(`Week of ${weeks[hover].week}`, `Week van ${weeks[hover].week}`)}</strong>
+            <strong>{t(`Week of ${shown[hover].week}`, `Week van ${shown[hover].week}`)}</strong>
             <span className="stream-charts__value">
-              <Swatch className="trend-chart__swatch series-fitness" />CTL {formatDecimal(weeks[hover].fitness, 1)}
+              <LineSwatch />{t(`CTL ${share(shown[hover].fitness)}% of the peak`, `CTL ${share(shown[hover].fitness)}% van de piek`)}
             </span>
             <span className="stream-charts__value">
-              <Swatch className="trend-chart__swatch trend-chart__swatch--km" />{formatDecimal(weeks[hover].km, 1)} km
+              <Swatch className="trend-chart__swatch trend-chart__swatch--km" />{formatDecimal(shown[hover].km, 1)} km
             </span>
-            {raceIn(hover) && (
-              <span className="stream-charts__value"><MarathonSwatch />{t(`marathon on ${raceIn(hover).day}`, `marathon op ${raceIn(hover).day}`)}</span>
+            {raceIn(hover + start) && (
+              <span className="stream-charts__value"><MarathonSwatch />{t(`marathon on ${raceIn(hover + start).day}`, `marathon op ${raceIn(hover + start).day}`)}</span>
+            )}
+            {hurtIn(hover + start) && (
+              <span className="stream-charts__value"><InjurySwatch />{injuryText(hurtIn(hover + start))}</span>
             )}
           </>
         )}
@@ -151,8 +324,8 @@ export function FitnessChart({ weeks, marathons = [] }) {
         tabIndex={0}
         role="group"
         aria-label={t(
-          'Chronic training load (CTL) per week, with the kilometres per week below it. Arrow keys move the cursor and read out the values, Shift moves faster, Home and End go to the first and the last week.',
-          'Chronische trainingsbelasting (CTL) per week, met de kilometers per week eronder. Met de pijltjestoetsen beweeg je de cursor en hoor je de waarden, Shift gaat sneller, Home en End gaan naar de eerste en de laatste week.'
+          'Kilometres per week, with the chronic training load (CTL) as a line over them. Arrow keys move the cursor and read out the values, Shift moves faster, Home and End go to the first and the last week.',
+          'Kilometers per week, met de chronische trainingsbelasting (CTL) als lijn erover. Met de pijltjestoetsen beweeg je de cursor en hoor je de waarden, Shift gaat sneller, Home en End gaan naar de eerste en de laatste week.'
         )}
         aria-describedby={readoutId}
         onPointerMove={(event) => cursor.setHover(indexAt(event, ref.current, LEFT, width, count))}
@@ -165,31 +338,43 @@ export function FitnessChart({ weeks, marathons = [] }) {
           height={height}
           role="img"
           aria-label={t(
-            `Chronic training load from ${weeks[0].week} to ${weeks.at(-1).week}, highest in the week of ${peak.week}: ${formatDecimal(peak.fitness, 1)}.`
-              + races.map((race) => ` Marathon on ${race.day}: ${formatDecimal(weeks[race.index].fitness, 1)}.`).join(''),
-            `Chronische trainingsbelasting van ${weeks[0].week} tot ${weeks.at(-1).week}, het hoogst in de week van ${peak.week}: ${formatDecimal(peak.fitness, 1)}.`
-              + races.map((race) => ` Marathon op ${race.day}: ${formatDecimal(weeks[race.index].fitness, 1)}.`).join('')
+            `From ${shown[0].week} to ${shown.at(-1).week}. The training load was highest in the week of ${peak.week}.`
+              + races.map((race) => ` Marathon on ${race.day}: ${share(weeks[race.index].fitness)}% of the peak.`).join('')
+              + hurts.map((injury) => ` ${injuryText(injury)}.`).join(''),
+            `Van ${shown[0].week} tot ${shown.at(-1).week}. De trainingsbelasting was het hoogst in de week van ${peak.week}.`
+              + races.map((race) => ` Marathon op ${race.day}: ${share(weeks[race.index].fitness)}% van de piek.`).join('')
+              + hurts.map((injury) => ` ${injuryText(injury)}.`).join('')
           )}
           className="stream-chart__svg"
         >
-          {fitnessTicks.map((tick) => (
-            <g key={`f${tick}`}>
-              <line className="stream-chart__grid" x1={LEFT} x2={width - RIGHT} y1={yFitness(tick)} y2={yFitness(tick)} />
-              <text className="stream-chart__tick" x={LEFT - 6} y={yFitness(tick)} dy="0.32em" textAnchor="end">{formatNumber(tick, 0)}</text>
-            </g>
-          ))}
-          <path className="stream-chart__area series-fitness" d={area} />
-          <path className="stream-chart__line series-fitness" d={line} />
-
           {kmTicks.map((tick) => (
-            <g key={`k${tick}`}>
+            <g key={tick}>
               <line className="stream-chart__grid" x1={LEFT} x2={width - RIGHT} y1={yKm(tick)} y2={yKm(tick)} />
               <text className="stream-chart__tick" x={LEFT - 6} y={yKm(tick)} dy="0.32em" textAnchor="end">{formatNumber(tick, 0)}</text>
             </g>
           ))}
-          {weeks.map((w, i) => w.km > 0 && (
+
+          {named.filter((mark) => mark.kind === 'injury').map((mark) => (mark.first === mark.last
+            ? <line key={mark.key} className="trend-chart__injury" x1={mark.x} x2={mark.x} y1={top} y2={bottom} />
+            : <rect key={mark.key} className="trend-chart__injury-band" x={xOf(mark.first) - column / 2} y={top}
+              width={xOf(mark.last) - xOf(mark.first) + column} height={PLOT_HEIGHT} />))}
+
+          {shown.map((w, i) => w.km > 0 && (
             <rect key={w.week} className={`trend-chart__bar${i === hover ? ' is-hovered' : ''}`}
               x={xOf(i) - barWidth / 2} y={yKm(w.km)} width={barWidth} height={bottom - yKm(w.km)} />
+          ))}
+          <path className="stream-chart__line series-fitness" d={line} />
+
+          {named.filter((mark) => mark.kind === 'marathon').map((mark) => (
+            <g key={mark.key}>
+              <line className="trend-chart__marathon" x1={mark.x} x2={mark.x} y1={top} y2={bottom} />
+              <circle className="trend-chart__marathon-dot" cx={mark.x} cy={yLine(shown[mark.index].fitness)} r="4" />
+            </g>
+          ))}
+          {named.map((mark) => (
+            <text key={mark.key} className="trend-chart__label" x={mark.labelX} y={TOP + mark.row * MARK_ROW + 10} textAnchor="middle">
+              {mark.text}
+            </text>
           ))}
 
           <line className="stream-chart__axis" x1={LEFT} x2={width - RIGHT} y1={bottom} y2={bottom} />
@@ -199,27 +384,65 @@ export function FitnessChart({ weeks, marathons = [] }) {
             </text>
           ))}
 
-          {races.map((race) => {
-            const x = xOf(race.index);
-            const left = x > LEFT + plotWidth / 2; // The name on the side with the most room.
-            return (
-              <g key={race.day}>
-                <line className="trend-chart__marathon" x1={x} x2={x} y1={TOP} y2={bottom} />
-                <circle className="trend-chart__marathon-dot" cx={x} cy={yFitness(weeks[race.index].fitness)} r="4" />
-                <text className="trend-chart__label" x={left ? x - 6 : x + 6} y={TOP + 10} textAnchor={left ? 'end' : 'start'}>
-                  {t('Marathon', 'Marathon')}
-                </text>
-              </g>
-            );
-          })}
-
           {hover !== null && (
             <g>
-              <line className="stream-chart__crosshair" x1={xOf(hover)} x2={xOf(hover)} y1={TOP} y2={bottom} />
-              <circle className="stream-chart__dot series-fitness" cx={xOf(hover)} cy={yFitness(weeks[hover].fitness)} r="4" />
+              <line className="stream-chart__crosshair" x1={xOf(hover)} x2={xOf(hover)} y1={top} y2={bottom} />
+              <circle className="stream-chart__dot series-fitness" cx={xOf(hover)} cy={yLine(shown[hover].fitness)} r="4" />
             </g>
           )}
         </svg>
+      </div>
+
+      <div className="trend-brush" role="group" aria-label={t('Zoom: which weeks the chart shows', 'Zoom: welke weken de grafiek toont')}>
+        <svg
+          ref={brushRef}
+          width={width}
+          height={BRUSH_HEIGHT + BRUSH_AXIS}
+          className="trend-brush__svg"
+          onPointerDown={onBrushDown}
+          onPointerMove={onBrushMove}
+          onPointerUp={onBrushUp}
+          onPointerCancel={() => { drag.current = null; }}
+          onDoubleClick={() => zoom(0, all - 1)}
+        >
+          <rect className="trend-brush__track" x={LEFT} y={0} width={plotWidth} height={BRUSH_HEIGHT} />
+          <path className="trend-brush__line" d={brushLine} />
+          {races.map((race) => (
+            <line key={race.day} className="trend-chart__marathon trend-brush__mark" x1={edge(race.index + 0.5)} x2={edge(race.index + 0.5)} y1={0} y2={BRUSH_HEIGHT} />
+          ))}
+          {hurts.map(({ from, span: weeksOf }) => (
+            <line key={from} className="trend-chart__injury trend-brush__mark" x1={edge((weeksOf.first + weeksOf.last + 1) / 2)} x2={edge((weeksOf.first + weeksOf.last + 1) / 2)} y1={0} y2={BRUSH_HEIGHT} />
+          ))}
+          {zoomed && (
+            <>
+              <rect className="trend-brush__shade" x={LEFT} y={0} width={edge(start) - LEFT} height={BRUSH_HEIGHT} />
+              <rect className="trend-brush__shade" x={edge(end + 1)} y={0} width={width - RIGHT - edge(end + 1)} height={BRUSH_HEIGHT} />
+            </>
+          )}
+          <rect
+            className="trend-brush__window"
+            x={edge(start)}
+            y={0}
+            width={edge(end + 1) - edge(start)}
+            height={BRUSH_HEIGHT}
+            tabIndex={0}
+            role="slider"
+            aria-label={t('Weeks shown', 'Getoonde weken')}
+            aria-valuemin={0}
+            aria-valuemax={all - 1 - span}
+            aria-valuenow={start}
+            aria-valuetext={t(`${weeks[start].week} to ${weeks[end].week}`, `${weeks[start].week} tot ${weeks[end].week}`)}
+            onKeyDown={(event) => onBrushKey(event, 'window')}
+          />
+          {handle('start', start, edge(start))}
+          {handle('end', end, edge(end + 1))}
+          {years.map(({ index, year }) => (
+            <text key={year} className="stream-chart__tick" x={edge(index)} y={BRUSH_HEIGHT + 12} textAnchor="middle">{year}</text>
+          ))}
+        </svg>
+        {zoomed && (
+          <button type="button" className="trend-brush__reset" onClick={() => zoom(0, all - 1)}>{t('All weeks', 'Alle weken')}</button>
+        )}
       </div>
 
       <details className="stream-charts__table">
@@ -229,15 +452,19 @@ export function FitnessChart({ weeks, marathons = [] }) {
             <thead>
               <tr>
                 <th scope="col">{t('Week of', 'Week van')}</th>
-                <th scope="col">{t('CTL (TRIMP per day)', 'CTL (TRIMP per dag)')}</th>
+                <th scope="col">{t('CTL (% of the peak)', 'CTL (% van de piek)')}</th>
                 <th scope="col">km</th>
               </tr>
             </thead>
             <tbody>
               {weeks.map((w, i) => (
                 <tr key={w.week}>
-                  <th scope="row">{w.week}{raceIn(i) && t(` (marathon on ${raceIn(i).day})`, ` (marathon op ${raceIn(i).day})`)}</th>
-                  <td className="is-number">{formatDecimal(w.fitness, 1)}</td>
+                  <th scope="row">
+                    {w.week}
+                    {raceIn(i) && t(` (marathon on ${raceIn(i).day})`, ` (marathon op ${raceIn(i).day})`)}
+                    {hurtIn(i) && ` (${injuryText(hurtIn(i))})`}
+                  </th>
+                  <td className="is-number">{share(w.fitness)}</td>
                   <td className="is-number">{formatDecimal(w.km, 1)}</td>
                 </tr>
               ))}

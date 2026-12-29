@@ -87,6 +87,39 @@ public class RunningTrendsTests
     }
 
     [Fact]
+    public async Task Get_Injuries_OnlyPublished_WithoutTheirNote_AndAtOnceAfterPublishing()
+    {
+        // Arrange: a run, a published injury, an unpublished one, and a published holiday. The first answer is kept.
+        using var factory = new PortfolioApiFactory();
+        var day = new DateOnly(2026, 6, 3);
+        await factory.WithDbAsync(async db =>
+        {
+            db.Activities.Add(PlanRunsTests.Run(day, 7, published: false, (30, 140)));
+            db.TrainingEvents.AddRange(
+                new TrainingEvent { Kind = "injury", From = day.AddDays(4), To = day.AddDays(4), Note = "Secret calf", IsPublished = true },
+                new TrainingEvent { Kind = "injury", From = day.AddDays(20), To = day.AddDays(30), IsPublished = false },
+                new TrainingEvent { Kind = "holiday", From = day.AddDays(40), To = day.AddDays(45), IsPublished = true });
+            return await db.SaveChangesAsync();
+        });
+        var visitor = factory.CreateClient();
+        var first = await visitor.GetAsync(Trends);
+
+        // Act: the second injury is published.
+        await factory.WithDbAsync(async db =>
+        {
+            db.TrainingEvents.Single(e => e.From == day.AddDays(20)).IsPublished = true;
+            return await db.SaveChangesAsync();
+        });
+        var after = await visitor.GetFromJsonAsync<RunningTrendsDto>(Trends, Json.Options);
+
+        // Assert
+        var body = await first.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Secret calf", body);
+        Assert.Equal([new TrendInjury(day.AddDays(4), day.AddDays(4))], (await first.ReadAsync<RunningTrendsDto>()).Injuries);
+        Assert.Equal([new TrendInjury(day.AddDays(4), day.AddDays(4)), new TrendInjury(day.AddDays(20), day.AddDays(30))], after!.Injuries);
+    }
+
+    [Fact]
     public async Task Get_AfterANewRunOrACorrection_WorkedOutAgain()
     {
         // Arrange: the first answer is kept in memory.

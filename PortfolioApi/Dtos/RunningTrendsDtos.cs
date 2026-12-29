@@ -11,9 +11,14 @@ namespace PortfolioApi.Dtos;
 /// <param name="Weeks">From the week of the first run until this week; empty when there are no runs.</param>
 /// <param name="Quarters">Only quarters with at least one easy treadmill run.</param>
 /// <param name="Marathons">The days I ran a marathon, oldest first.</param>
+/// <param name="Injuries">The injuries I published on the training calendar, oldest first: only their days, never the note.</param>
 public sealed record RunningTrendsDto(
     int ReferenceBpm,
     int FitnessDays,
     IReadOnlyList<FitnessWeek> Weeks,
     IReadOnlyList<QuarterPace> Quarters,
-    IReadOnlyList<DateOnly> Marathons);
+    IReadOnlyList<DateOnly> Marathons,
+    IReadOnlyList<TrendInjury> Injuries);
+
+/// <summary>An injury on the chart: its first and last day, the same for a one-day injury.</summary>
+public sealed record TrendInjury(DateOnly From, DateOnly To);
