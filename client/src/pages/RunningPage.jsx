@@ -4,6 +4,7 @@ import { getRunningTrends } from '../api/running.js';
 import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import { formatDate } from '../format.js';
 import { useT } from '../language.js';
 
 /**
@@ -43,6 +44,9 @@ export default function RunningPage() {
   useDocumentTitle(t('Running', 'Hardlopen'));
   const { data, status, reload } = useApiData(getRunningTrends);
   const recovery = status === 'success' && data.injuries.some((injury) => injury.type);
+  // The weeks run on until today: the last one with kilometres says how far my last export reached, without the date
+  // of a single run.
+  const lastRun = status === 'success' ? data.weeks.findLast((week) => week.km > 0) : null;
 
   return (
     <main className="page-content running-page">
@@ -51,9 +55,17 @@ export default function RunningPage() {
       <p className="page-intro">
         {t(
           'How my running developed, from every run my watch recorded.',
-          'Hoe mijn hardlopen zich ontwikkelde, uit elk loopje dat mijn horloge opnam.'
+          'Hoe mijn hardlopen zich ontwikkelde, uit elk opgenomen loopje.'
         )}
       </p>
+      {lastRun && (
+        <p className="page-intro">
+          {t(
+            `Not live (no Garmin developer licence), up to ${formatDate(lastRun.week)}.`,
+            `Niet live (geen Garmin-ontwikkelaarslicentie), tot ${formatDate(lastRun.week)}.`
+          )}
+        </p>
+      )}
 
       <LoadMessage status={status} what="trends" whatNl="de trends" onRetry={reload} />
       {status === 'success' && data.weeks.length === 0 && (

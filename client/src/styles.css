@@ -1217,6 +1217,10 @@ body.theme-dark .page-intro {
     color: #cbd5e1;
 }
 
+.page-intro + .page-intro {
+    margin-top: 6px;
+}
+
 /* ---- Project tiles ---- */
 /* Layout: title + badges / subtitle / description / tags at the bottom. */
 .card-page .card-grid {
