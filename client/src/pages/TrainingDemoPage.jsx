@@ -9,7 +9,8 @@ import useOpenDay from '../activities/useOpenDay.js';
 import LoadMessage from '../components/LoadMessage.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate } from '../format.js';
-import { translate as t, useT } from '../language.js';
+import { errorText } from '../api/client.js';
+import { say, translate as t, useT } from '../language.js';
 
 /** Beyond this many moves, only a run's last one is kept: the request carries them all. */
 const MAX_MOVES = 200;
@@ -45,7 +46,7 @@ export default function TrainingDemoPage() {
       });
       mark('assign');
     } catch (failure) {
-      setError(failure.title ?? failure.message);
+      setError(errorText(failure));
     }
   }
 
@@ -71,7 +72,7 @@ export default function TrainingDemoPage() {
             {formatDate(plan.summary.startDate)} – {formatDate(plan.summary.endDate)} · {plan.summary.weekCount} {t('weeks', 'weken')}
           </p>
           {plan.summary.score && <PlanScore summary={plan.summary} plans={[]} />}
-          {error && <p className="form-message is-error" role="alert">{error}</p>}
+          {error && <p className="form-message is-error" role="alert">{say(error)}</p>}
           <PlanCalendar
             plan={plan}
             canEdit

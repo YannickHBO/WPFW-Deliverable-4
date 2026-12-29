@@ -12,7 +12,7 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import NothingYet from '../activities/NothingYet.jsx';
 import { formatNumber } from '../format.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { translate, useT } from '../language.js';
+import { say, translate, useT } from '../language.js';
 
 const PAGE_SIZE = 30;
 
@@ -70,7 +70,7 @@ export default function ActivitiesPage() {
       setList((current) => ({ ...next, items: [...current.items, ...next.items] }));
       setMore({ busy: false, error: '' });
     } catch (error) {
-      setMore({ busy: false, error: error.message });
+      setMore({ busy: false, error: error.text ?? error.message });
     } finally {
       loading.current = false;
     }
@@ -132,7 +132,7 @@ export default function ActivitiesPage() {
               canEdit={canEdit}
               onMore={loadMore}
               busy={more.busy}
-              error={more.error}
+              error={say(more.error)}
               resetKey={`${sport}|${year}|${attempt}`}
             />
           )}
@@ -166,7 +166,7 @@ function PublishAll({ count, sport, year, onDone }) {
       setState({ busy: false, error: '' });
       onDone();
     } catch (error) {
-      setState({ busy: false, error: error.message });
+      setState({ busy: false, error: error.text ?? error.message });
     }
   }
 
@@ -183,7 +183,7 @@ function PublishAll({ count, sport, year, onDone }) {
       <dialog ref={dialogRef} className="confirm-dialog" aria-labelledby={titleId}>
         <h2 id={titleId}>{t(`Publish ${what}?`, `${what} publiceren?`)}</h2>
         <p>{t('Visitors will see them.', 'Bezoekers zien ze dan.')}</p>
-        <p className="form-message is-error" role="alert">{state.error}</p>
+        <p className="form-message is-error" role="alert">{say(state.error)}</p>
         <div className="actions">
           <button type="button" className="button button--secondary" onClick={() => dialogRef.current.close()}>
             {t('Cancel', 'Annuleren')}

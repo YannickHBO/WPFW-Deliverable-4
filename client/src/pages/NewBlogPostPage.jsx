@@ -3,7 +3,7 @@ import EditorOnly from '../auth/EditorOnly.jsx';
 import BlogPostForm from '../components/BlogPostForm.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { inLanguage, useT } from '../language.js';
+import { both, inLanguage, useT } from '../language.js';
 
 /** /blog/new */
 export default function NewBlogPostPage() {
@@ -14,7 +14,7 @@ export default function NewBlogPostPage() {
   async function savePost(values) {
     const created = await createBlogPost(values);
     const { title } = inLanguage(created);
-    goTo(`/blog/${created.id}`, t(`The post "${title}" has been added.`, `De post "${title}" is toegevoegd.`));
+    goTo(`/blog/${created.id}`, both(`The post "${title}" has been added.`, `De post "${title}" is toegevoegd.`));
   }
 
   return (

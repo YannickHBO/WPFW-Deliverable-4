@@ -3,7 +3,7 @@ import useFormSubmit from '../hooks/useFormSubmit.js';
 import FormField from './FormField.jsx';
 import PhotoFields from './PhotoFields.jsx';
 import { findImageErrors, isAllowedAddress, readImages } from '../imageFields.js';
-import { translate as t, useT } from '../language.js';
+import { both, useT } from '../language.js';
 
 /**
  * The form's text as the API expects it, with the screenshots (see imageFields.js). An empty GitHub or Try it link is
@@ -30,27 +30,27 @@ function readForm(form) {
 function findErrors(project) {
   const { title, category, description, date, gitHubUrl, tryItUrl, tags, images } = project;
   const errors = findImageErrors(images, 'screenshot', 'project');
-  if (!title) errors.title = t('Enter a title.', 'Vul een titel in.');
-  if (!category) errors.category = t('Enter a category.', 'Vul een categorie in.');
-  if (!description) errors.description = t('Enter a description.', 'Vul een beschrijving in.');
-  if (!date) errors.date = t('Choose a date.', 'Kies een datum.');
+  if (!title) errors.title = both('Enter a title.', 'Vul een titel in.');
+  if (!category) errors.category = both('Enter a category.', 'Vul een categorie in.');
+  if (!description) errors.description = both('Enter a description.', 'Vul een beschrijving in.');
+  if (!date) errors.date = both('Choose a date.', 'Kies een datum.');
   if (gitHubUrl && !/^https?:\/\/\S+$/.test(gitHubUrl)) {
-    errors.gitHubUrl = t(
+    errors.gitHubUrl = both(
       'Enter a full address that starts with https://, or leave this empty.',
       'Vul een volledig adres in dat begint met https://, of laat dit leeg.'
     );
   }
   if (tryItUrl && !isAllowedAddress(tryItUrl)) {
-    errors.tryItUrl = t(
+    errors.tryItUrl = both(
       'Enter an address without spaces that starts with / or https://, or leave this empty.',
       'Vul een adres zonder spaties in dat begint met / of https://, of laat dit leeg.'
     );
   }
-  if (tags.length > 3) errors.tags = t('Use at most 3 tags.', 'Gebruik hoogstens 3 tags.');
+  if (tags.length > 3) errors.tags = both('Use at most 3 tags.', 'Gebruik hoogstens 3 tags.');
   else if (tags.some((tag) => tag.length > 30)) {
-    errors.tags = t('A tag can have at most 30 characters.', 'Een tag heeft hoogstens 30 tekens.');
+    errors.tags = both('A tag can have at most 30 characters.', 'Een tag heeft hoogstens 30 tekens.');
   } else if (new Set(tags.map((tag) => tag.toLowerCase())).size < tags.length) {
-    errors.tags = t('Use each tag only once.', 'Gebruik elke tag maar één keer.');
+    errors.tags = both('Use each tag only once.', 'Gebruik elke tag maar één keer.');
   }
   return errors;
 }

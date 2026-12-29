@@ -3,7 +3,7 @@ import EditorOnly from '../auth/EditorOnly.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import ProjectForm from '../components/ProjectForm.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { inLanguage, useT } from '../language.js';
+import { both, inLanguage, useT } from '../language.js';
 
 /** /projects/new */
 export default function NewProjectPage() {
@@ -14,7 +14,7 @@ export default function NewProjectPage() {
   async function saveProject(values) {
     const created = await createProject(values);
     const { title } = inLanguage(created);
-    goTo(`/projects/${created.id}`, t(`The project "${title}" has been added.`, `Het project "${title}" is toegevoegd.`));
+    goTo(`/projects/${created.id}`, both(`The project "${title}" has been added.`, `Het project "${title}" is toegevoegd.`));
   }
 
   return (

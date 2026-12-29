@@ -4,7 +4,7 @@ import FormField from '../components/FormField.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFormSubmit from '../hooks/useFormSubmit.js';
-import { useT } from '../language.js';
+import { both, useT } from '../language.js';
 
 export default function LoginPage() {
   const t = useT();
@@ -22,17 +22,17 @@ export default function LoginPage() {
     submit(
       form,
       {
-        email: credentials.email ? '' : t('Enter your e-mail address.', 'Vul je e-mailadres in.'),
-        password: credentials.password ? '' : t('Enter your password.', 'Vul je wachtwoord in.')
+        email: credentials.email ? '' : both('Enter your e-mail address.', 'Vul je e-mailadres in.'),
+        password: credentials.password ? '' : both('Enter your password.', 'Vul je wachtwoord in.')
       },
       async () => {
         await login(credentials);
-        goTo(state?.from ?? '/', t(`You are signed in as ${credentials.email}.`, `Je bent ingelogd als ${credentials.email}.`));
+        goTo(state?.from ?? '/', both(`You are signed in as ${credentials.email}.`, `Je bent ingelogd als ${credentials.email}.`));
       },
       (error) =>
         error.status === 401
           ? {
-            text: t(
+            text: both(
               'This e-mail address and password do not match. After 3 wrong passwords an account is locked for 5 minutes.',
               'Dit e-mailadres en wachtwoord horen niet bij elkaar. Na 3 verkeerde wachtwoorden gaat een account 5 minuten op slot.'
             )

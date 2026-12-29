@@ -8,7 +8,7 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { inLanguage, useLanguage, useT } from '../language.js';
+import { both, inLanguage, useLanguage, useT } from '../language.js';
 
 /** /blog/:postId: one post on its own address, with Edit and Delete for an Editor or Admin. */
 export default function BlogPostPage() {
@@ -23,7 +23,7 @@ export default function BlogPostPage() {
 
   async function removePost() {
     await deleteBlogPost(post.id);
-    goTo('/blog', t(`The post "${post.title}" has been deleted.`, `De post "${post.title}" is verwijderd.`));
+    goTo('/blog', both(`The post "${post.title}" has been deleted.`, `De post "${post.title}" is verwijderd.`));
   }
 
   return (

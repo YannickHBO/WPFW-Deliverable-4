@@ -3,7 +3,7 @@ import useFormSubmit from '../hooks/useFormSubmit.js';
 import FormField from './FormField.jsx';
 import PhotoFields from './PhotoFields.jsx';
 import { findImageErrors, readImages } from '../imageFields.js';
-import { translate as t, useT } from '../language.js';
+import { both, useT } from '../language.js';
 
 /** The form's text as the API expects it, with the photos (see imageFields.js). */
 function readForm(form) {
@@ -21,9 +21,9 @@ function readForm(form) {
 /** The same rules as the API, plus a check on the photo addresses. The API checks its own rules again. */
 function findErrors({ title, content, publishedDate, images }) {
   const errors = findImageErrors(images, 'photo', 'post');
-  if (!title) errors.title = t('Enter a title.', 'Vul een titel in.');
-  if (!content) errors.content = t('Enter a text.', 'Vul een tekst in.');
-  if (!publishedDate) errors.publishedDate = t('Choose a date and time.', 'Kies een datum en tijd.');
+  if (!title) errors.title = both('Enter a title.', 'Vul een titel in.');
+  if (!content) errors.content = both('Enter a text.', 'Vul een tekst in.');
+  if (!publishedDate) errors.publishedDate = both('Choose a date and time.', 'Kies een datum en tijd.');
   return errors;
 }
 

@@ -6,7 +6,7 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { inLanguage, useT } from '../language.js';
+import { both, inLanguage, useT } from '../language.js';
 
 /** /blog/:postId/edit */
 export default function EditBlogPostPage() {
@@ -19,7 +19,7 @@ export default function EditBlogPostPage() {
   async function savePost(values) {
     const saved = await updateBlogPost(postId, values);
     const { title } = inLanguage(saved);
-    goTo(`/blog/${postId}`, t(`The post "${title}" has been saved.`, `De post "${title}" is opgeslagen.`));
+    goTo(`/blog/${postId}`, both(`The post "${title}" has been saved.`, `De post "${title}" is opgeslagen.`));
   }
 
   return (

@@ -7,7 +7,7 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate, formatTime } from '../format.js';
-import { translate as t, useT } from '../language.js';
+import { both, say, translate as t, useT } from '../language.js';
 
 const maxKm = 200; // ActivityRules.MaxCorrectedDistanceM in the API
 
@@ -50,12 +50,12 @@ function Corrections() {
 
 /**
  * "start_time_utc,distance_km" and one line per run, as scripts/garmin-export.cs writes it.
- * @returns {{lines?: {startTime:string, distanceM:number}[], error?: string}}
+ * @returns {{lines?: {startTime:string, distanceM:number}[], error?: {en: string, nl: string}}}
  */
 function parseCorrections(text) {
   const rows = text.split(/\r?\n/).map((row) => row.trim()).filter(Boolean);
   if (rows[0]?.startsWith('start_time')) rows.shift();
-  if (rows.length === 0) return { error: t('The file has no lines with a start time and a distance.', 'Het bestand heeft geen regels met een starttijd en een afstand.') };
+  if (rows.length === 0) return { error: both('The file has no lines with a start time and a distance.', 'Het bestand heeft geen regels met een starttijd en een afstand.') };
 
   const lines = [];
   for (const [index, row] of rows.entries()) {
@@ -63,7 +63,7 @@ function parseCorrections(text) {
     const distance = Number(km);
     if (Number.isNaN(Date.parse(startTime)) || !(distance > 0 && distance <= maxKm)) {
       return {
-        error: t(`Line ${index + 2} is not a start time and a distance in km: "${row}".`,
+        error: both(`Line ${index + 2} is not a start time and a distance in km: "${row}".`,
           `Regel ${index + 2} is geen starttijd met een afstand in km: "${row}".`)
       };
     }
@@ -83,7 +83,7 @@ function CorrectionsFile({ onApplied }) {
     setError('');
     setResult(null);
     if (!file) {
-      setError(t('Choose corrections.csv first.', 'Kies eerst corrections.csv.'));
+      setError(both('Choose corrections.csv first.', 'Kies eerst corrections.csv.'));
       return;
     }
 
@@ -98,7 +98,7 @@ function CorrectionsFile({ onApplied }) {
       setResult(await applyCorrections(lines));
       onApplied();
     } catch (apiError) {
-      setError(apiError.message);
+      setError(apiError.text ?? apiError.message);
     } finally {
       setBusy(false);
     }
@@ -122,7 +122,7 @@ function CorrectionsFile({ onApplied }) {
         <button type="submit" className="button" disabled={busy}>
           {busy ? t('Applying...', 'Toepassen...') : t('Apply', 'Toepassen')}
         </button>
-        <p className="form-message is-error" role="alert">{error}</p>
+        <p className="form-message is-error" role="alert">{say(error)}</p>
       </form>
       <div role="status">
         {result && (
@@ -184,7 +184,7 @@ function CandidateRow({ run, onSaved }) {
     event.preventDefault();
     const distance = Number(km.replace(',', '.'));
     if (!(distance > 0 && distance <= maxKm)) {
-      setError(t(`A distance between 0 and ${maxKm} km.`, `Een afstand tussen 0 en ${maxKm} km.`));
+      setError(both(`A distance between 0 and ${maxKm} km.`, `Een afstand tussen 0 en ${maxKm} km.`));
       return;
     }
     setError('');
@@ -193,7 +193,7 @@ function CandidateRow({ run, onSaved }) {
       await setCorrectedDistance(run.id, Math.round(distance * 1000));
       onSaved();
     } catch (apiError) {
-      setError(apiError.message);
+      setError(apiError.text ?? apiError.message);
       setBusy(false);
     }
   }
@@ -221,7 +221,7 @@ function CandidateRow({ run, onSaved }) {
             <span aria-hidden="true">km</span>
             <button type="submit" className="button button--secondary" disabled={busy}>{t('Save', 'Opslaan')}</button>
           </div>
-          <p className="form-error" id={`${id}-error`} hidden={!error}>{error}</p>
+          <p className="form-error" id={`${id}-error`} hidden={!error}>{say(error)}</p>
         </form>
       </td>
     </tr>

@@ -3,19 +3,19 @@ import { sendMessage } from '../api/contact.js';
 import FormField from '../components/FormField.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFormSubmit from '../hooks/useFormSubmit.js';
-import { translate as t, useT } from '../language.js';
+import { both, useT } from '../language.js';
 
 /** The same rules as the API, so most mistakes show up without a request. The API checks them again. */
 function findErrors({ name, email, message }) {
   const errors = {};
-  if (name.length < 2) errors.name = t('Enter your name, at least 2 characters.', 'Vul je naam in, minstens 2 tekens.');
+  if (name.length < 2) errors.name = both('Enter your name, at least 2 characters.', 'Vul je naam in, minstens 2 tekens.');
   if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) {
-    errors.email = t(
+    errors.email = both(
       'Enter a valid e-mail address, such as name@example.com.',
       'Vul een geldig e-mailadres in, zoals naam@voorbeeld.nl.'
     );
   }
-  if (message.length < 2) errors.message = t('Enter a message, at least 2 characters.', 'Vul een bericht in, minstens 2 tekens.');
+  if (message.length < 2) errors.message = both('Enter a message, at least 2 characters.', 'Vul een bericht in, minstens 2 tekens.');
   return errors;
 }
 
@@ -23,7 +23,7 @@ function findErrors({ name, email, message }) {
 function explain({ status }) {
   if (status === 429) {
     return {
-      text: t(
+      text: both(
         'There have been many messages in a short time. Try again in an hour.',
         'Er zijn veel berichten in korte tijd verstuurd. Probeer het over een uur opnieuw.'
       )
@@ -31,7 +31,7 @@ function explain({ status }) {
   }
   if (status === 400) return {}; // The messages at the fields say what is wrong.
   return {
-    text: t(
+    text: both(
       'Your message could not be sent. It is still here, so you can try again later.',
       'Je bericht kon niet worden verstuurd. Het staat er nog, dus je kunt het later opnieuw proberen.'
     )
