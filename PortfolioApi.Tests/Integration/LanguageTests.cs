@@ -71,6 +71,8 @@ public class LanguageTests(PortfolioApiFactory factory) : IClassFixture<Portfoli
     [InlineData("en", "Invalid e-mail or password.")]
     [InlineData("en-US,en;q=0.9,nl;q=0.8", "Invalid e-mail or password.")]
     [InlineData("de", "Invalid e-mail or password.")]
+    [InlineData("nl;q=0", "Invalid e-mail or password.")]
+    [InlineData("nl;q=0,en;q=0.5", "Invalid e-mail or password.")]
     public async Task OwnMessage_FollowsTheFirstLanguageAsked(string acceptLanguage, string expected)
     {
         // Arrange

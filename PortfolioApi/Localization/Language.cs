@@ -21,9 +21,13 @@ public static class Language
     /// <summary>For tests and code that runs in one language on purpose.</summary>
     public static void Set(bool dutch) => isDutch.Value = dutch;
 
-    /// <summary>Dutch when the language with the highest preference in Accept-Language is Dutch ("nl", "nl-NL").</summary>
+    /// <summary>
+    /// Dutch when the language with the highest preference in Accept-Language is Dutch ("nl", "nl-NL"). q=0 means
+    /// "not this language", so "nl;q=0" is no reason for Dutch.
+    /// </summary>
     public static bool PrefersDutch(IList<StringWithQualityHeaderValue> acceptLanguage) =>
         acceptLanguage
+            .Where(language => language.Quality is not 0)
             .OrderByDescending(language => language.Quality ?? 1)
             .Select(language => language.Value.Value)
             .FirstOrDefault(value => value is not null && value != "*")
