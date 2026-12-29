@@ -1,13 +1,21 @@
 // The one place that calls fetch. The other files in this folder say which route to call; the components don't
 // know any URLs. Paths are relative: Vite (npm run dev) and Nginx (in the container) forward /api to the ASP.NET Core API.
 
+import { getLanguage, translate as t } from '../language.js';
+
 // What a status means for the visitor. The API decides; React only explains its answer.
-const messages = {
-  400: 'Some fields are not filled in correctly.',
-  401: 'You are not signed in, or your session has ended. Sign in and try again.',
-  403: 'You are signed in, but your account is not allowed to do this. Only an Editor or Admin can.',
-  404: 'This item does not exist. It may have been removed.'
-};
+const messages = () => ({
+  400: t('Some fields are not filled in correctly.', 'Niet alle velden zijn goed ingevuld.'),
+  401: t(
+    'You are not signed in, or your session has ended. Sign in and try again.',
+    'Je bent niet ingelogd, of je sessie is verlopen. Log in en probeer het opnieuw.'
+  ),
+  403: t(
+    'You are signed in, but your account is not allowed to do this. Only an Editor or Admin can.',
+    'Je bent ingelogd, maar je account mag dit niet. Alleen een Editor of Admin kan dit.'
+  ),
+  404: t('This item does not exist. It may have been removed.', 'Dit bestaat niet. Misschien is het verwijderd.')
+});
 
 /** An answer from the API that is not a success. */
 export class ApiError extends Error {
@@ -17,7 +25,13 @@ export class ApiError extends Error {
    * @param {string} [title] the API's own explanation, when it gives one (e.g. why a FIT file was refused)
    */
   constructor(status, errors = {}, title = undefined) {
-    super(messages[status] ?? 'The server did not respond as expected. Wait a moment and try again.');
+    super(
+      messages()[status] ??
+        t(
+          'The server did not respond as expected. Wait a moment and try again.',
+          'De server antwoordde niet zoals verwacht. Wacht even en probeer het opnieuw.'
+        )
+    );
     this.name = 'ApiError';
     this.status = status;
     this.errors = errors;
@@ -39,7 +53,9 @@ export function onSessionEnded(listener) {
 async function send(path, options) {
   try {
     // JavaScript itself can't read the cookie.
-    return await fetch(`/api${path}`, { ...options, credentials: 'include' });
+    // Accept-Language: the API's messages in the language of the site.
+    const headers = { ...options?.headers, 'Accept-Language': getLanguage() };
+    return await fetch(`/api${path}`, { ...options, headers, credentials: 'include' });
   } catch (error) {
     if (error.name === 'AbortError') throw error; // The page was left: not a problem.
     throw new ApiError(0);

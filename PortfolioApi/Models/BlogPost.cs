@@ -6,6 +6,12 @@ public class BlogPost
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Content { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The Dutch title and text, both optional: the site shows the English one where there is no Dutch one.
+    /// </summary>
+    public string? TitleNl { get; set; }
+    public string? ContentNl { get; set; }
     public DateTime PublishedDate { get; set; }
 
     /// <summary>

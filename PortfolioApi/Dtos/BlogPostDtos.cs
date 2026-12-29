@@ -5,6 +5,7 @@ namespace PortfolioApi.Dtos;
 /// <summary>
 /// What the API returns for a blog post. Images are in gallery order. CommitSha and CommitUrl are only
 /// set for the first posts of this site, which are git commits; they are null for every other post.
+/// TitleNl and ContentNl: the Dutch version, null where there is none.
 /// </summary>
 public record BlogPostDto(
     int Id,
@@ -13,17 +14,22 @@ public record BlogPostDto(
     DateTime PublishedDate,
     IReadOnlyList<BlogPostImageDto> Images,
     string? CommitSha,
-    string? CommitUrl);
+    string? CommitUrl,
+    string? TitleNl,
+    string? ContentNl);
 
 /// <summary>
 /// Request body for POST /api/blogposts. Images are optional; their order is the gallery order, and ImageRules
 /// checks their addresses. PublishedDate is nullable so that [Required] can see a missing date (see ProjectDtos.cs).
+/// TitleNl and ContentNl are optional, each on its own: the site shows the English one where there is no Dutch one.
 /// </summary>
 public record CreateBlogPostDto(
     [Required, StringLength(150, MinimumLength = 1)] string Title,
     [Required, MinLength(1)] string Content,
     [Required] DateTime? PublishedDate,
-    [MaxLength(ImageRules.MaxImages)] List<BlogPostImageDto>? Images = null) : IValidatableObject
+    [MaxLength(ImageRules.MaxImages)] List<BlogPostImageDto>? Images = null,
+    [StringLength(150)] string? TitleNl = null,
+    string? ContentNl = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ImageRules.Validate(Images?.Select(i => i?.Url), "photo", "post");
@@ -34,7 +40,9 @@ public record UpdateBlogPostDto(
     [Required, StringLength(150, MinimumLength = 1)] string Title,
     [Required, MinLength(1)] string Content,
     [Required] DateTime? PublishedDate,
-    [MaxLength(ImageRules.MaxImages)] List<BlogPostImageDto>? Images = null) : IValidatableObject
+    [MaxLength(ImageRules.MaxImages)] List<BlogPostImageDto>? Images = null,
+    [StringLength(150)] string? TitleNl = null,
+    string? ContentNl = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ImageRules.Validate(Images?.Select(i => i?.Url), "photo", "post");

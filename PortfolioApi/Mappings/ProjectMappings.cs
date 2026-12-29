@@ -13,12 +13,14 @@ public static class ProjectMappings
                 .OrderBy(image => image.SortOrder)
                 .Select(image => new ProjectImageDto(image.Url, image.Alt, image.IsAfter))
                 .ToList(),
-            project.TryItUrl);
+            project.TryItUrl, project.TitleNl, project.DescriptionNl);
 
     public static Project ToEntity(this CreateProjectDto dto) => new()
     {
         Title = dto.Title,
         Description = dto.Description,
+        TitleNl = EmptyToNull(dto.TitleNl),
+        DescriptionNl = EmptyToNull(dto.DescriptionNl),
         Category = dto.Category,
         GitHubUrl = dto.GitHubUrl,
         TryItUrl = EmptyToNull(dto.TryItUrl),
@@ -33,6 +35,8 @@ public static class ProjectMappings
     {
         project.Title = dto.Title;
         project.Description = dto.Description;
+        project.TitleNl = EmptyToNull(dto.TitleNl);
+        project.DescriptionNl = EmptyToNull(dto.DescriptionNl);
         project.Category = dto.Category;
         project.GitHubUrl = dto.GitHubUrl;
         project.TryItUrl = EmptyToNull(dto.TryItUrl);

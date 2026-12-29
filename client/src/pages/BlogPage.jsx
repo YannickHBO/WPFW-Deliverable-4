@@ -6,8 +6,10 @@ import CommitPosts from '../components/CommitPosts.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import { useT } from '../language.js';
 
 export default function BlogPage() {
+  const t = useT();
   useDocumentTitle('Blog');
   const { data: posts, status, reload } = useApiData(getBlogPosts);
   const { canEdit } = useAuth();
@@ -15,13 +17,13 @@ export default function BlogPage() {
   return (
     <main className="page-content blog-page">
       <h1>Blog</h1>
-      <p className="page-intro">Life updates from away from the keyboard.</p>
+      <p className="page-intro">{t('Life updates from away from the keyboard.', 'Updates uit mijn leven, weg van het toetsenbord.')}</p>
       {canEdit && (
         <p className="blog-page__add">
-          <Link to="/blog/new" className="button">Add post</Link>
+          <Link to="/blog/new" className="button">{t('Add post', 'Post toevoegen')}</Link>
         </p>
       )}
-      <LoadMessage status={status} what="blog posts" onRetry={reload} />
+      <LoadMessage status={status} what="blog posts" whatNl="de blogposts" onRetry={reload} />
       {status === 'success' && <BlogFeed posts={posts} />}
     </main>
   );

@@ -1924,7 +1924,8 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
     }
 }
 
-/* Large screens have room for words instead of icons. Only the text sizes keep their tooltip. */
+/* Large screens have room for words instead of icons. The text sizes and languages, which have letters instead of an
+   icon, keep their tooltip. */
 @media (min-width: 1600px) {
     .a11y-bar__button:not(.a11y-bar__button--toggle) .a11y-bar__icon {
         display: none;
@@ -1936,7 +1937,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
         text-underline-offset: 3px;
     }
 
-    .a11y-bar__button:not(.a11y-bar__button--textSize) .a11y-bar__label {
+    .a11y-bar__button:not(.a11y-bar__button--textSize, .a11y-bar__button--language) .a11y-bar__label {
         position: static;
         order: 1;
         padding: 0;
@@ -1947,7 +1948,7 @@ body.theme-dark .activity-day--4 { background: #39d353; color: #0b0f14; }
         clip-path: none;
     }
 
-    .a11y-bar__button:not(.a11y-bar__button--textSize) .a11y-bar__label::before {
+    .a11y-bar__button:not(.a11y-bar__button--textSize, .a11y-bar__button--language) .a11y-bar__label::before {
         content: none;
     }
 

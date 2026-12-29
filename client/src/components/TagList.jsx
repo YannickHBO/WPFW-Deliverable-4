@@ -1,3 +1,5 @@
+import { useLanguage, useT } from '../language.js';
+
 // Tag colours. Each name maps to a CSS class (.tag--<colour> in styles.css) that defines a dark shade
 // for the light theme and a light shade for the dark theme, so tags stay readable (4.5:1+) in both.
 const colours = ['blue', 'purple', 'red', 'green', 'yellow', 'orange', 'pink', 'teal', 'indigo', 'cyan', 'lime', 'slate'];
@@ -33,13 +35,16 @@ function colourFor(tag) {
   return colours[hash % colours.length];
 }
 
-export default function TagList({ tags, label = 'Skills used' }) {
+/** Tags are in English in both languages (they are the names of skills), so on a Dutch page they say so (lang). */
+export default function TagList({ tags, label }) {
+  const t = useT();
+  const language = useLanguage();
   if (!tags?.length) return null;
 
   return (
-    <ul className="tag-list" aria-label={label}>
+    <ul className="tag-list" aria-label={label ?? t('Skills used', 'Gebruikte vaardigheden')}>
       {tags.map((tag) => (
-        <li className={`tag tag--${colourFor(tag)}`} key={tag}>
+        <li className={`tag tag--${colourFor(tag)}`} key={tag} lang={language === 'en' ? undefined : 'en'}>
           {tag}
         </li>
       ))}

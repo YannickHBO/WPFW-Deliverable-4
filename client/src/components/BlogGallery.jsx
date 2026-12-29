@@ -1,17 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import imageSizes from 'virtual:image-sizes';
+import { useLanguage, useT } from '../language.js';
 import Picture from './Picture.jsx';
 
 // On PC only this many photos are shown in the post; the rest are in the viewer.
 const PC_PREVIEW_COUNT = 2;
+
+// The nouns, one and more, per language.
+const nouns = {
+  photo: { en: ['photo', 'photos'], nl: ['foto', "foto's"] },
+  screenshot: { en: ['screenshot', 'screenshots'], nl: ['screenshot', 'screenshots'] }
+};
 
 /**
  * Photos for a blog post, or screenshots of a project (noun="screenshot").
  * - PC: the first two photos side by side; the second one says "+N more" when there are more.
  * - Phone: a swipeable gallery (CSS scroll-snap) with all photos and dots to jump between them.
  * - Everywhere: clicking a photo opens it full size in a viewer (native <dialog>) to browse all photos.
+ * The descriptions of the photos are in English, so on a Dutch page they say so (lang).
  */
 export default function BlogGallery({ images, title, noun = 'photo' }) {
+  const t = useT();
+  const language = useLanguage();
+  const altLang = language === 'en' ? undefined : 'en';
   const trackRef = useRef(null);
   const dialogRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -29,7 +40,8 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
   if (!images?.length) return null;
 
   const count = images.length;
-  const Noun = noun[0].toUpperCase() + noun.slice(1);
+  const [one, more] = nouns[noun][language];
+  const More = more[0].toUpperCase() + more.slice(1);
   const hiddenOnPc = Math.max(count - PC_PREVIEW_COUNT, 0);
   const sizeOf = (index) => imageSizes[images[index].url];
   const aspectOf = (index) => aspects[index] ?? (sizeOf(index) ? sizeOf(index)[0] / sizeOf(index)[1] : 1);
@@ -75,7 +87,7 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
         ref={trackRef}
         onScroll={handleScroll}
         tabIndex={count > 1 ? 0 : undefined}
-        aria-label={`${Noun}s for ${title}`}
+        aria-label={t(`${More} for ${title}`, `${More} bij ${title}`)}
         style={{ '--row-aspect': previewRowAspect }}
       >
         {images.map((image, index) => {
@@ -93,6 +105,7 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
                   className="blog-gallery__image"
                   src={image.url}
                   alt={image.alt}
+                  lang={altLang}
                   loading="lazy"
                   width={sizeOf(index)?.[0]}
                   height={sizeOf(index)?.[1]}
@@ -100,12 +113,15 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
                 />
                 {showMoreBadge && (
                   <span className="blog-gallery__more" aria-hidden="true">
-                    +{hiddenOnPc} more
+                    +{hiddenOnPc} {t('more', 'meer')}
                   </span>
                 )}
                 <span className="is-visually-hidden">
-                  {' '}({noun} {index + 1} of {count}, open full size
-                  {showMoreBadge ? ` to browse all ${count} ${noun}s` : ''})
+                  {' '}
+                  {t(
+                    `(${one} ${index + 1} of ${count}, open full size${showMoreBadge ? ` to browse all ${count} ${more}` : ''})`,
+                    `(${one} ${index + 1} van ${count}, open op volle grootte${showMoreBadge ? ` om alle ${count} ${more} te bekijken` : ''})`
+                  )}
                 </span>
               </button>
             </li>
@@ -121,7 +137,7 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
               key={image.url}
               type="button"
               className="blog-gallery__dot"
-              aria-label={`Show ${noun} ${index + 1} of ${count}`}
+              aria-label={t(`Show ${one} ${index + 1} of ${count}`, `Toon ${one} ${index + 1} van ${count}`)}
               aria-current={index === activeIndex ? 'true' : undefined}
               onClick={() => scrollToImage(index)}
             />
@@ -132,7 +148,7 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
       <dialog
         ref={dialogRef}
         className="photo-viewer"
-        aria-label={`${Noun} viewer: ${title}`}
+        aria-label={t(`${one[0].toUpperCase()}${one.slice(1)} viewer: ${title}`, `${More} bekijken: ${title}`)}
         onClose={() => setViewerIndex(null)}
         onKeyDown={handleViewerKeyDown}
         // Clicking the dark backdrop (the dialog element itself) closes the viewer.
@@ -142,11 +158,11 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
       >
         {viewerImage && (
           <figure className="photo-viewer__figure">
-            <img className="photo-viewer__image" src={viewerImage.url} alt={viewerImage.alt} />
+            <img className="photo-viewer__image" src={viewerImage.url} alt={viewerImage.alt} lang={altLang} />
             <figcaption className="photo-viewer__bar">
               {count > 1 && (
                 <button type="button" className="photo-viewer__button" onClick={() => showInViewer(viewerIndex - 1)}>
-                  <span aria-hidden="true">←</span> Prev
+                  <span aria-hidden="true">←</span> {t('Prev', 'Vorige')}
                 </button>
               )}
               <span className="photo-viewer__counter" aria-live="polite">
@@ -154,7 +170,7 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
               </span>
               {count > 1 && (
                 <button type="button" className="photo-viewer__button" onClick={() => showInViewer(viewerIndex + 1)}>
-                  Next <span aria-hidden="true">→</span>
+                  {t('Next', 'Volgende')} <span aria-hidden="true">→</span>
                 </button>
               )}
               <button
@@ -163,7 +179,7 @@ export default function BlogGallery({ images, title, noun = 'photo' }) {
                 onClick={() => dialogRef.current.close()}
                 autoFocus
               >
-                Close <span aria-hidden="true">✕</span>
+                {t('Close', 'Sluiten')} <span aria-hidden="true">✕</span>
               </button>
             </figcaption>
           </figure>

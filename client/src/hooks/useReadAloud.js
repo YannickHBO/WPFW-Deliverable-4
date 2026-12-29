@@ -49,7 +49,6 @@ export default function useReadAloud(page) {
   function start() {
     stop();
     const thisSession = session.current;
-    const language = document.documentElement.lang;
     const elements = findTexts();
 
     function readNext(index) {
@@ -59,6 +58,8 @@ export default function useReadAloud(page) {
       const text = element.isConnected ? textOf(element) : '';
       if (!text) return readNext(index + 1);
 
+      // The language of this piece: an English post on a Dutch page is read with an English voice.
+      const language = element.closest('[lang]')?.lang || document.documentElement.lang;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = language;
       utterance.voice = findVoice(language) ?? null;

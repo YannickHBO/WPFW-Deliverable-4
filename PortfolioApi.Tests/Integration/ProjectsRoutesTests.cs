@@ -423,6 +423,66 @@ public class ProjectsRoutesTests(PortfolioApiFactory factory) : IClassFixture<Po
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // ---------- Dutch version ----------
+
+    [Fact]
+    public async Task GetById_SeededProject_HasItsDutchVersion()
+    {
+        // Arrange
+        var client = factory.CreateBrowserClient();
+
+        // Act
+        var project = await (await client.GetAsync("/api/projects/8")).ReadAsync<ProjectDto>();
+
+        // Assert
+        Assert.Equal("Topografiequiz", project.TitleNl);
+        Assert.StartsWith("Een simpele topografiequiz", project.DescriptionNl);
+    }
+
+    [Fact]
+    public async Task Create_AsEditorWithOnlyADutchDescription_StoresItAndNoDutchTitle()
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var body = new
+        {
+            title = "Test project", description = "Made by a test.", category = "Testing", date = "2026-11-27",
+            descriptionNl = "Gemaakt door een test."
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.ReadAsync<ProjectDto>();
+        Assert.Null(created.TitleNl); // Each Dutch field is optional on its own.
+        var stored = await FindProjectAsync(created.Id);
+        Assert.Equal("Gemaakt door een test.", stored!.DescriptionNl);
+        Assert.Null(stored.TitleNl);
+    }
+
+    [Fact]
+    public async Task Create_AsEditorWithTooLongDutchDescription_Returns400AndStoresNothing()
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var countBefore = await CountProjectsAsync();
+        var body = new
+        {
+            title = "Test project", description = "Made by a test.", category = "Testing", date = "2026-11-27",
+            descriptionNl = new string('a', 2001)
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/projects", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("DescriptionNl", await response.Content.ReadAsStringAsync());
+        Assert.Equal(countBefore, await CountProjectsAsync());
+    }
+
     // ---------- DELETE ----------
 
     [Theory]

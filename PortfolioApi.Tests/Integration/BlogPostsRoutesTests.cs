@@ -261,6 +261,79 @@ public class BlogPostsRoutesTests(PortfolioApiFactory factory) : IClassFixture<P
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // ---------- Dutch version ----------
+
+    [Fact]
+    public async Task GetById_SeededPosts_HaveTheirDutchVersionExceptTheCommits()
+    {
+        // Arrange
+        var client = factory.CreateBrowserClient();
+
+        // Act
+        var written = await (await client.GetAsync("/api/blogposts/1")).ReadAsync<BlogPostDto>();
+        var commit = await (await client.GetAsync("/api/blogposts/2")).ReadAsync<BlogPostDto>();
+
+        // Assert
+        Assert.Equal("Mount Fuji beklommen", written.TitleNl);
+        Assert.StartsWith("Mount Fuji beklommen via het Sengen-pad", written.ContentNl);
+        Assert.Null(commit.TitleNl); // A commit message stays as I wrote it.
+        Assert.Null(commit.ContentNl);
+    }
+
+    [Fact]
+    public async Task Update_AsEditorWithDutchTextsThenWithout_StoresThemThenNoDutchVersion()
+    {
+        // Arrange
+        var id = await ArrangePostAsync();
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var withDutch = new
+        {
+            title = "Changed", content = "Written by a test.", publishedDate = "2026-11-27T12:00:00",
+            titleNl = "Gewijzigd", contentNl = "Geschreven door een test."
+        };
+        var emptyDutch = new
+        {
+            title = "Changed", content = "Written by a test.", publishedDate = "2026-11-27T12:00:00",
+            titleNl = "", contentNl = "  "
+        };
+
+        // Act
+        var first = await client.PutAsJsonAsync($"/api/blogposts/{id}", withDutch);
+        var storedWithDutch = await FindPostAsync(id);
+        var second = await client.PutAsJsonAsync($"/api/blogposts/{id}", emptyDutch);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal("Gewijzigd", (await first.ReadAsync<BlogPostDto>()).TitleNl);
+        Assert.Equal("Gewijzigd", storedWithDutch!.TitleNl);
+        Assert.Equal("Geschreven door een test.", storedWithDutch.ContentNl);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        var stored = await FindPostAsync(id);
+        Assert.Null(stored!.TitleNl); // An empty field means: no Dutch version.
+        Assert.Null(stored.ContentNl);
+    }
+
+    [Fact]
+    public async Task Create_AsEditorWithTooLongDutchTitle_Returns400AndStoresNothing()
+    {
+        // Arrange
+        var client = await factory.CreateClientAsync(RoleNames.Editor);
+        var countBefore = await CountPostsAsync();
+        var body = new
+        {
+            title = "Test post", content = "Written by a test.", publishedDate = "2026-11-27T12:00:00",
+            titleNl = new string('a', 151)
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/blogposts", body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("TitleNl", await response.Content.ReadAsStringAsync());
+        Assert.Equal(countBefore, await CountPostsAsync());
+    }
+
     // ---------- DELETE ----------
 
     [Theory]

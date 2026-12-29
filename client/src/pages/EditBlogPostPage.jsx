@@ -6,24 +6,27 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import { inLanguage, useT } from '../language.js';
 
 /** /blog/:postId/edit */
 export default function EditBlogPostPage() {
-  useDocumentTitle('Edit blog post');
+  const t = useT();
+  useDocumentTitle(t('Edit blog post', 'Blogpost bewerken'));
   const { postId } = useParams();
   const { data: post, status, reload } = useApiData(getBlogPost, postId);
   const goTo = useGoWithNotice();
 
   async function savePost(values) {
     const saved = await updateBlogPost(postId, values);
-    goTo(`/blog/${postId}`, `The post "${saved.title}" has been saved.`);
+    const { title } = inLanguage(saved);
+    goTo(`/blog/${postId}`, t(`The post "${title}" has been saved.`, `De post "${title}" is opgeslagen.`));
   }
 
   return (
     <main className="page-content form-page">
-      <h1>Edit blog post</h1>
+      <h1>{t('Edit blog post', 'Blogpost bewerken')}</h1>
       <EditorOnly>
-        <LoadMessage status={status} what="blog post" onRetry={reload} />
+        <LoadMessage status={status} what="blog post" whatNl="de blogpost" onRetry={reload} />
         {status === 'success' && <BlogPostForm post={post} onSave={savePost} cancelTo={`/blog/${postId}`} />}
       </EditorOnly>
     </main>

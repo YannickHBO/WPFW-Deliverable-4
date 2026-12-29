@@ -65,6 +65,18 @@ Foto's bij blogposts volgen dezelfde regels (`ImageRules`), getest in `BlogPosts
 | `POST /api/blogposts` | 400 bij `//`, `http://` of `javascript:`, niets opgeslagen | `Create_AsEditorWithInvalidPhotoAddress_Returns400AndStoresNothing` |
 | `PUT /api/blogposts/{id}` | 400 bij dezelfde foto twee keer, niets veranderd | `Update_AsEditorWithTheSamePhotoTwice_Returns400AndChangesNothing` |
 
+Nederlandse versie van posts en projecten (uitbreiding): een Nederlandse titel en tekst, elk los optioneel. Waar er
+geen is, toont de site de Engelse.
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `GET /api/blogposts/{id}` | geschreven posts uit de seed hebben een Nederlandse versie, de commits niet | `GetById_SeededPosts_HaveTheirDutchVersionExceptTheCommits` |
+| `PUT /api/blogposts/{id}` | 200, Nederlandse tekst opgeslagen; een leeg veld daarna wordt `null` (geen Nederlandse versie) | `Update_AsEditorWithDutchTextsThenWithout_StoresThemThenNoDutchVersion` |
+| `POST /api/blogposts` | 400 bij een Nederlandse titel van meer dan 150 tekens, niets opgeslagen | `Create_AsEditorWithTooLongDutchTitle_Returns400AndStoresNothing` |
+| `GET /api/projects/{id}` | project uit de seed heeft een Nederlandse versie | `GetById_SeededProject_HasItsDutchVersion` |
+| `POST /api/projects` | 201 met alleen een Nederlandse beschrijving: titel blijft `null` | `Create_AsEditorWithOnlyADutchDescription_StoresItAndNoDutchTitle` |
+| | 400 bij een Nederlandse beschrijving van meer dan 2000 tekens, niets opgeslagen | `Create_AsEditorWithTooLongDutchDescription_Returns400AndStoresNothing` |
+
 Foto's en screenshots uploaden: `PhotosRoutesTests`, en `PhotoRulesTests` voor het weghalen van de metadata. De
 testbestanden zijn verzonnen JPEG's met een GPS-tekst en een opmerking erin (`JpegFiles`), en verzonnen PNG's met
 tekst-, EXIF- en tijdchunks (`PngFiles`).
