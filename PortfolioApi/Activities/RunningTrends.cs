@@ -13,13 +13,13 @@ public sealed record QuarterPace(int Year, int Quarter, double SecondsPerKm, int
 
 /// <summary>What the trends need of one run.</summary>
 /// <param name="Trimp">The training load of the run (see RunningTrends.Trimp).</param>
-/// <param name="Km">Null for a treadmill run without its real distance.</param>
+/// <param name="Km">In metres; null for a treadmill run without its real distance.</param>
 /// <param name="PaceAtReference">Seconds per km at the reference heart rate; null when it is no easy treadmill run.</param>
 public sealed record TrendRun(DateOnly Date, double Trimp, double? Km, double? PaceAtReference);
 
 /// <summary>
-/// How my running developed, from all runs together: no single run, route or note leaves this class. Two measures,
-/// chosen by testing them on my own runs (2026-12-24):
+/// How my running developed, from all runs together: no route or note leaves this class, and of a single run only the
+/// date of a marathon, the goal the training was for. Two measures, chosen by testing them on my own runs (2026-12-24):
 /// fitness, the training load of the last weeks, and the pace of easy treadmill runs at the same heart rate. On the
 /// treadmill there is no wind, slope or GPS error, so the same heart rate at a faster pace means a fitter runner.
 /// </summary>
@@ -33,6 +33,11 @@ public static class RunningTrends
 
     /// <summary>As in ActivityAnalysis: a longer gap between two measurements is a pause, not effort.</summary>
     private const double MaxSampleSeconds = 10;
+
+    /// <summary>
+    /// A run at least this long is a marathon: a little under 42.195 km, because the watch can measure a bit short.
+    /// </summary>
+    public const double MarathonMetres = 42_000;
 
     /// <summary>The heart rate is still climbing in the first minutes, so the easy pace is measured after them.</summary>
     private const double WarmUpSeconds = 10 * 60;
@@ -138,6 +143,10 @@ public static class RunningTrends
             .OrderBy(g => g.Key)
             .Select(g => new QuarterPace(g.Key.Year, g.Key.Quarter, Math.Round(Median(g.Select(r => r.PaceAtReference!.Value)), 1), g.Count()))
             .ToList();
+
+    /// <summary>The days I ran a marathon, oldest first: the chart marks them.</summary>
+    public static List<DateOnly> Marathons(IEnumerable<TrendRun> runs) =>
+        runs.Where(r => r.Km >= MarathonMetres).Select(r => r.Date).Distinct().Order().ToList();
 
     private static DateOnly Monday(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
 

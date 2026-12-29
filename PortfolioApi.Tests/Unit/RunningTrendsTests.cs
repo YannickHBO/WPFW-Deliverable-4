@@ -213,4 +213,24 @@ public class RunningTrendsTests
         // Assert
         Assert.Equal([new QuarterPace(2026, 1, 360, 3), new QuarterPace(2026, 2, 325, 2)], quarters);
     }
+
+    [Fact]
+    public void Marathons_RunsOfAtLeast42Km_OldestFirst()
+    {
+        // Arrange: a marathon measured a little short, one measured long, a 34 km training run, and a treadmill run
+        // without its real distance.
+        var runs = new[]
+        {
+            new TrendRun(new DateOnly(2026, 11, 1), 400, 42_440, null),
+            new TrendRun(new DateOnly(2026, 4, 12), 400, 42_000, null),
+            new TrendRun(new DateOnly(2026, 3, 22), 300, 34_000, null),
+            new TrendRun(new DateOnly(2026, 2, 1), 100, null, null)
+        };
+
+        // Act
+        var marathons = RunningTrends.Marathons(runs);
+
+        // Assert
+        Assert.Equal([new DateOnly(2026, 4, 12), new DateOnly(2026, 11, 1)], marathons);
+    }
 }

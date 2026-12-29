@@ -26,8 +26,11 @@ export default function RunningNav() {
     { to: paths.training, label: ['Training', 'Training'], end: true },
     { to: paths.plans, label: ['Plans', "Schema's"] }
   ];
-  // The overview (/running) only has my real runs: the demo has no overview of its own.
-  let links = demo ? pages : [{ to: '/running', label: ['Overview', 'Overzicht'], end: true }, ...pages];
+  // The overview (/running) only has my real runs: the demo has no overview of its own. Outside the demo the last
+  // tab leads into it.
+  let links = demo
+    ? pages
+    : [{ to: '/running', label: ['Overview', 'Overzicht'], end: true }, ...pages, { to: '/training/demo/activities', label: ['Demo', 'Demo'] }];
   if (!demo && canEdit) links = [...links, ...tools.map((tool, index) => ({ ...tool, first: index === 0 }))];
 
   return (

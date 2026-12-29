@@ -62,6 +62,28 @@ public class RunningTrendsTests
         // Assert
         Assert.Empty(trends!.Weeks);
         Assert.Empty(trends.Quarters);
+        Assert.Empty(trends.Marathons);
+    }
+
+    [Fact]
+    public async Task Get_AMarathon_GivesOnlyItsDate()
+    {
+        // Arrange: an unpublished run of 176 minutes at 4 m/s (42.24 km) and one of 140 minutes (33.6 km).
+        using var factory = new PortfolioApiFactory();
+        var marathon = new DateOnly(2026, 11, 1);
+        await factory.WithDbAsync(async db =>
+        {
+            db.Activities.AddRange(
+                PlanRunsTests.Run(marathon, 9, published: false, (176, 160)),
+                PlanRunsTests.Run(marathon.AddDays(-14), 9, published: false, (140, 140)));
+            return await db.SaveChangesAsync();
+        });
+
+        // Act
+        var trends = await factory.CreateClient().GetFromJsonAsync<RunningTrendsDto>(Trends, Json.Options);
+
+        // Assert
+        Assert.Equal([marathon], trends!.Marathons);
     }
 
     [Fact]

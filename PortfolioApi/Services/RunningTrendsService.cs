@@ -58,7 +58,8 @@ public class RunningTrendsService(
             RunningTrends.ReferenceBpm,
             RunningTrends.FitnessDays,
             RunningTrends.Weeks(trendRuns, today),
-            RunningTrends.Quarters(trendRuns));
+            RunningTrends.Quarters(trendRuns),
+            RunningTrends.Marathons(trendRuns));
         cache.Set(CacheKey, new Entry(stamp, trends), TimeSpan.FromDays(1));
         return trends;
     }
