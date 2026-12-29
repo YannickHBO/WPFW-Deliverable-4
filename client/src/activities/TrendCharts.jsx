@@ -182,7 +182,8 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
     rowEnds[row] = labelX + half;
     return { ...mark, labelX, row };
   });
-  const rows = named.length === 0 ? 0 : Math.max(...named.map((mark) => mark.row)) + 1;
+  // Room for the names: the same at every zoom, so the chart and the zoom below it don't jump while you drag.
+  const rows = Math.min(2, races.length + hurts.length);
   const top = TOP + rows * MARK_ROW;
   const bottom = top + PLOT_HEIGHT;
   const height = bottom + AXIS_HEIGHT;
@@ -211,12 +212,14 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
     const box = brushRef.current.getBoundingClientRect();
     const x = event.clientX - box.left;
     const index = indexAt(event, brushRef.current, LEFT, width, all);
-    const reach = event.pointerType === 'touch' ? 16 : 8; // A finger needs more room than the 8px handle.
-    const near = (value) => Math.abs(x - value) <= reach;
-    const mode = near(edge(start)) && zoomed ? 'start'
-      : near(edge(end + 1)) && zoomed ? 'end'
-        : zoomed && x > edge(start) && x < edge(end + 1) ? 'move' : 'new';
-    drag.current = { mode, anchor: index, offset: index - start, moved: false };
+    // A handle, also when every week shows; the nearest one when both are within reach. A finger needs more room than
+    // the 8px handle.
+    const reach = event.pointerType === 'touch' ? 16 : 8;
+    const toStart = Math.abs(x - edge(start));
+    const toEnd = Math.abs(x - edge(end + 1));
+    const mode = Math.min(toStart, toEnd) <= reach ? (toStart <= toEnd ? 'start' : 'end')
+      : zoomed && x > edge(start) && x < edge(end + 1) ? 'move' : 'new';
+    drag.current = { mode, anchor: index, offset: index - start, x: event.clientX, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -224,13 +227,15 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
     const current = drag.current;
     if (!current) return;
     const index = indexAt(event, brushRef.current, LEFT, width, all);
-    if (index !== current.anchor) current.moved = true;
+    // Nothing moves before a real drag: a hand that trembles during a click doesn't shift an edge or start a selection.
+    if (Math.abs(event.clientX - current.x) >= 4) current.moved = true;
+    if (!current.moved) return;
     if (current.mode === 'start') zoom(Math.min(index, end - MIN_WEEKS + 1), end);
     else if (current.mode === 'end') zoom(start, Math.max(index, start + MIN_WEEKS - 1));
     else if (current.mode === 'move') {
       const from = Math.min(Math.max(index - current.offset, 0), all - 1 - span);
       zoom(from, from + span);
-    } else if (current.moved) {
+    } else {
       let from = Math.min(index, current.anchor);
       let to = Math.max(index, current.anchor);
       if (to - from < MIN_WEEKS - 1) {
