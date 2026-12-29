@@ -15,7 +15,8 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate } from '../format.js';
-import { translate as t, useT } from '../language.js';
+import { errorText } from '../api/client.js';
+import { say, translate as t, useT } from '../language.js';
 
 function todayIso() {
   const now = new Date();
@@ -103,7 +104,7 @@ function Plan({ id, plans, canEdit, onChanged, onDeleted }) {
     try {
       await Promise.all(runIds.map((runId) => setPlanDay(runId, date ? summary.id : null, date)));
     } catch (failure) {
-      setError(failure.title ?? failure.message);
+      setError(errorText(failure));
     }
     await refresh();
   }
@@ -113,7 +114,7 @@ function Plan({ id, plans, canEdit, onChanged, onDeleted }) {
     try {
       await acceptSuggestions(summary.id);
     } catch (failure) {
-      setError(failure.title ?? failure.message);
+      setError(errorText(failure));
     }
     await refresh();
   }
@@ -142,7 +143,7 @@ function Plan({ id, plans, canEdit, onChanged, onDeleted }) {
         </div>
       )}
       {summary.score && <PlanScore summary={summary} plans={plans} />}
-      {error && <p className="form-message is-error" role="alert">{error}</p>}
+      {error && <p className="form-message is-error" role="alert">{say(error)}</p>}
       <PlanCalendar plan={plan} canEdit={canEdit} onAssign={assign} openDate={opened.day} onOpenDay={opened.openDay} />
       {opened.day && (
         <PlanDayDialog
@@ -185,7 +186,7 @@ function PlanEditor({ summary, onSaved, onDeleted }) {
       onSaved();
     } catch (error) {
       const messages = Object.values(error.errors ?? {}).flat();
-      setState({ busy: false, error: messages[0] ?? error.message });
+      setState({ busy: false, error: messages[0] ?? error.text ?? error.message });
     }
   }
 
@@ -216,7 +217,7 @@ function PlanEditor({ summary, onSaved, onDeleted }) {
         </div>
         <button type="submit" className="button" disabled={state.busy || unchanged}>{t('Save', 'Opslaan')}</button>
       </form>
-      {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
+      {state.error && <p className="form-message is-error" role="alert">{say(state.error)}</p>}
       <ConfirmDelete what={t(`the plan "${summary.name}"`, `het schema "${summary.name}"`)} onDelete={remove} />
     </section>
   );

@@ -6,7 +6,7 @@ import { useGoWithNotice } from '../components/Notice.jsx';
 import ProjectForm from '../components/ProjectForm.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { inLanguage, useT } from '../language.js';
+import { both, inLanguage, useT } from '../language.js';
 
 /** /projects/:projectId/edit */
 export default function EditProjectPage() {
@@ -19,7 +19,7 @@ export default function EditProjectPage() {
   async function saveProject(values) {
     const saved = await updateProject(projectId, values);
     const { title } = inLanguage(saved);
-    goTo(`/projects/${projectId}`, t(`The project "${title}" has been saved.`, `Het project "${title}" is opgeslagen.`));
+    goTo(`/projects/${projectId}`, both(`The project "${title}" has been saved.`, `Het project "${title}" is opgeslagen.`));
   }
 
   return (

@@ -4,7 +4,7 @@ import RunningNav from '../activities/RunningNav.jsx';
 import { createPlan } from '../api/plans.js';
 import EditorOnly from '../auth/EditorOnly.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { translate as t, useT } from '../language.js';
+import { both, say, translate as t, useT } from '../language.js';
 
 /** One line of a CSV file; a field in double quotes may hold commas ("" is a quote inside it). */
 function splitCsvLine(line) {
@@ -32,7 +32,7 @@ function splitCsvLine(line) {
 /**
  * The plan file: a first line with the column names (week, day, type, session, km_min, km_max, and optionally
  * block), then one line per day. The API checks the values; this only reads them.
- * @returns {{days?: object[], error?: string}}
+ * @returns {{days?: object[], error?: {en: string, nl: string}}}
  */
 function parsePlan(text) {
   const rows = text.split(/\r?\n/).filter((row) => row.trim());
@@ -40,7 +40,7 @@ function parsePlan(text) {
   const column = (name) => header.indexOf(name);
   if (['week', 'day', 'type'].some((name) => column(name) < 0)) {
     return {
-      error: t('The first line names the columns: week, day, type, session, km_min, km_max.',
+      error: both('The first line names the columns: week, day, type, session, km_min, km_max.',
         'De eerste regel noemt de kolommen: week, day, type, session, km_min, km_max.')
     };
   }
@@ -60,11 +60,11 @@ function parsePlan(text) {
       block: value('block') || null
     };
     if (Number.isNaN(day.kmMin) || Number.isNaN(day.kmMax)) {
-      return { error: t(`Line ${index + 2}: the distances are numbers in km.`, `Regel ${index + 2}: de afstanden zijn getallen in km.`) };
+      return { error: both(`Line ${index + 2}: the distances are numbers in km.`, `Regel ${index + 2}: de afstanden zijn getallen in km.`) };
     }
     days.push(day);
   }
-  return days.length > 0 ? { days } : { error: t('The file has no days.', 'Het bestand heeft geen dagen.') };
+  return days.length > 0 ? { days } : { error: both('The file has no days.', 'Het bestand heeft geen dagen.') };
 }
 
 /** /training/new: a plan from its CSV file, laid on the calendar from a Monday. It starts unpublished. */
@@ -92,7 +92,7 @@ function NewPlanForm() {
   async function submit(event) {
     event.preventDefault();
     if (!file) {
-      setState({ busy: false, errors: [t('Choose the plan file.', 'Kies het schemabestand.')] });
+      setState({ busy: false, errors: [both('Choose the plan file.', 'Kies het schemabestand.')] });
       return;
     }
     const { days, error } = parsePlan(await file.text());
@@ -107,7 +107,7 @@ function NewPlanForm() {
       navigate(`/training?plan=${plan.id}`);
     } catch (apiError) {
       const messages = Object.values(apiError.errors ?? {}).flat();
-      setState({ busy: false, errors: messages.length > 0 ? messages : [apiError.message] });
+      setState({ busy: false, errors: messages.length > 0 ? messages : [apiError.text ?? apiError.message] });
     }
   }
 
@@ -131,7 +131,7 @@ function NewPlanForm() {
       <button type="submit" className="button" disabled={state.busy}>{state.busy ? t('Importing...', 'Importeren...') : t('Import', 'Importeren')}</button>
       {state.errors.length > 0 && (
         <div className="form-message is-error" role="alert">
-          <ul>{state.errors.map((message) => <li key={message}>{message}</li>)}</ul>
+          <ul>{state.errors.map((message) => say(message)).map((text) => <li key={text}>{text}</li>)}</ul>
         </div>
       )}
     </form>

@@ -4,17 +4,17 @@ import FormField from '../components/FormField.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFormSubmit from '../hooks/useFormSubmit.js';
-import { translate as t, useT } from '../language.js';
+import { both, useT } from '../language.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The same rules as the API (ASP.NET Core Identity), so most mistakes show up without a request. */
 function passwordError(password) {
-  if (password.length < 6) return t('Use at least 6 characters.', 'Gebruik minstens 6 tekens.');
-  if (!/[a-z]/.test(password)) return t('Add a lowercase letter.', 'Voeg een kleine letter toe.');
-  if (!/[A-Z]/.test(password)) return t('Add a capital letter.', 'Voeg een hoofdletter toe.');
-  if (!/[0-9]/.test(password)) return t('Add a digit.', 'Voeg een cijfer toe.');
-  if (!/[^a-zA-Z0-9]/.test(password)) return t('Add a special character, such as ! or -.', 'Voeg een speciaal teken toe, zoals ! of -.');
+  if (password.length < 6) return both('Use at least 6 characters.', 'Gebruik minstens 6 tekens.');
+  if (!/[a-z]/.test(password)) return both('Add a lowercase letter.', 'Voeg een kleine letter toe.');
+  if (!/[A-Z]/.test(password)) return both('Add a capital letter.', 'Voeg een hoofdletter toe.');
+  if (!/[0-9]/.test(password)) return both('Add a digit.', 'Voeg een cijfer toe.');
+  if (!/[^a-zA-Z0-9]/.test(password)) return both('Add a special character, such as ! or -.', 'Voeg een speciaal teken toe, zoals ! of -.');
   return '';
 }
 
@@ -24,7 +24,7 @@ function fieldErrors(apiErrors) {
   const isDuplicate = entries.some(([name]) => name.startsWith('Duplicate'));
   return {
     email: isDuplicate
-      ? t('There is already an account with this e-mail address.', 'Er is al een account met dit e-mailadres.')
+      ? both('There is already an account with this e-mail address.', 'Er is al een account met dit e-mailadres.')
       : entries.find(([name]) => name.includes('Email'))?.[1][0],
     password: entries.find(([name]) => name.startsWith('Password'))?.[1][0]
   };
@@ -47,13 +47,13 @@ export default function RegisterPage() {
       {
         email: emailPattern.test(email)
           ? ''
-          : t('Enter a valid e-mail address, such as name@example.com.', 'Vul een geldig e-mailadres in, zoals naam@voorbeeld.nl.'),
+          : both('Enter a valid e-mail address, such as name@example.com.', 'Vul een geldig e-mailadres in, zoals naam@voorbeeld.nl.'),
         password: passwordError(password),
-        repeat: form.elements.repeat.value === password ? '' : t('The passwords are not the same.', 'De wachtwoorden zijn niet hetzelfde.')
+        repeat: form.elements.repeat.value === password ? '' : both('The passwords are not the same.', 'De wachtwoorden zijn niet hetzelfde.')
       },
       async () => {
         await register({ email, password });
-        goTo('/login', t('Your account has been created. You can sign in now.', 'Je account is aangemaakt. Je kunt nu inloggen.'));
+        goTo('/login', both('Your account has been created. You can sign in now.', 'Je account is aangemaakt. Je kunt nu inloggen.'));
       },
       (error) => ({ fields: fieldErrors(error.errors ?? {}) })
     );

@@ -10,7 +10,7 @@ import ProjectSummary from '../components/ProjectSummary.jsx';
 import TagList from '../components/TagList.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { inLanguage, useLanguage, useT } from '../language.js';
+import { both, inLanguage, useLanguage, useT } from '../language.js';
 
 /** /projects/:projectId: everything about one project. */
 export default function ProjectPage() {
@@ -26,7 +26,7 @@ export default function ProjectPage() {
 
   async function removeProject() {
     await deleteProject(project.id);
-    goTo('/projects', t(`The project "${project.title}" has been deleted.`, `Het project "${project.title}" is verwijderd.`));
+    goTo('/projects', both(`The project "${project.title}" has been deleted.`, `Het project "${project.title}" is verwijderd.`));
   }
 
   return (

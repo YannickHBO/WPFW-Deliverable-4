@@ -6,7 +6,7 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate } from '../format.js';
-import { translate as t, useT } from '../language.js';
+import { say, translate as t, useT } from '../language.js';
 
 function todayIso() {
   const now = new Date();
@@ -41,7 +41,7 @@ function HeartRateSettings() {
     try {
       await deleteHeartRate(from);
     } catch (failure) {
-      setError(failure.message);
+      setError(failure.text ?? failure.message);
     }
     reload();
   }
@@ -81,7 +81,7 @@ function HeartRateSettings() {
           </tbody>
         </table>
       </div>
-      {error && <p className="form-message is-error" role="alert">{error}</p>}
+      {error && <p className="form-message is-error" role="alert">{say(error)}</p>}
       <PeriodForm current={data.periods.at(-1) ?? { restBpm: data.defaultRestBpm, maxBpm: data.defaultMaxBpm }} onSaved={reload} />
     </section>
   );
@@ -103,7 +103,7 @@ function PeriodForm({ current, onSaved }) {
       onSaved();
     } catch (failure) {
       const messages = Object.values(failure.errors ?? {}).flat();
-      setState({ busy: false, error: messages[0] ?? failure.message });
+      setState({ busy: false, error: messages[0] ?? failure.text ?? failure.message });
     }
   }
 
@@ -124,7 +124,7 @@ function PeriodForm({ current, onSaved }) {
           onChange={(event) => setMax(event.target.value)} />
       </div>
       <button type="submit" className="button" disabled={state.busy}>{t('Save', 'Opslaan')}</button>
-      {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
+      {state.error && <p className="form-message is-error" role="alert">{say(state.error)}</p>}
     </form>
   );
 }

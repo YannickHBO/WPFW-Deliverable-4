@@ -1,21 +1,25 @@
 // The one place that calls fetch. The other files in this folder say which route to call; the components don't
 // know any URLs. Paths are relative: Vite (npm run dev) and Nginx (in the container) forward /api to the ASP.NET Core API.
 
-import { getLanguage, translate as t } from '../language.js';
+import { both, getLanguage, say } from '../language.js';
 
 // What a status means for the visitor. The API decides; React only explains its answer.
-const messages = () => ({
-  400: t('Some fields are not filled in correctly.', 'Niet alle velden zijn goed ingevuld.'),
-  401: t(
+const messages = {
+  400: both('Some fields are not filled in correctly.', 'Niet alle velden zijn goed ingevuld.'),
+  401: both(
     'You are not signed in, or your session has ended. Sign in and try again.',
     'Je bent niet ingelogd, of je sessie is verlopen. Log in en probeer het opnieuw.'
   ),
-  403: t(
+  403: both(
     'You are signed in, but your account is not allowed to do this. Only an Editor or Admin can.',
     'Je bent ingelogd, maar je account mag dit niet. Alleen een Editor of Admin kan dit.'
   ),
-  404: t('This item does not exist. It may have been removed.', 'Dit bestaat niet. Misschien is het verwijderd.')
-});
+  404: both('This item does not exist. It may have been removed.', 'Dit bestaat niet. Misschien is het verwijderd.')
+};
+const unexpected = both(
+  'The server did not respond as expected. Wait a moment and try again.',
+  'De server antwoordde niet zoals verwacht. Wacht even en probeer het opnieuw.'
+);
 
 /** An answer from the API that is not a success. */
 export class ApiError extends Error {
@@ -25,19 +29,21 @@ export class ApiError extends Error {
    * @param {string} [title] the API's own explanation, when it gives one (e.g. why a FIT file was refused)
    */
   constructor(status, errors = {}, title = undefined) {
-    super(
-      messages()[status] ??
-        t(
-          'The server did not respond as expected. Wait a moment and try again.',
-          'De server antwoordde niet zoals verwacht. Wacht even en probeer het opnieuw.'
-        )
-    );
+    const text = messages[status] ?? unexpected;
+    super(say(text));
+    this.text = text; // in both languages, so a message on screen follows a language switch (see errorText)
     this.name = 'ApiError';
     this.status = status;
     this.errors = errors;
     this.title = title;
   }
 }
+
+/**
+ * What to tell the visitor about an error, to keep in state and show with say() (language.js): the API's own
+ * explanation as it came, else the site's own text in both languages, else the error's message.
+ */
+export const errorText = (error) => error.title ?? error.text ?? error.message;
 
 // Lets AuthContext know when the API answers 401, so the menu doesn't keep saying "Signed in as".
 let sessionEndedListener = null;

@@ -1,25 +1,30 @@
 import { useEffect, useRef } from 'react';
 import { formatDate } from '../format.js';
 import { formatDistance, sportName } from './activityFormat.js';
-import { translate, useT } from '../language.js';
+import { errorText } from '../api/client.js';
+import { both, say, translate, useT } from '../language.js';
 
-/** What one answer of the API means. `stop`: the files after it would fail for the same reason. */
+/**
+ * What one answer of the API means. `stop`: the files after it would fail for the same reason. text: in both languages
+ * (both in language.js) or the API's own message.
+ */
 export function explain(error) {
   switch (error.status) {
     case 409:
-      return { outcome: 'duplicate', text: translate('Uploaded before', 'Al eerder geüpload') };
+      return { outcome: 'duplicate', text: both('Uploaded before', 'Al eerder geüpload') };
     case 400:
     case 413:
-      return { outcome: 'refused', text: error.title ?? error.message };
+      return { outcome: 'refused', text: errorText(error) };
     case 429:
     case 503:
-      return { outcome: 'refused', text: error.title ?? error.message, stop: true };
+      return { outcome: 'refused', text: errorText(error), stop: true };
     default: // 0 (no connection), 401, 403
-      return { outcome: 'refused', text: error.message, stop: true };
+      return { outcome: 'refused', text: error.text ?? error.message, stop: true };
   }
 }
 
-export function describe(activity) {
+/** A stored file in a line: "Run on 2026-11-30, 10.2 km". When the log is drawn, so it follows a language switch. */
+function describe(activity) {
   const t = translate;
   const parts = [t(
     `${sportName(activity.sport, activity.subSport)} on ${formatDate(activity.startTime)}`,
@@ -71,7 +76,7 @@ export default function UploadLog({ results, names, running }) {
           <span className="upload-log__count">[{String(index + 1).padStart(width)}/{total}]</span>{' '}
           {result.name.padEnd(nameWidth)}{' '}
           <span className="upload-log__outcome">{labels[result.outcome].padEnd(labelWidth)}</span>{' '}
-          {result.text}
+          {result.activity ? describe(result.activity) : say(result.text)}
         </div>
       ))}
       {running && <div className="upload-log__line"><span className="upload-log__cursor" aria-hidden="true" /></div>}

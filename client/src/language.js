@@ -47,6 +47,20 @@ export const getLanguage = () => current;
 /** For code outside a component, that runs while a component renders (which then calls useT). */
 export const translate = (english, dutch) => (current === 'nl' ? dutch : english);
 
+/**
+ * A message to keep in state, such as an error or a notice, in both languages: say() shows it in the language of
+ * that moment, so it follows a switch. Messages from the API are plain strings: they come in one language and stay
+ * as they came until the next action. The component that shows it calls useT or useLanguage, so it re-renders.
+ */
+export const both = (english, dutch) => ({ en: english, nl: dutch });
+
+/** The text of a message in a language: one from both() in that language, a plain string as it is. */
+export const textIn = (message, language) =>
+  message !== null && typeof message === 'object' ? message[language] : message;
+
+/** The text of a message in the current language. To put a message in a sentence: both(`Stopped: ${textIn(m, 'en')}`, ...). */
+export const say = (message) => textIn(message, current);
+
 function subscribe(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);

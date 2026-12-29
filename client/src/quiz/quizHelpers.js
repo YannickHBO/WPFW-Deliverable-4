@@ -1,4 +1,4 @@
-import { getLanguage, translate as t } from '../language.js';
+import { both, getLanguage } from '../language.js';
 
 /**
  * A loaded map file (see regions.js) with every state or country by its code as well, such as
@@ -38,8 +38,8 @@ export const formatScore = ({ correct, total, timeMs }) => (correct === total ? 
 
 /** The same rule as the API: exactly 3 letters (A to Z) or digits, like on an arcade machine. */
 export function findNicknameError(nickname) {
-  if (nickname.length !== 3) return t('Use exactly 3 characters.', 'Gebruik precies 3 tekens.');
-  if (!/^[A-Za-z0-9]{3}$/.test(nickname)) return t('Use only letters A to Z or digits.', 'Gebruik alleen de letters A tot Z of cijfers.');
+  if (nickname.length !== 3) return both('Use exactly 3 characters.', 'Gebruik precies 3 tekens.');
+  if (!/^[A-Za-z0-9]{3}$/.test(nickname)) return both('Use only letters A to Z or digits.', 'Gebruik alleen de letters A tot Z of cijfers.');
   return '';
 }
 

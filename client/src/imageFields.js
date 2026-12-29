@@ -1,4 +1,4 @@
-import { getLanguage, translate as t } from './language.js';
+import { both, getLanguage } from './language.js';
 
 /**
  * The images of a form with PhotoFields: blog photos and project screenshots. The API replaces all images by the ones
@@ -45,29 +45,31 @@ export function readImages(form) {
  * description. "//" or "/\" at the start is refused, because the browser would read that as another site.
  * @param noun what an image is called in the messages, such as "photo"
  * @param container what the images belong to, such as "post"
- * @returns {Object<string, string>} the messages per input name
+ * @returns {Object<string, {en: string, nl: string}>} the messages per input name, in both languages (both)
  */
 export function findImageErrors(images, noun, container) {
   const errors = {};
-  const [one] = imageNoun(noun);
+  // Both languages: the messages follow a language switch (both in language.js).
+  const [one] = nouns[noun].en;
+  const [een] = nouns[noun].nl;
   const [inEnglish, inDutch] = containers[container];
   images.forEach(({ url, alt }, index) => {
     const name = `images[${index}]`;
     if (!url) {
-      errors[`${name}.url`] = t(`Enter an address, or remove this ${one}.`, `Vul een adres in, of verwijder deze ${one}.`);
+      errors[`${name}.url`] = both(`Enter an address, or remove this ${one}.`, `Vul een adres in, of verwijder deze ${een}.`);
     } else if (!isAllowedAddress(url)) {
-      errors[`${name}.url`] = t(
+      errors[`${name}.url`] = both(
         'Enter an address without spaces that starts with / or https://.',
         'Vul een adres zonder spaties in dat begint met / of https://.'
       );
     } else if (images.findIndex((image) => image.url === url) < index) {
-      errors[`${name}.url`] = t(`This ${one} is already in the ${inEnglish}.`, `Deze ${one} staat al in ${inDutch}.`);
+      errors[`${name}.url`] = both(`This ${one} is already in the ${inEnglish}.`, `Deze ${een} staat al in ${inDutch}.`);
     }
-    if (!alt) errors[`${name}.alt`] = t(`Describe what is in the ${one}.`, `Beschrijf wat er op de ${one} staat.`);
+    if (!alt) errors[`${name}.alt`] = both(`Describe what is in the ${one}.`, `Beschrijf wat er op de ${een} staat.`);
     if (images[index].isAfter && (index === 0 || images[index - 1].isAfter)) {
-      errors[`${name}.isAfter`] = t(
+      errors[`${name}.isAfter`] = both(
         `An after ${one} needs a before ${one} right above it.`,
-        `Een na-${one} heeft een voor-${one} direct erboven nodig.`
+        `Een na-${een} heeft een voor-${een} direct erboven nodig.`
       );
     }
   });

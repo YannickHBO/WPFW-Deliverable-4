@@ -21,7 +21,8 @@ import { useGoWithNotice } from '../components/Notice.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate, formatDecimal, formatWeekday } from '../format.js';
-import { translate as t, useLanguage } from '../language.js';
+import { errorText } from '../api/client.js';
+import { both, say, translate as t, useLanguage } from '../language.js';
 
 const effortNames = {
   400: ['400 m', '400 m'], 1000: ['1 km', '1 km'], 1609: ['1 mile', '1 mijl'], 5000: ['5 km', '5 km'], 10000: ['10 km', '10 km'],
@@ -276,7 +277,7 @@ function PurposeSelect({ summary, onChanged, onGraded }) {
       onGraded(fresh.grade);
       setState({ busy: false, error: '', saved: true });
     } catch (error) {
-      setState({ busy: false, error: error.title ?? error.message, saved: false });
+      setState({ busy: false, error: errorText(error), saved: false });
     }
   }
 
@@ -294,7 +295,7 @@ function PurposeSelect({ summary, onChanged, onGraded }) {
         {runTypes().map(([code, name]) => <option key={code} value={code}>{name}</option>)}
       </select>
       <span className="is-visually-hidden" role="status">{state.saved ? t('Saved.', 'Opgeslagen.') : ''}</span>
-      {state.error && <span className="form-message is-error" role="alert">{state.error}</span>}
+      {state.error && <span className="form-message is-error" role="alert">{say(state.error)}</span>}
     </>
   );
 }
@@ -315,13 +316,13 @@ function EditorTools({ summary, onChanged }) {
       onChanged(saved);
       setState({ busy: false, error: '', saved: true });
     } catch (error) {
-      setState({ busy: false, error: error.errors?.Title?.[0] ?? error.message, saved: false });
+      setState({ busy: false, error: error.errors?.Title?.[0] ?? error.text ?? error.message, saved: false });
     }
   }
 
   async function remove() {
     await deleteActivity(summary.id);
-    goTo('/activities', t(`"${activityTitle(summary)}" has been deleted.`, `"${activityTitle(summary)}" is verwijderd.`));
+    goTo('/activities', both(`"${activityTitle(summary)}" has been deleted.`, `"${activityTitle(summary)}" is verwijderd.`));
   }
 
   return (
@@ -341,7 +342,7 @@ function EditorTools({ summary, onChanged }) {
           <button type="submit" className="button" disabled={state.busy || unchanged}>{t('Save', 'Opslaan')}</button>
         </div>
         <p className={`form-message${state.error ? ' is-error' : ''}`} role={state.error ? 'alert' : 'status'}>
-          {state.error || (state.saved ? t('Saved.', 'Opgeslagen.') : '')}
+          {say(state.error) || (state.saved ? t('Saved.', 'Opgeslagen.') : '')}
         </p>
       </form>
       <ConfirmDelete what={`"${activityTitle(summary)}"`} onDelete={remove} />

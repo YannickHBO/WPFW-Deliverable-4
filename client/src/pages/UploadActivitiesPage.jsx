@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import RunningNav from '../activities/RunningNav.jsx';
-import UploadLog, { describe, explain } from '../activities/UploadLog.jsx';
+import UploadLog, { explain } from '../activities/UploadLog.jsx';
 import { uploadActivity } from '../api/activities.js';
 import EditorOnly from '../auth/EditorOnly.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { useT } from '../language.js';
+import { both, say, textIn, useT } from '../language.js';
 
 /** /activities/upload: one or many FIT files, sent one at a time, with the result per file. */
 export default function UploadActivitiesPage() {
@@ -25,7 +25,7 @@ export default function UploadActivitiesPage() {
 function Uploader() {
   const t = useT();
   const [files, setFiles] = useState([]);
-  const [results, setResults] = useState([]); // { name, outcome, text } per file, in the order sent
+  const [results, setResults] = useState([]); // { name, outcome, activity or text } per file, in the order sent
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState('');
   const stopRequested = useRef(false);
@@ -33,7 +33,7 @@ function Uploader() {
   async function start(event) {
     event.preventDefault();
     if (files.length === 0) {
-      setMessage(t('Choose one or more FIT files first.', 'Kies eerst een of meer FIT-bestanden.'));
+      setMessage(both('Choose one or more FIT files first.', 'Kies eerst een of meer FIT-bestanden.'));
       return;
     }
 
@@ -46,20 +46,20 @@ function Uploader() {
     // One at a time: the server reads every file in full, and the results arrive in order.
     for (const file of files) {
       if (stopRequested.current) {
-        stoppedBecause = t('Stopped. Choose the same files again to go on: the ones already stored are skipped.',
+        stoppedBecause = both('Stopped. Choose the same files again to go on: the ones already stored are skipped.',
           'Gestopt. Kies dezelfde bestanden opnieuw om verder te gaan: wat al is opgeslagen, wordt overgeslagen.');
         break;
       }
       let result;
       try {
-        result = { outcome: 'stored', text: describe(await uploadActivity(file)) };
+        result = { outcome: 'stored', activity: await uploadActivity(file) };
       } catch (error) {
         result = explain(error);
       }
       setResults((previous) => [...previous, { name: file.name, ...result }]);
       if (result.stop) {
-        stoppedBecause = t(`Stopped: ${result.text} Files already stored are skipped when you send them again.`,
-          `Gestopt: ${result.text} Bestanden die al zijn opgeslagen, worden bij opnieuw versturen overgeslagen.`);
+        stoppedBecause = both(`Stopped: ${textIn(result.text, 'en')} Files already stored are skipped when you send them again.`,
+          `Gestopt: ${textIn(result.text, 'nl')} Bestanden die al zijn opgeslagen, worden bij opnieuw versturen overgeslagen.`);
         break;
       }
     }
@@ -108,7 +108,7 @@ function Uploader() {
             </button>
           )}
         </div>
-        <p className="form-message is-error" role="alert">{message}</p>
+        <p className="form-message is-error" role="alert">{say(message)}</p>
       </form>
 
       {(running || results.length > 0) && (

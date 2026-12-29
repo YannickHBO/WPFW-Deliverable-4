@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { say, useLanguage } from '../language.js';
 
 /**
  * The API's messages per field, under the names of the inputs: 'GitHubUrl' becomes 'gitHubUrl', '$.date' becomes
@@ -15,12 +16,14 @@ function toFieldErrors(apiErrors) {
 
 /**
  * What every form does when it is sent: show mistakes at the fields, go to the first one, block the button while
- * the API is busy and show what the API answers.
+ * the API is busy and show what the API answers. The form's own messages are kept in both languages (both in
+ * language.js), so they follow a language switch; the API's messages stay as they came.
  */
 export default function useFormSubmit() {
   const [errors, setErrors] = useState({}); // per field name
   const [message, setMessage] = useState(''); // for the form as a whole
   const [busy, setBusy] = useState(false);
+  useLanguage();
 
   /** Returns true when there is at least one error at a field of this form. */
   function showErrors(form, nextErrors) {
@@ -32,9 +35,10 @@ export default function useFormSubmit() {
 
   /**
    * @param {HTMLFormElement} form
-   * @param {Object<string, string>} ownErrors mistakes found by the form itself; nothing is sent if there are any
+   * @param {Object<string, {en: string, nl: string} | ''>} ownErrors mistakes found by the form itself, in both
+   *   languages (both); nothing is sent if there are any
    * @param {() => Promise} send the call to the API, and what to do after it succeeds
-   * @param {(error) => {fields?: Object<string, string>, text?: string}} explain own texts for an error
+   * @param {(error) => {fields?: Object, text?: Object}} explain own texts for an error, in both languages
    */
   async function submit(form, ownErrors, send, explain = () => ({})) {
     setMessage('');
@@ -44,12 +48,13 @@ export default function useFormSubmit() {
     try {
       await send();
     } catch (error) {
-      const { fields = toFieldErrors(error.errors ?? {}), text = error.message } = explain(error);
+      const { fields = toFieldErrors(error.errors ?? {}), text = error.text ?? error.message } = explain(error);
       if (!showErrors(form, fields)) setMessage(text);
     } finally {
       setBusy(false);
     }
   }
 
-  return { errors, message, busy, submit, clearErrors: () => setErrors({}) };
+  const shownErrors = Object.fromEntries(Object.entries(errors).map(([name, error]) => [name, say(error)]));
+  return { errors: shownErrors, message: say(message), busy, submit, clearErrors: () => setErrors({}) };
 }

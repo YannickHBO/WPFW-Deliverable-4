@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useDemo } from './demoState.js';
-import UploadLog, { describe, explain } from './UploadLog.jsx';
+import UploadLog, { explain } from './UploadLog.jsx';
 import { uploadDemoSample } from '../api/demo.js';
-import { useT } from '../language.js';
+import { errorText } from '../api/client.js';
+import { both, say, textIn, useT } from '../language.js';
 
 /**
  * On the demo's activities page, where the tour starts: the upload terminal with the demo's own files, like my own
@@ -27,18 +28,18 @@ export default function DemoUpload() {
       try {
         const uploaded = await uploadDemoSample({ ...latest.current, uploads }, name);
         uploads = [...uploads, name];
-        result = { outcome: 'stored', text: describe(uploaded) };
+        result = { outcome: 'stored', activity: uploaded };
       } catch (error) {
         result = explain(error);
       }
       setResults((previous) => [...previous, { name, ...result }]);
       if (result.stop) {
-        setMessage(t(`Stopped: ${result.text}`, `Gestopt: ${result.text}`));
+        setMessage(both(`Stopped: ${textIn(result.text, 'en')}`, `Gestopt: ${textIn(result.text, 'nl')}`));
         break;
       }
     }
     if (uploads !== latest.current.uploads) {
-      await commit((current) => ({ ...current, uploads })).catch((error) => setMessage(error.title ?? error.message));
+      await commit((current) => ({ ...current, uploads })).catch((error) => setMessage(errorText(error)));
     }
     setRunning(false);
     mark('upload');
@@ -63,7 +64,7 @@ export default function DemoUpload() {
           </p>
         </>
       )}
-      {message && <p className="form-message is-error" role="alert">{message}</p>}
+      {message && <p className="form-message is-error" role="alert">{say(message)}</p>}
     </section>
   );
 }

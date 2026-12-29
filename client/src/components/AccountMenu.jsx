@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useGoWithNotice } from './Notice.jsx';
-import { useT } from '../language.js';
+import { both, useT } from '../language.js';
 
 /** The role that says most about what the account can do. An Editor or Admin also has the role Gast. */
 const mainRole = (roles) => ['Admin', 'Editor', 'Gast'].find((role) => roles.includes(role));
@@ -27,9 +27,9 @@ export default function AccountMenu() {
   async function handleLogout() {
     try {
       await logout();
-      goTo('/', t('You are signed out.', 'Je bent uitgelogd.'));
+      goTo('/', both('You are signed out.', 'Je bent uitgelogd.'));
     } catch {
-      goTo('/', t(
+      goTo('/', both(
         'Signing out did not work, so you are still signed in. Wait a moment and try again.',
         'Uitloggen is niet gelukt, dus je bent nog ingelogd. Wacht even en probeer het opnieuw.'
       ));

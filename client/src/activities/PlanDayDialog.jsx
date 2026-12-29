@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatDate, formatDayDate, formatNumber, formatWeekday } from '../format.js';
-import { translate as t, useLanguage } from '../language.js';
+import { say, translate as t, useLanguage } from '../language.js';
 import { ActivityView } from '../pages/ActivityPage.jsx';
 import { formatDuration, formatKilometres, runTypeBookName, runTypeCode, runTypeName } from './activityFormat.js';
 import { useDataSource } from './dataSource.js';
@@ -155,7 +155,7 @@ function DayNote({ plan, day, onChanged, hint }) {
       setEditing(false);
     } catch (failure) {
       const messages = Object.values(failure.errors ?? {}).flat();
-      setState({ busy: false, error: messages[0] ?? failure.message });
+      setState({ busy: false, error: messages[0] ?? failure.text ?? failure.message });
     }
   }
 
@@ -171,7 +171,7 @@ function DayNote({ plan, day, onChanged, hint }) {
           <button type="submit" className={`button${hint ? ' is-hinted' : ''}`} disabled={state.busy}>{t('Save', 'Opslaan')}</button>
           <button type="button" className="button button--secondary" onClick={() => setEditing(false)}>{t('Cancel', 'Annuleren')}</button>
         </div>
-        {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
+        {state.error && <p className="form-message is-error" role="alert">{say(state.error)}</p>}
       </form>
     );
   }
@@ -282,7 +282,7 @@ function EventForm({ event, onSaved, onCancel, hint = false }) {
       await onSaved();
     } catch (failure) {
       const messages = Object.values(failure.errors ?? {}).flat();
-      setState({ busy: false, error: messages[0] ?? failure.message });
+      setState({ busy: false, error: messages[0] ?? failure.text ?? failure.message });
     }
   }
 
@@ -312,7 +312,7 @@ function EventForm({ event, onSaved, onCancel, hint = false }) {
         <button type="submit" className={`button${hint ? ' is-hinted' : ''}`} disabled={state.busy}>{t('Save', 'Opslaan')}</button>
         <button type="button" className="button button--secondary" onClick={onCancel}>{t('Cancel', 'Annuleren')}</button>
       </div>
-      {state.error && <p className="form-message is-error" role="alert">{state.error}</p>}
+      {state.error && <p className="form-message is-error" role="alert">{say(state.error)}</p>}
     </form>
   );
 }

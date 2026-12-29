@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
+import { errorText } from '../api/client.js';
 import { isUploadedPhoto, uploadPhoto } from '../api/photos.js';
 import { shrinkPhoto } from '../photoUpload.js';
 import FormField from './FormField.jsx';
 import { imageNoun } from '../imageFields.js';
-import { useT } from '../language.js';
+import { both, say, useT } from '../language.js';
 
 const MAX_PHOTOS = 10; // The same limit as the API.
 
@@ -62,13 +63,13 @@ export default function PhotoFields({
     const first = rows.length;
     let stored = 0;
     for (const [index, file] of files.entries()) {
-      setProgress(t(`Uploading ${index + 1} of ${files.length}...`, `Uploaden: ${index + 1} van ${files.length}...`));
+      setProgress(both(`Uploading ${index + 1} of ${files.length}...`, `Uploaden: ${index + 1} van ${files.length}...`));
       try {
         const { url } = await uploadPhoto(await shrinkPhoto(file, { keepPng }));
         setRows((current) => [...current, { key: nextKey.current++, url, alt: '' }]);
         stored++;
       } catch (error) {
-        setUploadError(error.title ?? error.message);
+        setUploadError(errorText(error));
         break;
       }
     }
@@ -120,7 +121,7 @@ export default function PhotoFields({
                 aria-hidden="true" onChange={uploadFiles} />
               <button type="button" className="button" disabled={Boolean(progress)}
                 onClick={() => fileRef.current.click()}>
-                {progress || t(`Upload ${more}`, `${More} uploaden`)}
+                {say(progress) || t(`Upload ${more}`, `${More} uploaden`)}
               </button>
             </>
           )}
@@ -129,7 +130,7 @@ export default function PhotoFields({
           </button>
         </div>
       )}
-      {upload && <p className="form-error" role="alert" hidden={!uploadError}>{uploadError}</p>}
+      {upload && <p className="form-error" role="alert" hidden={!uploadError}>{say(uploadError)}</p>}
     </fieldset>
   );
 }
