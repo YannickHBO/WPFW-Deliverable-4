@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import PlanCalendar from '../activities/PlanCalendar.jsx';
 import PlanDayDialog from '../activities/PlanDayDialog.jsx';
 import PlanScore from '../activities/PlanScore.jsx';
@@ -49,9 +49,6 @@ export default function TrainingPage() {
       <p className="page-intro">
         {t('A marathon plan from Pete Pfitzinger\'s ', 'Een marathonschema uit ')}<span lang="en">Advanced Marathoning</span>{t('.', ' van Pete Pfitzinger.')}
       </p>
-      {!canEdit && list.length > 0 && (
-        <p className="training-page__try"><Link to="/training/demo/activities" className="button button--secondary">{t('Try it', 'Probeer het')}</Link></p>
-      )}
 
       {list.length > 1 && (
         <form className="activity-filter" onSubmit={(event) => event.preventDefault()}>

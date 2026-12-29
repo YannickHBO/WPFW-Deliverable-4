@@ -44,11 +44,9 @@ export default function PlansPage() {
       <h1>{t('Plans', "Schema's")}</h1>
       <RunningNav />
       {demo && <DemoTour />}
-      {!demo && (canEdit || plans.length > 0) && (
+      {!demo && canEdit && (
         <p className="training-page__try">
-          {canEdit
-            ? <Link to="/training/new" className="button">{t('New plan', 'Nieuw schema')}</Link>
-            : <Link to="/training/demo/activities" className="button button--secondary">{t('Try it', 'Probeer het')}</Link>}
+          <Link to="/training/new" className="button">{t('New plan', 'Nieuw schema')}</Link>
         </p>
       )}
       {loadStatus === 'empty'

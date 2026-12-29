@@ -4325,13 +4325,13 @@ body.theme-dark .purpose-select {
     color: #f3f4f6;
 }
 
-.purpose-select:focus-visible,
-.publish-switch:focus-visible {
+.purpose-select:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
 }
 
-/* Published: a switch under the date line. The word stays; the track only shows on or off. */
+/* Published: an ordinary switch under the date line, as on every other site. Off: a grey track, knob on the left.
+   On: a blue track, knob on the right. The word next to it stays. Rounded for now; the crystal style comes later. */
 .publish-switch-row {
     margin: -4px 0 12px;
     text-align: left;
@@ -4340,62 +4340,69 @@ body.theme-dark .purpose-select {
 .publish-switch {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
+    gap: 8px;
+    min-height: 32px;
     padding: 0;
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
-    font-weight: 700;
+    font-size: 0.9rem;
     cursor: pointer;
+}
+
+.publish-switch:disabled {
+    cursor: progress;
+}
+
+.publish-switch:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
 }
 
 .publish-switch__track {
     position: relative;
-    width: 42px;
-    height: 24px;
-    border: 2px solid #64748b;
-    border-radius: 0;
+    flex: none;
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: #94a3b8;
     transition: background-color 0.15s;
 }
 
-.publish-switch__thumb {
+.publish-switch__knob {
     position: absolute;
-    top: 4px;
-    left: 4px;
-    width: 12px;
-    height: 12px;
-    background: #64748b;
-    transform: rotate(45deg);
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.3);
     transition: transform 0.15s;
 }
 
 .publish-switch[aria-checked="true"] .publish-switch__track {
-    border-color: var(--chart-line);
-    background: var(--chart-line);
+    background: #257de0;
 }
 
-.publish-switch[aria-checked="true"] .publish-switch__thumb {
-    background: #ffffff;
-    transform: translateX(18px) rotate(45deg);
+.publish-switch[aria-checked="true"] .publish-switch__knob {
+    transform: translateX(16px);
 }
 
-body.theme-dark .publish-switch__track { border-color: #94a3b8; }
-body.theme-dark .publish-switch__thumb { background: #94a3b8; }
-body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__track { border-color: var(--chart-line); }
-body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__thumb { background: #0f172a; }
+body.theme-dark .publish-switch__track { background: #526273; }
+body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__track { background: #338ced; }
 
-/* The global high-contrast rules frame every button and paint every element black: the switch keeps its own shape. */
-.a11y-high-contrast #root button.publish-switch { border: 0 !important; }
-.a11y-high-contrast #root .publish-switch .publish-switch__track { border: 2px solid #ffffff !important; background: #000000 !important; }
-.a11y-high-contrast #root .publish-switch .publish-switch__thumb { background: #ffffff !important; }
-.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__track { border-color: #ffd800 !important; background: #ffd800 !important; }
-.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__thumb { background: #000000 !important; }
+/* The global high-contrast rules frame every button and paint every element black: the switch keeps its own look. */
+.a11y-high-contrast #root button.publish-switch { border: 0 !important; background: none !important; }
+.a11y-high-contrast #root .publish-switch .publish-switch__track { background: #000000 !important; box-shadow: inset 0 0 0 2px #ffffff !important; }
+.a11y-high-contrast #root .publish-switch .publish-switch__knob { background: #ffffff !important; box-shadow: none; }
+.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__track { background: #ffd800 !important; box-shadow: none !important; }
+.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__knob { background: #000000 !important; }
 
 @media (prefers-reduced-motion: reduce) {
     .publish-switch__track,
-    .publish-switch__thumb {
+    .publish-switch__knob {
         transition: none;
     }
 }
@@ -5686,18 +5693,14 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
 }
 
 /* ---- All plans ---- */
+/* A running page with nothing public yet: one sentence in the page's own font, with the demo as a link. */
 .running-empty {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
     margin: 16px 0;
 }
 
-.running-empty p {
-    margin: 0;
-    color: var(--plan-muted, inherit);
-    font-family: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
+.running-empty a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .training-page__try {
