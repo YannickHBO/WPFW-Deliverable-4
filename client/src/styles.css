@@ -3996,6 +3996,13 @@ body.theme-dark .zone-bar {
     stroke-dasharray: 4 3;
 }
 
+/* A holiday: thin diagonal lines in the muted chart colour, so it never competes with the colours of the marks. */
+.trend-chart__hatch {
+    stroke: var(--chart-muted);
+    stroke-width: 1.5;
+    stroke-opacity: 0.55;
+}
+
 /* The usual recovery after an injury: the injury's colour, faint, fading out (the gradient in TrendCharts.jsx). */
 .trend-chart__recovery-stop {
     stop-color: var(--series-injury);

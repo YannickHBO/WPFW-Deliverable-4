@@ -265,7 +265,8 @@ function DayEvents({ events, date, canEdit, onChanged, hint }) {
 
 /**
  * Kind, for an injury its type (optional: it gives the running chart a usual recovery), first and last day (empty: one
- * day) and a note of my own, which visitors never get. Hint: Save stands out.
+ * day; an injury has no last day, as hardly anyone knows when one ends) and a note of my own, which visitors never
+ * get. Hint: Save stands out.
  */
 function EventForm({ event, onSaved, onCancel, hint = false }) {
   const [kind, setKind] = useState(event.kind);
@@ -281,7 +282,7 @@ function EventForm({ event, onSaved, onCancel, hint = false }) {
     submit.preventDefault();
     setState({ busy: true, error: '' });
     const body = {
-      kind, injuryType: kind === 'injury' && injuryType ? injuryType : null, from, to: to || null,
+      kind, injuryType: kind === 'injury' && injuryType ? injuryType : null, from, to: kind === 'injury' ? null : to || null,
       note: note.trim() || null, isPublished: event.isPublished
     };
     try {
@@ -315,11 +316,13 @@ function EventForm({ event, onSaved, onCancel, hint = false }) {
         <input id={`event-from-${id}`} type="date" max="9999-12-31" value={from} required
           onChange={(change) => setFrom(change.target.value)} />
       </div>
-      <div className="form-field">
-        <label htmlFor={`event-to-${id}`}>{t('To', 'Tot en met')}</label>
-        <input id={`event-to-${id}`} type="date" max="9999-12-31" min={from} value={to}
-          onChange={(change) => setTo(change.target.value)} />
-      </div>
+      {kind !== 'injury' && (
+        <div className="form-field">
+          <label htmlFor={`event-to-${id}`}>{t('To', 'Tot en met')}</label>
+          <input id={`event-to-${id}`} type="date" max="9999-12-31" min={from} value={to}
+            onChange={(change) => setTo(change.target.value)} />
+        </div>
+      )}
       <div className="form-field event-form__note">
         <label htmlFor={`event-note-${id}`}>{t('Note', 'Notitie')}</label>
         <input id={`event-note-${id}`} maxLength={200} value={note} onChange={(change) => setNote(change.target.value)} />

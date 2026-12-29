@@ -51,11 +51,14 @@ public class TrainingEventsController(ITrainingEventService events) : Controller
     public async Task<IActionResult> Delete(int id) =>
         await events.DeleteAsync(id) ? NoContent() : NotFound();
 
-    /// <summary>A known kind and injury type, and an end on or after the start, at most a year later. No end: one day.</summary>
+    /// <summary>
+    /// A known kind and injury type, and an end on or after the start, at most a year later. No end: one day; an injury
+    /// is always one day.
+    /// </summary>
     private bool IsValid(SaveTrainingEventDto dto, out DateOnly to)
     {
         var from = dto.From!.Value;
-        to = dto.To ?? from;
+        to = TrainingEventRules.LastDay(dto.Kind, from, dto.To);
         foreach (var (field, message) in TrainingEventRules.Problems(dto.Kind, dto.InjuryType, from, to)) ModelState.AddModelError(field, message);
         return ModelState.IsValid;
     }

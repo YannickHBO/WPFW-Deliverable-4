@@ -87,9 +87,10 @@ public class RunningTrendsTests
     }
 
     [Fact]
-    public async Task Get_Injuries_OnlyPublished_WithoutTheirNote_AndAtOnceAfterPublishing()
+    public async Task Get_InjuriesAndHolidays_OnlyPublished_WithoutTheirNote_AndAtOnceAfterPublishing()
     {
-        // Arrange: a run, a published injury, an unpublished one, and a published holiday. The first answer is kept.
+        // Arrange: a run, a published injury, an unpublished one, a published holiday, an unpublished one and an
+        // illness. The first answer is kept.
         using var factory = new PortfolioApiFactory();
         var day = new DateOnly(2026, 6, 3);
         await factory.WithDbAsync(async db =>
@@ -98,7 +99,9 @@ public class RunningTrendsTests
             db.TrainingEvents.AddRange(
                 new TrainingEvent { Kind = "injury", InjuryType = "tendon", From = day.AddDays(4), To = day.AddDays(4), Note = "Secret calf", IsPublished = true },
                 new TrainingEvent { Kind = "injury", From = day.AddDays(20), To = day.AddDays(30), IsPublished = false },
-                new TrainingEvent { Kind = "holiday", From = day.AddDays(40), To = day.AddDays(45), IsPublished = true });
+                new TrainingEvent { Kind = "holiday", From = day.AddDays(40), To = day.AddDays(45), Note = "Secret beach", IsPublished = true },
+                new TrainingEvent { Kind = "holiday", From = day.AddDays(60), To = day.AddDays(62), IsPublished = false },
+                new TrainingEvent { Kind = "illness", From = day.AddDays(70), To = day.AddDays(72), IsPublished = true });
             return await db.SaveChangesAsync();
         });
         var visitor = factory.CreateClient();
@@ -115,6 +118,8 @@ public class RunningTrendsTests
         // Assert
         var body = await first.Content.ReadAsStringAsync();
         Assert.DoesNotContain("Secret calf", body);
+        Assert.DoesNotContain("Secret beach", body);
+        Assert.Equal([new TrendPeriod(day.AddDays(40), day.AddDays(45))], after!.Holidays);
         // The tendon injury brings its usual recovery along; the one without a type has none.
         var tendon = new TrendInjury(day.AddDays(4), day.AddDays(4), "tendon", 42, 207);
         Assert.Equal([tendon], (await first.ReadAsync<RunningTrendsDto>()).Injuries);

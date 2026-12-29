@@ -83,6 +83,15 @@ function RecoverySwatch() {
   );
 }
 
+/** The holiday's mark in the legend: a small hatched block, like the band in the chart. */
+function HolidaySwatch({ pattern }) {
+  return (
+    <svg width="12" height="10" aria-hidden="true" className="stream-charts__dot">
+      <rect x="0" y="0" width="12" height="10" fill={`url(#${pattern})`} />
+    </svg>
+  );
+}
+
 /** The line's mark in the legend: a short stretch of line. */
 function LineSwatch() {
   return (
@@ -136,22 +145,24 @@ const MIN_WEEKS = 4; // The narrowest the zoom goes.
 
 /**
  * The kilometres per week as bars, with the training load (CTL) as a line over them, and the marathon and my published
- * injuries as marks. An injury with a type gets a band from its first day: full until runners usually start to be
- * recovered, fading out to when nearly all are. The CTL has no numbers: its unit is arbitrary, only its rise and fall
+ * injuries as marks, my published holidays as hatched bands. An injury with a type gets a band from its first day: full
+ * until runners usually start to be recovered, fading out to when nearly all are. The CTL has no numbers: its unit is arbitrary, only its rise and fall
  * mean something, so it gets no second axis; it fills the height of the plot. The cursor and the table give it as a
  * share of the highest week. Below the chart a small overview of all weeks: drag over it (or move its handles with the
  * arrow keys) to zoom in.
  * @param weeks [{week: "2026-05-04", fitness, km}] from the API, oldest first; every week, none skipped
  * @param marathons ["2026-11-01"]: the days I ran a marathon
  * @param injuries [{from, to, type, shortestDays, longestDays}]: published injuries; without a type the days are null
+ * @param holidays [{from, to}]: published holidays
  */
-export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
+export function FitnessChart({ weeks, marathons = [], injuries = [], holidays = [] }) {
   const t = useT();
   const [ref, width] = useWidth();
   const brushRef = useRef(null);
   const drag = useRef(null);
   const readoutId = useId();
   const recoveryId = `recovery${useId().replace(/[^a-zA-Z0-9]/g, '')}`; // An id that url(#...) takes.
+  const hatchId = `hatch${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const all = weeks.length;
   const [range, setRange] = useState(null); // null: every week
   const start = Math.min(range?.start ?? 0, all - 1);
@@ -196,6 +207,18 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
       : when;
   };
   const xOfWeeks = (weeksIn) => LEFT + (weeksIn - start) * column; // A day's place, in weeks from the first Monday.
+
+  // Holidays, from the start of their first day to the end of their last, in weeks of the chart.
+  const trips = holidays.map((holiday) => ({
+    ...holiday,
+    span: weekSpan(weeks, holiday.from, holiday.to),
+    first: daysBetween(weeks[0].week, holiday.from) / 7,
+    last: (daysBetween(weeks[0].week, holiday.to) + 1) / 7
+  })).filter((holiday) => holiday.span);
+  const tripIn = (index) => trips.find(({ span }) => span.first <= index && index <= span.last);
+  const holidayText = (holiday, date = (day) => day) => (holiday.from === holiday.to
+    ? t(`holiday on ${date(holiday.from)}`, `vakantie op ${date(holiday.from)}`)
+    : t(`holiday from ${date(holiday.from)} to ${date(holiday.to)}`, `vakantie van ${date(holiday.from)} tot ${date(holiday.to)}`));
 
   const plotWidth = width - LEFT - RIGHT;
   const column = plotWidth / count;
@@ -356,6 +379,7 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
             {hurts.some((injury) => injury.recovery) && (
               <span className="stream-charts__value"><RecoverySwatch />{t('Usual recovery', 'Gebruikelijk herstel')}</span>
             )}
+            {trips.length > 0 && <span className="stream-charts__value"><HolidaySwatch pattern={hatchId} />{t('Holiday', 'Vakantie')}</span>}
           </>
         ) : (
           <>
@@ -371,6 +395,9 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
             )}
             {injuryAt(hover + start) && (
               <span className="stream-charts__value"><InjurySwatch />{injuryText(injuryAt(hover + start), formatLongDate)}</span>
+            )}
+            {tripIn(hover + start) && (
+              <span className="stream-charts__value"><HolidaySwatch pattern={hatchId} />{holidayText(tripIn(hover + start), formatLongDate)}</span>
             )}
           </>
         )}
@@ -398,10 +425,12 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
           aria-label={t(
             `From ${shown[0].week} to ${shown.at(-1).week}. The training load was highest in the week of ${peak.week}.`
               + races.map((race) => ` Marathon on ${race.day}: ${share(weeks[race.index].fitness)}% of the peak.`).join('')
-              + hurts.map((injury) => ` ${injuryText(injury)}.`).join(''),
+              + hurts.map((injury) => ` ${injuryText(injury)}.`).join('')
+              + trips.map((holiday) => ` ${holidayText(holiday)}.`).join(''),
             `Van ${shown[0].week} tot ${shown.at(-1).week}. De trainingsbelasting was het hoogst in de week van ${peak.week}.`
               + races.map((race) => ` Marathon op ${race.day}: ${share(weeks[race.index].fitness)}% van de piek.`).join('')
               + hurts.map((injury) => ` ${injuryText(injury)}.`).join('')
+              + trips.map((holiday) => ` ${holidayText(holiday)}.`).join('')
           )}
           className="stream-chart__svg"
         >
@@ -411,6 +440,20 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
               <text className="stream-chart__tick" x={LEFT - 6} y={yKm(tick)} dy="0.32em" textAnchor="end">{formatNumber(tick, 0)}</text>
             </g>
           ))}
+
+          {/* The hatching of the holidays, here and in the zoom below (url(#...) works across the page). */}
+          <defs>
+            <pattern id={hatchId} patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+              <line className="trend-chart__hatch" x1="0" y1="0" x2="0" y2="6" />
+            </pattern>
+          </defs>
+          {trips.map((holiday) => {
+            const x1 = Math.max(LEFT, xOfWeeks(holiday.first));
+            const x2 = Math.min(width - RIGHT, xOfWeeks(holiday.last));
+            return x2 > x1 && (
+              <rect key={`h${holiday.from}`} x={x1} y={top} width={x2 - x1} height={PLOT_HEIGHT} fill={`url(#${hatchId})`} />
+            );
+          })}
 
           {hurts.filter((injury) => injury.recovery).map(({ from, recovery }) => {
             // Full until the shortest usual recovery (the gradient pads its first colour), faded out at the longest.
@@ -487,6 +530,11 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
           {races.map((race) => (
             <line key={race.day} className="trend-chart__marathon trend-brush__mark" x1={edge(race.index + 0.5)} x2={edge(race.index + 0.5)} y1={0} y2={BRUSH_HEIGHT} />
           ))}
+          {trips.map((holiday) => (
+            <rect key={`h${holiday.from}`} x={Math.max(LEFT, edge(holiday.first))} y={0}
+              width={Math.max(0, Math.min(width - RIGHT, edge(holiday.last)) - Math.max(LEFT, edge(holiday.first)))}
+              height={BRUSH_HEIGHT} fill={`url(#${hatchId})`} />
+          ))}
           {hurts.map(({ from, span: weeksOf }) => (
             <line key={from} className="trend-chart__injury trend-brush__mark" x1={edge((weeksOf.first + weeksOf.last + 1) / 2)} x2={edge((weeksOf.first + weeksOf.last + 1) / 2)} y1={0} y2={BRUSH_HEIGHT} />
           ))}
@@ -540,6 +588,7 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
                     {w.week}
                     {raceIn(i) && t(` (marathon on ${raceIn(i).day})`, ` (marathon op ${raceIn(i).day})`)}
                     {hurtIn(i) && ` (${injuryText(hurtIn(i))})`}
+                    {tripIn(i) && ` (${holidayText(tripIn(i))})`}
                   </th>
                   <td className="is-number">{share(w.fitness)}</td>
                   <td className="is-number">{formatDecimal(w.km, 1)}</td>

@@ -12,13 +12,18 @@ namespace PortfolioApi.Dtos;
 /// <param name="Quarters">Only quarters with at least one easy treadmill run.</param>
 /// <param name="Marathons">The days I ran a marathon, oldest first.</param>
 /// <param name="Injuries">The injuries I published on the training calendar, oldest first: only their days, never the note.</param>
+/// <param name="Holidays">The holidays I published on the training calendar, oldest first: only their days, never the note.</param>
 public sealed record RunningTrendsDto(
     int ReferenceBpm,
     int FitnessDays,
     IReadOnlyList<FitnessWeek> Weeks,
     IReadOnlyList<QuarterPace> Quarters,
     IReadOnlyList<DateOnly> Marathons,
-    IReadOnlyList<TrendInjury> Injuries);
+    IReadOnlyList<TrendInjury> Injuries,
+    IReadOnlyList<TrendPeriod> Holidays);
+
+/// <summary>A stretch of days on the chart, such as a holiday: its first and last day.</summary>
+public sealed record TrendPeriod(DateOnly From, DateOnly To);
 
 /// <summary>An injury on the chart: its first and last day, the same for a one-day injury.</summary>
 /// <param name="Type">One of TrainingEventRules.InjuryTypes, or null when I didn't give one.</param>

@@ -41,6 +41,12 @@ public static class TrainingEventRules
         new("bone", 44, 127)     // posteromedial tibia 44 ... navicular 127
     ];
 
+    /// <summary>
+    /// An event's last day. An injury is always one day: hardly anyone knows the day one ends, and its type gives the
+    /// usual recovery. Other events end on their last day, or are one day without one.
+    /// </summary>
+    public static DateOnly LastDay(string? kind, DateOnly from, DateOnly? to) => kind == Injury ? from : to ?? from;
+
     /// <summary>The injury type with this key, or null.</summary>
     public static InjuryType? InjuryTypeOf(string? key) => InjuryTypes.FirstOrDefault(t => t.Key == key);
 

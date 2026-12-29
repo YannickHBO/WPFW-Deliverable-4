@@ -62,7 +62,7 @@ export default function RunningPage() {
                 'Hoeveel training mijn lichaam week na week met zich meedroeg. Elk loopje voegt belasting toe, gewogen naar hoe lang en hoe hard mijn hart werkte, en oudere loopjes tellen steeds minder mee. De lijn stijgt als ik vast train en daalt als ik rust; de eenheid is willekeurig, dus alleen het verloop telt.'
               )}
             </p>
-            <FitnessChart weeks={data.weeks} marathons={data.marathons} injuries={data.injuries} />
+            <FitnessChart weeks={data.weeks} marathons={data.marathons} injuries={data.injuries} holidays={data.holidays} />
             <p className="running-method">
               {t(
                 <>The load per day is the training impulse (TRIMP) (<Cite source="morton-1990">Morton et al., 1990</Cite>; <Cite source="banister-1991">Banister, 1991</Cite>). The line is its exponentially weighted average with a time constant of {data.fitnessDays} days: the fitness term of the impulse–response model (<Cite source="banister-1975">Banister et al., 1975</Cite>), named CTL by <Cite source="allen-2010">Allen and Coggan (2010)</Cite>. It starts at my first recorded run.</>,

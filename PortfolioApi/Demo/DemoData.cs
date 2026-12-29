@@ -161,7 +161,7 @@ public static class DemoData
     /// <summary>The events at the start: the sore calf in the earlier plan, and the cold that cost the Saturday run.</summary>
     public static IReadOnlyList<SaveTrainingEventDto> Events { get; } =
     [
-        new("injury", new DateOnly(2026, 5, 11), new DateOnly(2026, 5, 26), "A sore calf", true, "muscle"),
+        new("injury", new DateOnly(2026, 5, 11), null, "A sore calf", true, "muscle"),
         new("illness", new DateOnly(2026, 9, 18), new DateOnly(2026, 9, 20), "A cold", true)
     ];
 

@@ -68,6 +68,23 @@ public class TrainingEventsTests
     }
 
     [Fact]
+    public async Task Injury_IsAlwaysOneDay_AHolidayKeepsItsEnd()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+
+        // Act: both sent with an end three days later.
+        var injury = await (await editor.PostAsJsonAsync(Events,
+            new { kind = "injury", from = Monday, to = Monday.AddDays(3), isPublished = false })).ReadAsync<TrainingEventDto>();
+        var holiday = await (await editor.PostAsJsonAsync(Events,
+            new { kind = "holiday", from = Monday, to = Monday.AddDays(3), isPublished = false })).ReadAsync<TrainingEventDto>();
+
+        // Assert
+        Assert.Equal((Monday, Monday.AddDays(3)), (injury.To, holiday.To));
+    }
+
+    [Fact]
     public async Task Event_InjuryType_IsKeptAndChanged_AndRefusedOnAnotherKindOrWhenUnknown()
     {
         // Arrange
@@ -95,7 +112,7 @@ public class TrainingEventsTests
 
     [Theory]
     [InlineData("party", "2026-03-01", "2026-03-02")]   // Unknown kind.
-    [InlineData("injury", "2026-03-02", "2026-03-01")]  // Ends before it starts.
+    [InlineData("illness", "2026-03-02", "2026-03-01")] // Ends before it starts.
     [InlineData("holiday", "2026-01-01", "2027-01-02")] // Longer than a year.
     public async Task Event_Invalid_IsRefused(string kind, string from, string to)
     {

@@ -9,7 +9,7 @@ namespace PortfolioApi.Services;
 /// <summary>
 /// Works out the trends from every run and its measurements. That means reading all streams, so the result is kept in
 /// memory until something it depends on changes: a run added or removed, a corrected distance, the heart-rate
-/// settings, or a new day (fitness fades on days without running). The injuries are one small query, so they are read
+/// settings, or a new day (fitness fades on days without running). The injuries and holidays are one small query, so they are read
 /// fresh every time: publishing one shows at once.
 /// </summary>
 public class RunningTrendsService(
@@ -26,15 +26,20 @@ public class RunningTrendsService(
     {
         var trends = await RunsAsync(cancellationToken);
         var events = await db.TrainingEvents.AsNoTracking()
-            .Where(e => e.Kind == TrainingEventRules.Injury && e.IsPublished)
+            .Where(e => (e.Kind == TrainingEventRules.Injury || e.Kind == TrainingEventRules.Holiday) && e.IsPublished)
             .OrderBy(e => e.From)
-            .Select(e => new { e.From, e.To, e.InjuryType })
+            .Select(e => new { e.Kind, e.From, e.To, e.InjuryType })
             .ToListAsync(cancellationToken);
         var injuries = events
+            .Where(e => e.Kind == TrainingEventRules.Injury)
             .Select(e => (e, Type: TrainingEventRules.InjuryTypeOf(e.InjuryType)))
             .Select(x => new TrendInjury(x.e.From, x.e.To, x.Type?.Key, x.Type?.ShortestDays, x.Type?.LongestDays))
             .ToList();
-        return trends with { Injuries = injuries };
+        var holidays = events
+            .Where(e => e.Kind == TrainingEventRules.Holiday)
+            .Select(e => new TrendPeriod(e.From, e.To))
+            .ToList();
+        return trends with { Injuries = injuries, Holidays = holidays };
     }
 
     /// <summary>Everything worked out from the runs, from memory when nothing changed.</summary>
@@ -77,6 +82,7 @@ public class RunningTrendsService(
             RunningTrends.Weeks(trendRuns, today),
             RunningTrends.Quarters(trendRuns),
             RunningTrends.Marathons(trendRuns),
+            [],
             []);
         cache.Set(CacheKey, new Entry(stamp, trends), TimeSpan.FromDays(1));
         return trends;
