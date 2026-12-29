@@ -3914,15 +3914,48 @@ body.theme-dark .zone-bar {
     margin-top: 32px;
 }
 
-/* The sources read as a reference list: left aligned, a little smaller than the text. */
-.running-sources ol {
+/* How a chart is worked out, with its sources: a quiet note under the chart, for whoever wants to check. */
+.running-method {
+    max-width: 620px;
+    margin: 12px auto 0;
+    color: var(--chart-ink);
+    font-size: 0.85rem;
+}
+
+.running-method a,
+.running-sources a {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 3px;
+}
+
+.running-method a:hover,
+.running-method a:focus-visible {
+    text-decoration-color: currentColor;
+}
+
+/* A reference list: by author, no numbers, every line after the first indented so the authors stand out. */
+.running-sources ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
     text-align: left;
-    font-size: 0.9em;
+    font-size: 0.85rem;
+}
+
+.running-sources li {
+    color: var(--chart-ink);
     padding-left: 2em;
+    text-indent: -2em;
 }
 
 .running-sources li + li {
-    margin-top: 6px;
+    margin-top: 8px;
+}
+
+/* The entry a citation link lands on takes the full text colour, so the eye finds it. */
+.running-sources li:target {
+    color: inherit;
 }
 
 /* Fitness has the aqua of the series; the kilometres below it stay grey, as the background to the line. */
