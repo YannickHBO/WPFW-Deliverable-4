@@ -22,9 +22,16 @@ const SOURCES = [
   { id: 'swain-1997', text: <>Swain, D. P., &amp; Leutholtz, B. C. (1997). Heart rate reserve is equivalent to %VO2 reserve, not to %VO2max. <i>Medicine &amp; Science in Sports &amp; Exercise</i>, 29(3), 410–414.</> },
 ];
 
-/** A citation in the text, written out as author and year, that links to its entry in the sources. */
+/**
+ * A citation in the text, written out as author and year, that links to its entry in the sources. The list starts
+ * closed: a citation opens it first, so the link has somewhere to land.
+ */
 function Cite({ source, children }) {
-  return <a href={`#source-${source}`}>{children}</a>;
+  const open = () => {
+    const list = document.getElementById('running-sources');
+    if (list) list.open = true;
+  };
+  return <a href={`#source-${source}`} onClick={open}>{children}</a>;
 }
 
 /**
@@ -65,13 +72,13 @@ export default function RunningPage() {
             <FitnessChart weeks={data.weeks} marathons={data.marathons} injuries={data.injuries} holidays={data.holidays} />
             <p className="running-method">
               {t(
-                <>The load per day is the training impulse (TRIMP) (<Cite source="morton-1990">Morton et al., 1990</Cite>; <Cite source="banister-1991">Banister, 1991</Cite>). The line is its exponentially weighted average with a time constant of {data.fitnessDays} days: the fitness term of the impulse–response model (<Cite source="banister-1975">Banister et al., 1975</Cite>), named CTL by <Cite source="allen-2010">Allen and Coggan (2010)</Cite>.</>,
-                <>De belasting per dag is de trainingsimpuls (TRIMP) (<Cite source="morton-1990">Morton e.a., 1990</Cite>; <Cite source="banister-1991">Banister, 1991</Cite>). De lijn is daarvan het exponentieel gewogen gemiddelde met een tijdconstante van {data.fitnessDays} dagen: de fitheidsterm van het impuls-responsmodel (<Cite source="banister-1975">Banister e.a., 1975</Cite>), door <Cite source="allen-2010">Allen en Coggan (2010)</Cite> CTL genoemd.</>
+                <>TRIMP (<Cite source="morton-1990">Morton et al., 1990</Cite>; <Cite source="banister-1991">Banister, 1991</Cite>), averaged over {data.fitnessDays} days (<Cite source="banister-1975">Banister et al., 1975</Cite>; <Cite source="allen-2010">Allen &amp; Coggan, 2010</Cite>).</>,
+                <>TRIMP (<Cite source="morton-1990">Morton e.a., 1990</Cite>; <Cite source="banister-1991">Banister, 1991</Cite>), gemiddeld over {data.fitnessDays} dagen (<Cite source="banister-1975">Banister e.a., 1975</Cite>; <Cite source="allen-2010">Allen &amp; Coggan, 2010</Cite>).</>
               )}
               {recovery && ' '}
               {recovery && t(
-                <>The band after an injury is the usual recovery for its type, from quick to slow (<Cite source="dhooghe-2020">D'Hooghe et al., 2020</Cite>; <Cite source="hoenig-2023">Hoenig et al., 2023</Cite>; <Cite source="mulvad-2018">Mulvad et al., 2018</Cite>).</>,
-                <>De band na een blessure is het gebruikelijke herstel voor dat type, van snel tot traag (<Cite source="dhooghe-2020">D'Hooghe e.a., 2020</Cite>; <Cite source="hoenig-2023">Hoenig e.a., 2023</Cite>; <Cite source="mulvad-2018">Mulvad e.a., 2018</Cite>).</>
+                <>Recovery: <Cite source="dhooghe-2020">D'Hooghe et al., 2020</Cite>; <Cite source="hoenig-2023">Hoenig et al., 2023</Cite>; <Cite source="mulvad-2018">Mulvad et al., 2018</Cite>.</>,
+                <>Herstel: <Cite source="dhooghe-2020">D'Hooghe e.a., 2020</Cite>; <Cite source="hoenig-2023">Hoenig e.a., 2023</Cite>; <Cite source="mulvad-2018">Mulvad e.a., 2018</Cite>.</>
               )}
             </p>
           </section>
@@ -89,19 +96,19 @@ export default function RunningPage() {
               : <p role="status">{t('No easy treadmill runs yet.', 'Nog geen rustige loopjes op de loopband.')}</p>}
             <p className="running-method">
               {t(
-                <>Each easy treadmill run is converted to {data.referenceBpm} bpm through the share of the heart rate reserve (<Cite source="karvonen-1957">Karvonen et al., 1957</Cite>), which rises in step with oxygen uptake (<Cite source="swain-1997">Swain &amp; Leutholtz, 1997</Cite>); each point is the median of a quarter.</>,
-                <>Elk rustig loopje op de loopband is omgerekend naar {data.referenceBpm} bpm via het aandeel van de hartslagreserve (<Cite source="karvonen-1957">Karvonen e.a., 1957</Cite>), dat gelijk oploopt met het zuurstofverbruik (<Cite source="swain-1997">Swain &amp; Leutholtz, 1997</Cite>); elk punt is de mediaan van een kwartaal.</>
+                <>Through the heart rate reserve (<Cite source="karvonen-1957">Karvonen et al., 1957</Cite>; <Cite source="swain-1997">Swain &amp; Leutholtz, 1997</Cite>), median per quarter.</>,
+                <>Via de hartslagreserve (<Cite source="karvonen-1957">Karvonen e.a., 1957</Cite>; <Cite source="swain-1997">Swain &amp; Leutholtz, 1997</Cite>), mediaan per kwartaal.</>
               )}
             </p>
           </section>
 
-          <section className="running-trend running-sources" aria-labelledby="sources-title">
-            <h2 id="sources-title">{t('Sources', 'Bronnen')}</h2>
+          <details id="running-sources" className="running-trend running-sources more-about">
+            <summary>{t('Sources', 'Bronnen')}</summary>
             <ul>
               {SOURCES.filter((source) => recovery || !source.recovery)
                 .map((source) => <li key={source.id} id={`source-${source.id}`}>{source.text}</li>)}
             </ul>
-          </section>
+          </details>
         </>
       )}
     </main>

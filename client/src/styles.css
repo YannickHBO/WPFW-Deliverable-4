@@ -3934,10 +3934,11 @@ body.theme-dark .zone-bar {
     text-decoration-color: currentColor;
 }
 
-/* A reference list: by author, no numbers, every line after the first indented so the authors stand out. */
+/* A reference list, closed until opened: by author, no numbers, every line after the first indented so the authors
+   stand out. */
 .running-sources ul {
     list-style: none;
-    margin: 0;
+    margin: 12px 0 0;
     padding: 0;
     text-align: left;
     font-size: 0.85rem;
