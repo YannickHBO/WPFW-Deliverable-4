@@ -207,14 +207,25 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
   const zoomed = range !== null;
   const span = end - start;
 
+  /** How far beside a handle a press still takes it: a finger needs more room than the 8px handle. */
+  const reachOf = (event) => (event.pointerType === 'touch' ? 16 : 8);
+
+  /** Whether the pointer is on the bar itself, or within reach of a handle at its ends; not on the margin or the years. */
+  function onTrack(event) {
+    const box = brushRef.current.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    const reach = reachOf(event);
+    return y >= 0 && y <= BRUSH_HEIGHT && x >= LEFT - reach && x <= width - RIGHT + reach;
+  }
+
   function onBrushDown(event) {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !onTrack(event)) return;
     const box = brushRef.current.getBoundingClientRect();
     const x = event.clientX - box.left;
     const index = indexAt(event, brushRef.current, LEFT, width, all);
-    // A handle, also when every week shows; the nearest one when both are within reach. A finger needs more room than
-    // the 8px handle.
-    const reach = event.pointerType === 'touch' ? 16 : 8;
+    // A handle, also when every week shows; the nearest one when both are within reach.
+    const reach = reachOf(event);
     const toStart = Math.abs(x - edge(start));
     const toEnd = Math.abs(x - edge(end + 1));
     const mode = Math.min(toStart, toEnd) <= reach ? (toStart <= toEnd ? 'start' : 'end')
@@ -409,7 +420,7 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
           onPointerMove={onBrushMove}
           onPointerUp={onBrushUp}
           onPointerCancel={() => { drag.current = null; }}
-          onDoubleClick={() => zoom(0, all - 1)}
+          onDoubleClick={(event) => { if (onTrack(event)) zoom(0, all - 1); }}
         >
           <rect className="trend-brush__track" x={LEFT} y={0} width={plotWidth} height={BRUSH_HEIGHT} />
           <path className="trend-brush__line" d={brushLine} />
