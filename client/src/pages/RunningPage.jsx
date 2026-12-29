@@ -43,8 +43,8 @@ export default function RunningPage() {
       <RunningNav />
       <p className="page-intro">
         {t(
-          'How my running developed, worked out from every run my watch recorded: only totals, no routes or single runs.',
-          'Hoe mijn hardlopen zich ontwikkelde, berekend uit elk loopje dat mijn horloge opnam: alleen totalen, geen routes of losse loopjes.'
+          'How my running developed, from every run my watch recorded.',
+          'Hoe mijn hardlopen zich ontwikkelde, uit elk loopje dat mijn horloge opnam.'
         )}
       </p>
 
@@ -58,20 +58,20 @@ export default function RunningPage() {
             <h2 id="fitness-title">{t('Chronic training load (CTL)', 'Chronische trainingsbelasting (CTL)')}</h2>
             <p>
               {t(
-                'How much training my body was carrying, week by week. Every run adds load, weighed by how long and how hard my heart worked, and older runs count less and less. The line climbs while I train steadily and sinks when I rest; its unit is arbitrary, so only its course matters.',
-                'Hoeveel training mijn lichaam week na week met zich meedroeg. Elk loopje voegt belasting toe, gewogen naar hoe lang en hoe hard mijn hart werkte, en oudere loopjes tellen steeds minder mee. De lijn stijgt als ik vast train en daalt als ik rust; de eenheid is willekeurig, dus alleen het verloop telt.'
+                'How much training my body was carrying. Every run counts by how long and how hard my heart worked; older runs count less and less.',
+                'Hoeveel training mijn lichaam met zich meedroeg. Elk loopje telt mee naar hoe lang en hoe hard mijn hart werkte; oudere loopjes tellen steeds minder.'
               )}
             </p>
             <FitnessChart weeks={data.weeks} marathons={data.marathons} injuries={data.injuries} holidays={data.holidays} />
             <p className="running-method">
               {t(
-                <>The load per day is the training impulse (TRIMP) (<Cite source="morton-1990">Morton et al., 1990</Cite>; <Cite source="banister-1991">Banister, 1991</Cite>). The line is its exponentially weighted average with a time constant of {data.fitnessDays} days: the fitness term of the impulse–response model (<Cite source="banister-1975">Banister et al., 1975</Cite>), named CTL by <Cite source="allen-2010">Allen and Coggan (2010)</Cite>. It starts at my first recorded run.</>,
-                <>De belasting per dag is de trainingsimpuls (TRIMP) (<Cite source="morton-1990">Morton e.a., 1990</Cite>; <Cite source="banister-1991">Banister, 1991</Cite>). De lijn is daarvan het exponentieel gewogen gemiddelde met een tijdconstante van {data.fitnessDays} dagen: de fitheidsterm van het impuls-responsmodel (<Cite source="banister-1975">Banister e.a., 1975</Cite>), door <Cite source="allen-2010">Allen en Coggan (2010)</Cite> CTL genoemd. Hij begint bij mijn eerste opgenomen loopje.</>
+                <>The load per day is the training impulse (TRIMP) (<Cite source="morton-1990">Morton et al., 1990</Cite>; <Cite source="banister-1991">Banister, 1991</Cite>). The line is its exponentially weighted average with a time constant of {data.fitnessDays} days: the fitness term of the impulse–response model (<Cite source="banister-1975">Banister et al., 1975</Cite>), named CTL by <Cite source="allen-2010">Allen and Coggan (2010)</Cite>.</>,
+                <>De belasting per dag is de trainingsimpuls (TRIMP) (<Cite source="morton-1990">Morton e.a., 1990</Cite>; <Cite source="banister-1991">Banister, 1991</Cite>). De lijn is daarvan het exponentieel gewogen gemiddelde met een tijdconstante van {data.fitnessDays} dagen: de fitheidsterm van het impuls-responsmodel (<Cite source="banister-1975">Banister e.a., 1975</Cite>), door <Cite source="allen-2010">Allen en Coggan (2010)</Cite> CTL genoemd.</>
               )}
               {recovery && ' '}
               {recovery && t(
-                <>The band after an injury is the usual recovery for its type, counted from the first day: full until a quarter of recreational runners had recovered, faded out once three quarters had (<Cite source="mulvad-2018">Mulvad et al., 2018</Cite>). For a sprain it runs from one week to the four weeks most sprains stay within (<Cite source="dhooghe-2020">D'Hooghe et al., 2020</Cite>); for a bone stress injury from the quickest to the slowest bone to heal (<Cite source="hoenig-2023">Hoenig et al., 2023</Cite>).</>,
-                <>De band na een blessure is het gebruikelijke herstel voor dat type, gerekend vanaf de eerste dag: vol tot een kwart van de recreatieve lopers hersteld was, vervaagd zodra driekwart dat was (<Cite source="mulvad-2018">Mulvad e.a., 2018</Cite>). Bij een verstuiking loopt hij van een week tot de vier weken waarbinnen de meeste verstuikingen blijven (<Cite source="dhooghe-2020">D'Hooghe e.a., 2020</Cite>); bij botstressletsel van het snelst tot het traagst herstellende bot (<Cite source="hoenig-2023">Hoenig e.a., 2023</Cite>).</>
+                <>The band after an injury is the usual recovery for its type, from quick to slow (<Cite source="dhooghe-2020">D'Hooghe et al., 2020</Cite>; <Cite source="hoenig-2023">Hoenig et al., 2023</Cite>; <Cite source="mulvad-2018">Mulvad et al., 2018</Cite>).</>,
+                <>De band na een blessure is het gebruikelijke herstel voor dat type, van snel tot traag (<Cite source="dhooghe-2020">D'Hooghe e.a., 2020</Cite>; <Cite source="hoenig-2023">Hoenig e.a., 2023</Cite>; <Cite source="mulvad-2018">Mulvad e.a., 2018</Cite>).</>
               )}
             </p>
           </section>
@@ -80,8 +80,8 @@ export default function RunningPage() {
             <h2 id="pace-title">{t(`Pace at a fixed submaximal heart rate (${data.referenceBpm} bpm)`, `Tempo bij een vaste submaximale hartslag (${data.referenceBpm} bpm)`)}</h2>
             <p>
               {t(
-                `How fast I ran at the same effort. Every easy treadmill run is converted to the pace I would have run at ${data.referenceBpm} bpm, and each point is the median of a quarter. A treadmill has no wind, hills or GPS errors, so a faster pace here means I got fitter.`,
-                `Hoe snel ik liep bij dezelfde inspanning. Elk rustig loopje op de loopband is omgerekend naar het tempo dat ik bij ${data.referenceBpm} bpm zou lopen, en elk punt is de mediaan van een kwartaal. Een loopband heeft geen wind, heuvels of gps-fouten, dus een sneller tempo betekent hier dat ik fitter werd.`
+                'How fast I ran at the same effort, on the treadmill and per quarter. Faster means fitter.',
+                'Hoe snel ik liep bij dezelfde inspanning, op de loopband en per kwartaal. Sneller betekent fitter.'
               )}
             </p>
             {data.quarters.length > 0
@@ -89,8 +89,8 @@ export default function RunningPage() {
               : <p role="status">{t('No easy treadmill runs yet.', 'Nog geen rustige loopjes op de loopband.')}</p>}
             <p className="running-method">
               {t(
-                <>The conversion goes through the share of the heart rate reserve (<Cite source="karvonen-1957">Karvonen et al., 1957</Cite>), which rises in step with oxygen uptake (<Cite source="swain-1997">Swain &amp; Leutholtz, 1997</Cite>).</>,
-                <>De omrekening gaat via het aandeel van de hartslagreserve (<Cite source="karvonen-1957">Karvonen e.a., 1957</Cite>), dat gelijk oploopt met het zuurstofverbruik (<Cite source="swain-1997">Swain &amp; Leutholtz, 1997</Cite>).</>
+                <>Each easy treadmill run is converted to {data.referenceBpm} bpm through the share of the heart rate reserve (<Cite source="karvonen-1957">Karvonen et al., 1957</Cite>), which rises in step with oxygen uptake (<Cite source="swain-1997">Swain &amp; Leutholtz, 1997</Cite>); each point is the median of a quarter.</>,
+                <>Elk rustig loopje op de loopband is omgerekend naar {data.referenceBpm} bpm via het aandeel van de hartslagreserve (<Cite source="karvonen-1957">Karvonen e.a., 1957</Cite>), dat gelijk oploopt met het zuurstofverbruik (<Cite source="swain-1997">Swain &amp; Leutholtz, 1997</Cite>); elk punt is de mediaan van een kwartaal.</>
               )}
             </p>
           </section>
