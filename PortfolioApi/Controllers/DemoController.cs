@@ -7,6 +7,7 @@ using Microsoft.Net.Http.Headers;
 using PortfolioApi.Activities;
 using PortfolioApi.Demo;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Services;
 
 namespace PortfolioApi.Controllers;
@@ -102,8 +103,8 @@ public class DemoController(IDemoService demo, [FromKeyedServices(DemoService.Li
             ActivityUploadOutcome.Stored => StatusCode(StatusCodes.Status201Created, result.Activity),
             ActivityUploadOutcome.Invalid => Problem(statusCode: StatusCodes.Status400BadRequest, title: result.Reason),
             ActivityUploadOutcome.Duplicate => Problem(statusCode: StatusCodes.Status409Conflict,
-                title: "This file was uploaded before."),
-            _ => Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The demo can't upload now.")
+                title: Language.Pick("This file was uploaded before.", "Dit bestand is al eerder geüpload.")),
+            _ => Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: Language.Pick("The demo can't upload now.", "De demo kan nu niet uploaden."))
         };
     }
 
@@ -112,7 +113,7 @@ public class DemoController(IDemoService demo, [FromKeyedServices(DemoService.Li
     {
         using var permit = limiter.AttemptAcquire();
         if (!permit.IsAcquired)
-            return Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "The demo is busy. Try again in a minute.");
+            return Problem(statusCode: StatusCodes.Status429TooManyRequests, title: Language.Pick("The demo is busy. Try again in a minute.", "De demo heeft het druk. Probeer het over een minuut opnieuw."));
 
         foreach (var e in state.Events ?? [])
         {

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.Auth;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Quiz;
 using PortfolioApi.Services;
 
@@ -34,13 +35,13 @@ public class QuizController(IQuizService quizService) : ControllerBase
         if (!QuizRules.Regions.TryGetValue(region, out var count)) return NotFound();
         if (dto.Correct > count)
         {
-            ModelState.AddModelError(nameof(dto.Correct), $"This map has {count} answers.");
+            ModelState.AddModelError(nameof(dto.Correct), Language.Pick($"This map has {count} answers.", $"Deze kaart heeft {count} antwoorden."));
             return ValidationProblem();
         }
 
         var entry = await quizService.SubmitAsync(region, dto);
         return entry is null
-            ? Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many results were sent. Try again later.")
+            ? Problem(statusCode: StatusCodes.Status429TooManyRequests, title: Language.Pick("Too many results were sent. Try again later.", "Er zijn te veel resultaten verstuurd. Probeer het later opnieuw."))
             : StatusCode(StatusCodes.Status201Created, entry);
     }
 

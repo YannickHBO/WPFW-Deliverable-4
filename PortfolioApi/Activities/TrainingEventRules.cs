@@ -1,3 +1,5 @@
+using PortfolioApi.Localization;
+
 namespace PortfolioApi.Activities;
 
 /// <summary>What an event on the training calendar can be.</summary>
@@ -24,9 +26,9 @@ public static class TrainingEventRules
     public static List<(string Field, string Message)> Problems(string? kind, DateOnly from, DateOnly to)
     {
         var problems = new List<(string, string)>();
-        if (!Kinds.Contains(kind)) problems.Add(("Kind", $"Kind is one of: {string.Join(", ", Kinds)}."));
-        if (to < from) problems.Add(("To", "The end can't be before the start."));
-        else if (to.DayNumber - from.DayNumber + 1 > MaxDays) problems.Add(("To", "An event is at most a year long."));
+        if (!Kinds.Contains(kind)) problems.Add(("Kind", Language.Pick($"Kind is one of: {string.Join(", ", Kinds)}.", $"Het soort is een van: {string.Join(", ", Kinds)}.")));
+        if (to < from) problems.Add(("To", Language.Pick("The end can't be before the start.", "Het einde kan niet voor het begin liggen.")));
+        else if (to.DayNumber - from.DayNumber + 1 > MaxDays) problems.Add(("To", Language.Pick("An event is at most a year long.", "Een gebeurtenis duurt hoogstens een jaar.")));
         return problems;
     }
 }

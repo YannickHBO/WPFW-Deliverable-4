@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using PortfolioApi.Localization;
 
 namespace PortfolioApi.Dtos;
 
@@ -95,20 +96,19 @@ public static class ProjectTagRules
         string[] member = [nameof(CreateProjectDto.Tags)];
 
         if (tags.Count > MaxTags)
-            yield return new ValidationResult($"A project can have at most {MaxTags} tags.", member);
+            yield return new ValidationResult(Language.Pick($"A project can have at most {MaxTags} tags.", $"Een project heeft hoogstens {MaxTags} tags."), member);
 
         if (tags.Any(tag => string.IsNullOrWhiteSpace(tag) || tag.Trim().Length > MaxTagLength))
-            yield return new ValidationResult($"Each tag must be 1 to {MaxTagLength} characters.", member);
+            yield return new ValidationResult(Language.Pick($"Each tag must be 1 to {MaxTagLength} characters.", $"Elke tag heeft 1 tot en met {MaxTagLength} tekens."), member);
 
         if (tags.Select(tag => tag?.Trim().ToLowerInvariant()).Distinct().Count() != tags.Count)
-            yield return new ValidationResult("Tags must be unique.", member);
+            yield return new ValidationResult(Language.Pick("Tags must be unique.", "Elke tag mag maar één keer voorkomen."), member);
     }
 
     /// <summary>The same rule as for image addresses: on this site or https, without spaces.</summary>
     public static IEnumerable<ValidationResult> ValidateTryItUrl(string? url)
     {
         if (!string.IsNullOrEmpty(url) && !ImageRules.IsAllowedAddress(url))
-            yield return new ValidationResult("The address must start with / or https:// and contain no spaces.",
-                [nameof(CreateProjectDto.TryItUrl)]);
+            yield return new ValidationResult(ImageRules.AddressMessage, [nameof(CreateProjectDto.TryItUrl)]);
     }
 }

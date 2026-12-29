@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Services;
 
 namespace PortfolioApi.Controllers;
@@ -17,7 +18,7 @@ public class GitHubController(IGitHubActivityService activityService) : Controll
     {
         var activity = await activityService.GetAsync(HttpContext.RequestAborted);
         return activity is null
-            ? Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "GitHub activity is not available right now.")
+            ? Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: Language.Pick("GitHub activity is not available right now.", "De GitHub-activiteit is nu niet beschikbaar."))
             : Ok(activity);
     }
 }

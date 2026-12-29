@@ -6,6 +6,7 @@ using Microsoft.Net.Http.Headers;
 using PortfolioApi.Activities;
 using PortfolioApi.Auth;
 using PortfolioApi.Dtos;
+using PortfolioApi.Localization;
 using PortfolioApi.Services;
 
 namespace PortfolioApi.Controllers;
@@ -93,13 +94,13 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
     {
         if (dto.Purpose is not null && RunTypes.Find(dto.Purpose) is null)
         {
-            ModelState.AddModelError(nameof(dto.Purpose), "Choose one of the run types.");
+            ModelState.AddModelError(nameof(dto.Purpose), Language.Pick("Choose one of the run types.", "Kies een van de soorten loop."));
             return ValidationProblem();
         }
         return await activityService.SetPurposeAsync(id, dto.Purpose) switch
         {
             SetPurposeOutcome.Saved => NoContent(),
-            SetPurposeOutcome.NotARun => Problem(statusCode: StatusCodes.Status400BadRequest, title: "Only runs have a purpose."),
+            SetPurposeOutcome.NotARun => Problem(statusCode: StatusCodes.Status400BadRequest, title: Language.Pick("Only runs have a purpose.", "Alleen loopjes hebben een doel.")),
             _ => NotFound()
         };
     }
@@ -119,14 +120,14 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
     {
         if ((dto.PlanId is null) != (dto.Date is null))
         {
-            ModelState.AddModelError(nameof(dto.Date), "Give both the plan and the date, or neither.");
+            ModelState.AddModelError(nameof(dto.Date), Language.Pick("Give both the plan and the date, or neither.", "Geef het schema en de datum allebei, of geen van beide."));
             return ValidationProblem();
         }
         return await activityService.SetPlanDayAsync(id, dto.PlanId, dto.Date) switch
         {
             SetPlanDayOutcome.Saved => NoContent(),
-            SetPlanDayOutcome.NotARun => Problem(statusCode: StatusCodes.Status400BadRequest, title: "Only runs go on a plan day."),
-            SetPlanDayOutcome.NoPlanDay => Problem(statusCode: StatusCodes.Status400BadRequest, title: "The plan has no day on this date."),
+            SetPlanDayOutcome.NotARun => Problem(statusCode: StatusCodes.Status400BadRequest, title: Language.Pick("Only runs go on a plan day.", "Alleen loopjes gaan op een dag in het schema.")),
+            SetPlanDayOutcome.NoPlanDay => Problem(statusCode: StatusCodes.Status400BadRequest, title: Language.Pick("The plan has no day on this date.", "Het schema heeft geen dag op deze datum.")),
             _ => NotFound()
         };
     }
@@ -175,12 +176,13 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
     {
         if (file is null || file.Length == 0)
         {
-            ModelState.AddModelError(nameof(file), "Choose a FIT file.");
+            ModelState.AddModelError(nameof(file), Language.Pick("Choose a FIT file.", "Kies een FIT-bestand."));
             return ValidationProblem();
         }
         if (file.Length > ActivityRules.MaxFileBytes)
             return Problem(statusCode: StatusCodes.Status413PayloadTooLarge,
-                title: $"A FIT file may be at most {ActivityRules.MaxFileBytes / (1024 * 1024)} MB.");
+                title: Language.Pick($"A FIT file may be at most {ActivityRules.MaxFileBytes / (1024 * 1024)} MB.",
+                    $"Een FIT-bestand mag hoogstens {ActivityRules.MaxFileBytes / (1024 * 1024)} MB zijn."));
 
         using var memory = new MemoryStream((int)file.Length);
         await file.CopyToAsync(memory);
@@ -191,11 +193,12 @@ public class ActivitiesController(IActivityService activityService, IAuthorizati
             ActivityUploadOutcome.Stored => StatusCode(StatusCodes.Status201Created, result.Activity),
             ActivityUploadOutcome.Invalid => Problem(statusCode: StatusCodes.Status400BadRequest, title: result.Reason),
             ActivityUploadOutcome.Duplicate => Problem(statusCode: StatusCodes.Status409Conflict,
-                title: "This file was uploaded before."),
+                title: Language.Pick("This file was uploaded before.", "Dit bestand is al eerder geüpload.")),
             ActivityUploadOutcome.TooMany => Problem(statusCode: StatusCodes.Status429TooManyRequests,
-                title: "Too many files were uploaded this hour. Try again later."),
+                title: Language.Pick("Too many files were uploaded this hour. Try again later.", "Dit uur zijn er te veel bestanden geüpload. Probeer het later opnieuw.")),
             _ => Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
-                title: "Uploading is off: the privacy zone is not configured on the server.")
+                title: Language.Pick("Uploading is off: the privacy zone is not configured on the server.",
+                    "Uploaden staat uit: de privacyzone is niet ingesteld op de server."))
         };
     }
 

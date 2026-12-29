@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using PortfolioApi.Localization;
 
 namespace PortfolioApi.Photos;
 
@@ -42,7 +43,7 @@ public static class PhotoRules
     {
         if (file.AsSpan().StartsWith(PngSignature)) return CleanPng(file, out reason);
         if (file.Length >= 2 && file[0] == 0xFF && file[1] == 0xD8) return CleanJpeg(file, out reason);
-        reason = "Choose a JPEG or PNG image.";
+        reason = Language.Pick("Choose a JPEG or PNG image.", "Kies een JPEG- of PNG-afbeelding.");
         return null;
     }
 
@@ -109,8 +110,10 @@ public static class PhotoRules
         }
     }
 
-    private const string Damaged = "This image is damaged or incomplete.";
-    private static readonly string TooLarge = $"An image may be at most {MaxSide} pixels wide and high.";
+    // Properties, not constants: the language is the request's.
+    private static string Damaged => Language.Pick("This image is damaged or incomplete.", "Deze afbeelding is beschadigd of onvolledig.");
+    private static string TooLarge => Language.Pick($"An image may be at most {MaxSide} pixels wide and high.",
+        $"Een afbeelding mag hoogstens {MaxSide} pixels breed en hoog zijn.");
 
     /// <summary>
     /// Copies the PNG's chunks that are needed to show it (KeptPngChunks), as they are, up to the end chunk (IEND).

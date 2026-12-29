@@ -88,7 +88,8 @@ public sealed class DemoService : IDemoService, IDisposable
     public async Task<TrainingPlanDto> PlanAsync(DemoStateDto state)
     {
         await using var sandbox = await OpenAsync(state);
-        return (await sandbox.Plans.GetAsync(sandbox.PlanId, asEditor: true))!;
+        // The demo's texts in the visitor's language: only here, on the way out (DemoDutch).
+        return DemoDutch.Localize((await sandbox.Plans.GetAsync(sandbox.PlanId, asEditor: true))!);
     }
 
     public async Task<ActivityDetailDto?> RunAsync(int id, DemoStateDto state)
@@ -106,7 +107,7 @@ public sealed class DemoService : IDemoService, IDisposable
     public async Task<IReadOnlyList<TrainingPlanSummaryDto>> PlansAsync(DemoStateDto state)
     {
         await using var sandbox = await OpenAsync(state);
-        return await sandbox.Plans.ListAsync(asEditor: true);
+        return (await sandbox.Plans.ListAsync(asEditor: true)).Select(DemoDutch.Localize).ToList();
     }
 
     public async Task<byte[]?> StreamAsync(int id, DemoStateDto state)
