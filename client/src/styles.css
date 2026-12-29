@@ -1217,6 +1217,10 @@ body.theme-dark .page-intro {
     color: #cbd5e1;
 }
 
+.page-intro + .page-intro {
+    margin-top: 6px;
+}
+
 /* ---- Project tiles ---- */
 /* Layout: title + badges / subtitle / description / tags at the bottom. */
 .card-page .card-grid {
@@ -3443,6 +3447,7 @@ body.theme-dark .correction-form input {
 /* The chart colours, checked for contrast and colour blindness against the card surface of each theme. */
 .activities-page,
 .activity-page,
+.running-page,
 .plan-dialog {
     width: 100%;
     max-width: 880px;
@@ -3455,6 +3460,8 @@ body.theme-dark .correction-form input {
     --series-heartRate: #ec4647;
     --series-altitude: #00b894;
     --series-cadence: #f2a600;
+    --series-marathon: #6a4ce2;
+    --series-injury: #b07000;
     --zone-0: #cbd5e1; --zone-0-ink: #0f172a;
     --zone-1: #257de0; --zone-1-ink: #0f172a;
     --zone-2: #00b894; --zone-2-ink: #0f172a;
@@ -3467,6 +3474,7 @@ body.theme-dark .correction-form input {
    yellow, red, violet. */
 body.theme-dark .activities-page,
 body.theme-dark .activity-page,
+body.theme-dark .running-page,
 body.theme-dark .plan-dialog {
     --chart-surface: #1f2933;
     --chart-line: #338ced;
@@ -3477,6 +3485,8 @@ body.theme-dark .plan-dialog {
     --series-heartRate: #eb6263;
     --series-altitude: #00a888;
     --series-cadence: #d69608;
+    --series-marathon: #9887ef;
+    --series-injury: #d69608;
     --zone-0: #475569; --zone-0-ink: #ffffff;
     --zone-1: #338ced; --zone-1-ink: #0f172a;
     --zone-2: #00a888; --zone-2-ink: #0f172a;
@@ -3489,6 +3499,7 @@ body.theme-dark .plan-dialog {
    Lines of the same colour differ by their dashes. */
 .a11y-high-contrast #root .activities-page,
 .a11y-high-contrast #root .activity-page,
+.a11y-high-contrast #root .running-page,
 .a11y-high-contrast #root .plan-dialog {
     --chart-surface: #000000;
     --chart-line: #ffd800;
@@ -3499,6 +3510,8 @@ body.theme-dark .plan-dialog {
     --series-heartRate: #ffffff;
     --series-altitude: #ffffff;
     --series-cadence: #ffd800;
+    --series-marathon: #ffd800;
+    --series-injury: #ffffff;
     --zone-0: #ffffff; --zone-0-ink: #000000;
     --zone-1: #ffd800; --zone-1-ink: #000000;
     --zone-2: #ffffff; --zone-2-ink: #000000;
@@ -3900,6 +3913,205 @@ body.theme-dark .zone-bar {
     --series: var(--series-cadence);
 }
 
+/* ---- The running page: fitness and the easy treadmill pace (TrendCharts.jsx) ---- */
+.running-trend {
+    margin-top: 32px;
+}
+
+/* How a chart is worked out, with its sources: a quiet note under the chart, for whoever wants to check. */
+.running-method {
+    max-width: 620px;
+    margin: 12px auto 0;
+    color: var(--chart-ink);
+    font-size: 0.85rem;
+}
+
+.running-method a,
+.running-sources a {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 3px;
+}
+
+.running-method a:hover,
+.running-method a:focus-visible {
+    text-decoration-color: currentColor;
+}
+
+/* A reference list, closed until opened: by author, no numbers, every line after the first indented so the authors
+   stand out. */
+.running-sources ul {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    text-align: left;
+    font-size: 0.85rem;
+}
+
+.running-sources li {
+    color: var(--chart-ink);
+    padding-left: 2em;
+    text-indent: -2em;
+}
+
+.running-sources li + li {
+    margin-top: 8px;
+}
+
+/* The entry a citation link lands on takes the full text colour, so the eye finds it. */
+.running-sources li:target {
+    color: inherit;
+}
+
+/* Fitness has the aqua of the series; the kilometres below it stay grey, as the background to the line. */
+.series-fitness {
+    --series: var(--series-altitude);
+}
+
+.trend-chart__bar,
+.trend-chart__swatch--km {
+    fill: var(--chart-muted);
+    fill-opacity: 0.45;
+}
+
+.trend-chart__bar.is-hovered {
+    fill-opacity: 0.85;
+}
+
+/* The marathon in violet: next to the aqua line it stays apart for every kind of colour blindness, where red did not. */
+.trend-chart__marathon {
+    stroke: var(--series-marathon);
+    stroke-width: 2;
+}
+
+.trend-chart__marathon-dot {
+    fill: var(--series-marathon);
+    stroke: var(--chart-surface);
+    stroke-width: 2;
+}
+
+.trend-chart__swatch--marathon {
+    fill: var(--series-marathon);
+}
+
+/* An injury in amber and dashed, so it differs from the marathon also without colour. A longer one is a band. */
+.trend-chart__injury {
+    stroke: var(--series-injury);
+    stroke-width: 2;
+    stroke-dasharray: 4 3;
+}
+
+/* A holiday: thin diagonal lines in the muted chart colour, so it never competes with the colours of the marks. */
+.trend-chart__hatch {
+    stroke: var(--chart-muted);
+    stroke-width: 1.5;
+    stroke-opacity: 0.55;
+}
+
+/* The usual recovery after an injury: the injury's colour, faint, fading out (the gradient in TrendCharts.jsx). */
+.trend-chart__recovery-stop {
+    stop-color: var(--series-injury);
+    stop-opacity: 0.22;
+}
+
+.trend-chart__recovery-stop--end {
+    stop-opacity: 0;
+}
+
+.trend-chart__recovery-swatch {
+    fill: var(--series-injury);
+    fill-opacity: 0.22;
+}
+
+.trend-chart__injury-band {
+    fill: var(--series-injury);
+    fill-opacity: 0.18;
+}
+
+/* The zoom below the chart: all weeks, the shown part as a window between two handles. */
+.trend-brush {
+    margin-top: 8px;
+}
+
+.trend-brush__svg {
+    display: block;
+    touch-action: none;
+    user-select: none;
+}
+
+/* Only the bar itself zooms, so only the bar shows the crosshair; the margin and the years beside it stay plain. */
+.trend-brush__track {
+    fill: none;
+    stroke: var(--chart-grid);
+    pointer-events: all;
+    cursor: crosshair;
+}
+
+.trend-brush__line {
+    fill: none;
+    stroke: var(--series-altitude);
+    stroke-width: 1.5;
+    pointer-events: none;
+}
+
+.trend-brush__mark {
+    stroke-width: 1.5;
+    pointer-events: none;
+}
+
+.trend-brush__shade {
+    fill: var(--chart-surface);
+    fill-opacity: 0.7;
+    cursor: crosshair;
+}
+
+.trend-brush__window {
+    fill: var(--chart-ink);
+    fill-opacity: 0.06;
+    stroke: var(--chart-muted);
+    cursor: grab;
+}
+
+.trend-brush__handle {
+    fill: var(--chart-muted);
+    cursor: ew-resize;
+}
+
+.trend-brush__window:focus,
+.trend-brush__handle:focus {
+    outline: none;
+}
+
+.trend-brush__window:focus-visible,
+.trend-brush__handle:focus-visible {
+    outline: none;
+    stroke: var(--chart-ink);
+    stroke-width: 2;
+}
+
+.trend-brush__reset {
+    display: block;
+    margin: 4px 0 0 auto;
+    padding: 2px 6px;
+    border: 0;
+    background: none;
+    color: var(--chart-ink);
+    font: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.trend-chart__swatch[class*="series-"] {
+    fill: var(--series);
+}
+
+.trend-chart__label {
+    fill: var(--chart-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
 .stream-chart__line[class*="series-"] {
     stroke: var(--series);
 }
@@ -4125,13 +4337,15 @@ body.theme-dark .purpose-select {
     color: #f3f4f6;
 }
 
-.purpose-select:focus-visible,
-.publish-switch:focus-visible {
+.purpose-select:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
 }
 
-/* Published: a switch under the date line. The word stays; the track only shows on or off. */
+/* Published: a switch under the date line, as on every other site but cut as a crystal. Off: a grey track, the stone
+   on the left. On: a blue track, the stone on the right. The word next to it stays. The track is an uneven cut shape:
+   its edge colour, with the face 2px inside it (::after), so high contrast keeps a frame. The stone is an uneven
+   diamond with a light facet. */
 .publish-switch-row {
     margin: -4px 0 12px;
     text-align: left;
@@ -4140,62 +4354,116 @@ body.theme-dark .purpose-select {
 .publish-switch {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
+    gap: 8px;
+    min-height: 32px;
     padding: 0;
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
-    font-weight: 700;
+    font-size: 0.9rem;
     cursor: pointer;
+    --switch-edge: #94a3b8;
+    --switch-face: #94a3b8;
+    --switch-stone: #ffffff;
+    --switch-facet: #dbe3ee;
+}
+
+.publish-switch[aria-checked="true"] {
+    --switch-edge: #257de0;
+    --switch-face: #257de0;
+    --switch-facet: #c7dcf7;
+}
+
+body.theme-dark .publish-switch {
+    --switch-edge: #526273;
+    --switch-face: #526273;
+    --switch-stone: #e5e7eb;
+    --switch-facet: #c3cad3;
+}
+
+body.theme-dark .publish-switch[aria-checked="true"] {
+    --switch-edge: #338ced;
+    --switch-face: #338ced;
+    --switch-stone: #ffffff;
+    --switch-facet: #cfe2fa;
+}
+
+.publish-switch:disabled {
+    cursor: progress;
+}
+
+.publish-switch:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+/* One corner sharp, one cut long, the others each their own size: the crystal's unevenness. */
+.publish-switch__track,
+.publish-switch__track::after {
+    clip-path: polygon(6px 0, 100% 0, 100% 9px, calc(100% - 9px) 100%, 3px 100%, 0 calc(100% - 3px), 0 7px);
 }
 
 .publish-switch__track {
     position: relative;
-    width: 42px;
-    height: 24px;
-    border: 2px solid #64748b;
-    border-radius: 0;
+    flex: none;
+    width: 38px;
+    height: 20px;
+    background: var(--switch-edge);
     transition: background-color 0.15s;
 }
 
-.publish-switch__thumb {
+.publish-switch__track::after {
+    content: "";
     position: absolute;
-    top: 4px;
+    inset: 2px;
+    background: var(--switch-face);
+    transition: background-color 0.15s;
+}
+
+.publish-switch__knob {
+    position: absolute;
+    z-index: 1;
+    top: 3px;
     left: 4px;
-    width: 12px;
-    height: 12px;
-    background: #64748b;
-    transform: rotate(45deg);
+    width: 14px;
+    height: 14px;
+    clip-path: polygon(40% 0, 100% 38%, 62% 100%, 0 58%);
+    background: linear-gradient(120deg, var(--switch-facet) 0 42%, var(--switch-stone) 42%);
     transition: transform 0.15s;
 }
 
-.publish-switch[aria-checked="true"] .publish-switch__track {
-    border-color: var(--chart-line);
-    background: var(--chart-line);
+.publish-switch[aria-checked="true"] .publish-switch__knob {
+    transform: translateX(16px);
 }
 
-.publish-switch[aria-checked="true"] .publish-switch__thumb {
-    background: #ffffff;
-    transform: translateX(18px) rotate(45deg);
+/* The global high-contrast rules frame every button and paint every element black: the switch keeps its own look. */
+.a11y-high-contrast #root button.publish-switch {
+    border: 0 !important;
+    background: none !important;
+    --switch-edge: #ffffff;
+    --switch-face: #000000;
+    --switch-stone: #ffffff;
+    --switch-facet: #ffffff;
 }
 
-body.theme-dark .publish-switch__track { border-color: #94a3b8; }
-body.theme-dark .publish-switch__thumb { background: #94a3b8; }
-body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__track { border-color: var(--chart-line); }
-body.theme-dark .publish-switch[aria-checked="true"] .publish-switch__thumb { background: #0f172a; }
+.a11y-high-contrast #root button.publish-switch[aria-checked="true"] {
+    --switch-edge: #ffd800;
+    --switch-face: #ffd800;
+    --switch-stone: #000000;
+    --switch-facet: #000000;
+}
 
-/* The global high-contrast rules frame every button and paint every element black: the switch keeps its own shape. */
-.a11y-high-contrast #root button.publish-switch { border: 0 !important; }
-.a11y-high-contrast #root .publish-switch .publish-switch__track { border: 2px solid #ffffff !important; background: #000000 !important; }
-.a11y-high-contrast #root .publish-switch .publish-switch__thumb { background: #ffffff !important; }
-.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__track { border-color: #ffd800 !important; background: #ffd800 !important; }
-.a11y-high-contrast #root .publish-switch[aria-checked="true"] .publish-switch__thumb { background: #000000 !important; }
+.a11y-high-contrast #root .publish-switch .publish-switch__track { background: var(--switch-edge) !important; }
+.a11y-high-contrast #root .publish-switch .publish-switch__track::after { background: var(--switch-face) !important; }
+.a11y-high-contrast #root .publish-switch .publish-switch__knob {
+    background: linear-gradient(120deg, var(--switch-facet) 0 42%, var(--switch-stone) 42%) !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
     .publish-switch__track,
-    .publish-switch__thumb {
+    .publish-switch__track::after,
+    .publish-switch__knob {
         transition: none;
     }
 }
@@ -5486,18 +5754,14 @@ body:not(.theme-dark) .hr-run__band.plan-type-recovery { --band: var(--plan-rest
 }
 
 /* ---- All plans ---- */
+/* A running page with nothing public yet: one sentence in the page's own font, with the demo as a link. */
 .running-empty {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
     margin: 16px 0;
 }
 
-.running-empty p {
-    margin: 0;
-    color: var(--plan-muted, inherit);
-    font-family: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
+.running-empty a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .training-page__try {

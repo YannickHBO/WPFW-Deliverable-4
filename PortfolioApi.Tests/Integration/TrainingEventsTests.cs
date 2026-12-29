@@ -45,7 +45,7 @@ public class TrainingEventsTests
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         Assert.Empty(visitorBefore.Events);
         Assert.Equal(HttpStatusCode.NoContent, updated.StatusCode);
-        Assert.Equal(new TrainingEventDto(holiday.Id, "holiday", Monday.AddDays(1), Monday.AddDays(4), "Alps", true),
+        Assert.Equal(new TrainingEventDto(holiday.Id, "holiday", null, Monday.AddDays(1), Monday.AddDays(4), "Alps", true),
             Assert.Single(editorView.Events));
         Assert.Null(Assert.Single(visitorAfter.Events).Note);
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NotFound), (deleted.StatusCode, again.StatusCode));
@@ -64,12 +64,55 @@ public class TrainingEventsTests
 
         // Assert
         var injury = await response.ReadAsync<TrainingEventDto>();
-        Assert.Equal((Monday, Monday, (string?)null), (injury.From, injury.To, injury.Note));
+        Assert.Equal((Monday, Monday, (string?)null, (string?)null), (injury.From, injury.To, injury.Note, injury.InjuryType));
+    }
+
+    [Fact]
+    public async Task Injury_IsAlwaysOneDay_AHolidayKeepsItsEnd()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+
+        // Act: both sent with an end three days later.
+        var injury = await (await editor.PostAsJsonAsync(Events,
+            new { kind = "injury", from = Monday, to = Monday.AddDays(3), isPublished = false })).ReadAsync<TrainingEventDto>();
+        var holiday = await (await editor.PostAsJsonAsync(Events,
+            new { kind = "holiday", from = Monday, to = Monday.AddDays(3), isPublished = false })).ReadAsync<TrainingEventDto>();
+
+        // Assert
+        Assert.Equal((Monday, Monday.AddDays(3)), (injury.To, holiday.To));
+    }
+
+    [Fact]
+    public async Task Event_InjuryType_IsKeptAndChanged_AndRefusedOnAnotherKindOrWhenUnknown()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var plan = await PlanRunsTests.CreatePlanAsync(editor);
+
+        // Act: a tendon injury, changed to a sprain; a holiday with a type; an injury with an unknown type.
+        var created = await editor.PostAsJsonAsync(Events,
+            new { kind = "injury", injuryType = "tendon", from = Monday.AddDays(2), isPublished = true });
+        var injury = await created.ReadAsync<TrainingEventDto>();
+        var updated = await editor.PutAsJsonAsync($"{Events}/{injury.Id}",
+            new { kind = "injury", injuryType = "sprain", from = Monday.AddDays(2), isPublished = true });
+        var holiday = await editor.PostAsJsonAsync(Events,
+            new { kind = "holiday", injuryType = "tendon", from = Monday, isPublished = true });
+        var unknown = await editor.PostAsJsonAsync(Events,
+            new { kind = "injury", injuryType = "knee", from = Monday, isPublished = true });
+
+        // Assert
+        Assert.Equal("tendon", injury.InjuryType);
+        Assert.Equal(HttpStatusCode.NoContent, updated.StatusCode);
+        Assert.Equal("sprain", Assert.Single((await GetPlanAsync(editor, plan)).Events).InjuryType);
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (holiday.StatusCode, unknown.StatusCode));
     }
 
     [Theory]
     [InlineData("party", "2026-03-01", "2026-03-02")]   // Unknown kind.
-    [InlineData("injury", "2026-03-02", "2026-03-01")]  // Ends before it starts.
+    [InlineData("illness", "2026-03-02", "2026-03-01")] // Ends before it starts.
     [InlineData("holiday", "2026-01-01", "2027-01-02")] // Longer than a year.
     public async Task Event_Invalid_IsRefused(string kind, string from, string to)
     {

@@ -159,6 +159,19 @@ kaart van de VS; de laatste vijf kijken naar wat per kaart verschilt.
 | `GET /leaderboard` per kaart | alleen de uitslagen van die kaart | `Leaderboard_ShowsOnlyTheResultsOfItsOwnMap` |
 | `DELETE` via een andere kaart | 404, uitslag blijft | `Remove_ThroughAnotherMap_Returns404AndKeepsTheResult` |
 
+De hardlooppagina (uitbreiding): de chronische trainingsbelasting (CTL) per week, het tempo op de loopband bij 140 bpm
+per kwartaal, de dagen van een marathon en de gepubliceerde blessures met hun gebruikelijke hersteltijd en de gepubliceerde vakanties, uit alle loopjes samen (`RunningTrendsTests`). De berekening zelf is getest in
+`Unit/RunningTrendsTests`: Banisters TRIMP, een gat in de metingen als pauze, alleen rustige loopbandloopjes met een
+afstand, de mediaan per kwartaal, een marathon vanaf 42 km.
+
+| Route | Verwacht | Test |
+|---|---|---|
+| `GET /api/running/trends` | zonder aanmelding 200 met de totalen van alle loopjes, ook niet-gepubliceerde; een hike telt niet mee | `Get_Anonymous_TotalsOfAllRuns_PublishedOrNot` |
+| | zonder loopjes lege lijsten | `Get_NoRuns_EmptyLists` |
+| | na een gecorrigeerde afstand of een nieuw loopje opnieuw berekend, niet het bewaarde antwoord | `Get_AfterANewRunOrACorrection_WorkedOutAgain` |
+| | van een marathon alleen de datum, ook als het loopje niet gepubliceerd is; een loopje van 33,6 km telt niet | `Get_AMarathon_GivesOnlyItsDate` |
+| | alleen gepubliceerde blessures en vakanties, zonder notitie; een net gepubliceerde blessure staat er meteen in; een blessure met een type krijgt zijn gebruikelijke hersteltijd mee, een zonder type niet; een vakantie met begin en eind, ziekte telt niet mee | `Get_InjuriesAndHolidays_OnlyPublished_WithoutTheirNote_AndAtOnceAfterPublishing` |
+
 ## Coverage
 
 ```bash

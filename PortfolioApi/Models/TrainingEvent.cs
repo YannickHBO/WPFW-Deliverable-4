@@ -11,6 +11,9 @@ public class TrainingEvent
     /// <summary>One of TrainingEventRules.Kinds.</summary>
     public string Kind { get; set; } = string.Empty;
 
+    /// <summary>For an injury: one of TrainingEventRules.InjuryTypes, or null when I didn't say. Null for other kinds.</summary>
+    public string? InjuryType { get; set; }
+
     /// <summary>The first day.</summary>
     public DateOnly From { get; set; }
 

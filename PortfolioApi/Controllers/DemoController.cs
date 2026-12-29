@@ -117,7 +117,7 @@ public class DemoController(IDemoService demo, [FromKeyedServices(DemoService.Li
 
         foreach (var e in state.Events ?? [])
         {
-            foreach (var (field, message) in TrainingEventRules.Problems(e.Kind, e.From!.Value, e.To ?? e.From.Value))
+            foreach (var (field, message) in TrainingEventRules.Problems(e.Kind, e.InjuryType, e.From!.Value, TrainingEventRules.LastDay(e.Kind, e.From.Value, e.To)))
                 ModelState.AddModelError(field, message);
         }
         return ModelState.IsValid ? null : ValidationProblem();

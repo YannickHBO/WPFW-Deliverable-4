@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { say, useT } from '../language.js';
 
 /**
- * For an editor: a "Published" switch that saves at once. The word stays; the track only shows on or off.
+ * For an editor: a "Published" switch that saves at once, shaped like the switches on every other site. Off: a grey
+ * track with the knob on the left. On: a blue track with the knob on the right.
  * @param onToggle (isPublished) => Promise: saves the new state, throws when that fails
  */
 export default function PublishSwitch({ checked, onToggle }) {
@@ -21,15 +22,8 @@ export default function PublishSwitch({ checked, onToggle }) {
 
   return (
     <div className="publish-switch-row">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        className="publish-switch"
-        onClick={toggle}
-        disabled={state.busy}
-      >
-        <span className="publish-switch__track" aria-hidden="true"><span className="publish-switch__thumb" /></span>
+      <button type="button" role="switch" aria-checked={checked} className="publish-switch" onClick={toggle} disabled={state.busy}>
+        <span className="publish-switch__track" aria-hidden="true"><span className="publish-switch__knob" /></span>
         {t('Published', 'Gepubliceerd')}
       </button>
       {state.error && <p className="form-message is-error" role="alert">{say(state.error)}</p>}

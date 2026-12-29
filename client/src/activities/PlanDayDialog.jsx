@@ -4,7 +4,7 @@ import { say, translate as t, useLanguage } from '../language.js';
 import { ActivityView } from '../pages/ActivityPage.jsx';
 import { formatDuration, formatKilometres, runTypeBookName, runTypeCode, runTypeName } from './activityFormat.js';
 import { useDataSource } from './dataSource.js';
-import { EventIcon, eventKinds, eventName, eventsOn, NoteIcon } from './EventIcon.jsx';
+import { EventIcon, eventKinds, eventName, eventsOn, eventTitle, injuryName, injuryTypes, NoteIcon } from './EventIcon.jsx';
 import { BandChart, RunHeartRate } from './HeartRateCharts.jsx';
 import PublishSwitch from './PublishSwitch.jsx';
 import { GradeChecks } from './RunGrade.jsx';
@@ -222,7 +222,7 @@ function DayEvents({ events, date, canEdit, onChanged, hint }) {
             <li key={event.id}><EventForm event={event} onSaved={saved} onCancel={() => setEditing(null)} hint={hint} /></li>
           ) : (
             <li key={event.id}>
-              <span className="plan-events__kind"><EventIcon kind={event.kind} /> {eventName(event.kind)}</span>
+              <span className="plan-events__kind"><EventIcon kind={event.kind} /> {eventTitle(event)}</span>
               <span className="plan-events__dates">{eventDates(event)}</span>
               {event.note && <span className="plan-events__note">{event.note}</span>}
               {canEdit && (
@@ -263,9 +263,14 @@ function DayEvents({ events, date, canEdit, onChanged, hint }) {
   );
 }
 
-/** Kind, first and last day (empty: one day) and a note of my own, which visitors never get. Hint: Save stands out. */
+/**
+ * Kind, for an injury its type (optional: it gives the running chart a usual recovery), first and last day (empty: one
+ * day; an injury has no last day, as hardly anyone knows when one ends) and a note of my own, which visitors never
+ * get. Hint: Save stands out.
+ */
 function EventForm({ event, onSaved, onCancel, hint = false }) {
   const [kind, setKind] = useState(event.kind);
+  const [injuryType, setInjuryType] = useState(event.injuryType ?? '');
   const [from, setFrom] = useState(event.from);
   const [to, setTo] = useState(event.to === event.from ? '' : event.to);
   const [note, setNote] = useState(event.note ?? '');
@@ -276,7 +281,10 @@ function EventForm({ event, onSaved, onCancel, hint = false }) {
   async function save(submit) {
     submit.preventDefault();
     setState({ busy: true, error: '' });
-    const body = { kind, from, to: to || null, note: note.trim() || null, isPublished: event.isPublished };
+    const body = {
+      kind, injuryType: kind === 'injury' && injuryType ? injuryType : null, from, to: kind === 'injury' ? null : to || null,
+      note: note.trim() || null, isPublished: event.isPublished
+    };
     try {
       if (event.id) await updateEvent(event.id, body); else await createEvent(body);
       await onSaved();
@@ -294,16 +302,27 @@ function EventForm({ event, onSaved, onCancel, hint = false }) {
           {eventKinds.map((option) => <option key={option} value={option}>{eventName(option)}</option>)}
         </select>
       </div>
+      {kind === 'injury' && (
+        <div className="form-field">
+          <label htmlFor={`event-type-${id}`}>{t('Type', 'Type')}</label>
+          <select id={`event-type-${id}`} value={injuryType} onChange={(change) => setInjuryType(change.target.value)}>
+            <option value="">{t('Unknown', 'Onbekend')}</option>
+            {injuryTypes.map((option) => <option key={option} value={option}>{injuryName(option)}</option>)}
+          </select>
+        </div>
+      )}
       <div className="form-field">
         <label htmlFor={`event-from-${id}`}>{t('From', 'Van')}</label>
         <input id={`event-from-${id}`} type="date" max="9999-12-31" value={from} required
           onChange={(change) => setFrom(change.target.value)} />
       </div>
-      <div className="form-field">
-        <label htmlFor={`event-to-${id}`}>{t('To', 'Tot en met')}</label>
-        <input id={`event-to-${id}`} type="date" max="9999-12-31" min={from} value={to}
-          onChange={(change) => setTo(change.target.value)} />
-      </div>
+      {kind !== 'injury' && (
+        <div className="form-field">
+          <label htmlFor={`event-to-${id}`}>{t('To', 'Tot en met')}</label>
+          <input id={`event-to-${id}`} type="date" max="9999-12-31" min={from} value={to}
+            onChange={(change) => setTo(change.target.value)} />
+        </div>
+      )}
       <div className="form-field event-form__note">
         <label htmlFor={`event-note-${id}`}>{t('Note', 'Notitie')}</label>
         <input id={`event-note-${id}`} maxLength={200} value={note} onChange={(change) => setNote(change.target.value)} />

@@ -30,6 +30,15 @@ export function formatWeekday(isoDate, { long = false } = {}) {
   return new Date(year, month - 1, day).toLocaleDateString(locale(), { weekday: long ? 'long' : 'short' });
 }
 
+/**
+ * "2026-05-11" as "11 May 2026" ("11 mei 2026"): only where one date is read on its own, like the week under the
+ * cursor of a chart; lists and tables keep ISO. The day first in both languages, never the month.
+ */
+export function formatLongDate(isoDate) {
+  const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
+  return `${day} ${new Date(year, month - 1, day).toLocaleDateString(locale(), { month: 'long' })} ${year}`;
+}
+
 /** "2026-11-01" as "Sunday 2026-11-01": for a single day, where the weekday helps. */
 export const formatDayDate = (isoDate) => `${formatWeekday(isoDate, { long: true })} ${formatDate(isoDate)}`;
 

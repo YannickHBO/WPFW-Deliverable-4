@@ -16,7 +16,6 @@ import NewBlogPostPage from './pages/NewBlogPostPage.jsx';
 import NewProjectPage from './pages/NewProjectPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
-import TryTrainingPage from './pages/TryTrainingPage.jsx';
 
 // The quiz has its own file, loaded only when someone opens it. Each map is a file of its own as well
 // (quiz/regions.js). /play/us-states, /play/europe and /play/africa; any other name gives "Page not found".
@@ -31,6 +30,7 @@ const ActivityCorrectionsPage = lazy(() => import('./pages/ActivityCorrectionsPa
 const HeartRatePage = lazy(() => import('./pages/HeartRatePage.jsx'));
 const PlansPage = lazy(() => import('./pages/PlansPage.jsx'));
 // The marathon plan I follow, as a calendar, and the editor page to import one.
+const RunningPage = lazy(() => import('./pages/RunningPage.jsx'));
 const TrainingPage = lazy(() => import('./pages/TrainingPage.jsx'));
 const NewTrainingPlanPage = lazy(() => import('./pages/NewTrainingPlanPage.jsx'));
 const TrainingDemoPage = lazy(() => import('./pages/TrainingDemoPage.jsx'));
@@ -90,7 +90,12 @@ export default function App() {
           path="activities/heart-rate"
           element={<Suspense fallback={loadingPage}><HeartRatePage /></Suspense>}
         />
-        <Route path="try/training" element={<TryTrainingPage />} />
+        {/* "Try it" on the running project (its address is in the database): the running page, for everyone. */}
+        <Route path="try/training" element={<Navigate to="/running" replace />} />
+        <Route
+          path="running"
+          element={<Suspense fallback={loadingPage}><RunningPage /></Suspense>}
+        />
         <Route
           path="training"
           element={<Suspense fallback={loadingPage}><TrainingPage /></Suspense>}

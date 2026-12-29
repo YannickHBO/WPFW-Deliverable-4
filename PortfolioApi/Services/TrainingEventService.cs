@@ -13,24 +13,25 @@ public class TrainingEventService(PortfolioDbContext db) : ITrainingEventService
             .Where(e => e.From <= last && e.To >= first && (asEditor || e.IsPublished))
             .OrderBy(e => e.From)
             .ThenBy(e => e.Id)
-            .Select(e => new TrainingEventDto(e.Id, e.Kind, e.From, e.To, asEditor ? e.Note : null, e.IsPublished))
+            .Select(e => new TrainingEventDto(e.Id, e.Kind, e.InjuryType, e.From, e.To, asEditor ? e.Note : null, e.IsPublished))
             .ToListAsync();
 
-    public async Task<TrainingEventDto> CreateAsync(string kind, DateOnly from, DateOnly to, string? note, bool isPublished)
+    public async Task<TrainingEventDto> CreateAsync(string kind, string? injuryType, DateOnly from, DateOnly to, string? note, bool isPublished)
     {
-        var entity = new TrainingEvent { Kind = kind, From = from, To = to, Note = Clean(note), IsPublished = isPublished };
+        var entity = new TrainingEvent { Kind = kind, InjuryType = injuryType, From = from, To = to, Note = Clean(note), IsPublished = isPublished };
         db.TrainingEvents.Add(entity);
         await db.SaveChangesAsync();
-        return new TrainingEventDto(entity.Id, entity.Kind, entity.From, entity.To, entity.Note, entity.IsPublished);
+        return new TrainingEventDto(entity.Id, entity.Kind, entity.InjuryType, entity.From, entity.To, entity.Note, entity.IsPublished);
     }
 
-    public async Task<bool> UpdateAsync(int id, string kind, DateOnly from, DateOnly to, string? note, bool isPublished)
+    public async Task<bool> UpdateAsync(int id, string kind, string? injuryType, DateOnly from, DateOnly to, string? note, bool isPublished)
     {
         var clean = Clean(note);
         return await db.TrainingEvents
             .Where(e => e.Id == id)
             .ExecuteUpdateAsync(set => set
                 .SetProperty(e => e.Kind, kind)
+                .SetProperty(e => e.InjuryType, injuryType)
                 .SetProperty(e => e.From, from)
                 .SetProperty(e => e.To, to)
                 .SetProperty(e => e.Note, clean)
