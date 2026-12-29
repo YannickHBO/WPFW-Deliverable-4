@@ -9,7 +9,7 @@ import LoadMessage from '../components/LoadMessage.jsx';
 import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { formatDate } from '../format.js';
-import { translate as t, useT } from '../language.js';
+import { translate as t, useLanguage, useT } from '../language.js';
 
 function todayIso() {
   const now = new Date();
@@ -30,8 +30,10 @@ export default function PlansPage() {
   useDocumentTitle(t('Plans', "Schema's"));
   const { demo, paths, getPlans } = useDataSource();
   const canEdit = useAuth().canEdit && !demo;
-  // canEdit as the "id": an editor also gets the plans that aren't published, so the list loads again on sign-in.
-  const { data, status: loadStatus, reload } = useApiData(getPlans, canEdit);
+  // canEdit as the "id": an editor also gets the plans that aren't published, so the list loads again on sign-in. The
+  // demo's plan names come in the language of the site: there the language is the "id".
+  const language = useLanguage();
+  const { data, status: loadStatus, reload } = useApiData(getPlans, demo ? language : canEdit);
   const today = todayIso();
   const plans = loadStatus === 'success' ? data : [];
   const best = Math.max(-1, ...plans.map((plan) => plan.score?.score ?? -1));

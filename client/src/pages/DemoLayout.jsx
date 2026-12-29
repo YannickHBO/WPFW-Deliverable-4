@@ -4,7 +4,7 @@ import { DataSource } from '../activities/dataSource.js';
 import { DemoContext, demoPaths, demoSource, savedState, STORAGE_KEY, TOUR_KEY } from '../activities/demoState.js';
 import { getDemoPlan, getDemoStart } from '../api/demo.js';
 import LoadMessage from '../components/LoadMessage.jsx';
-import { useT } from '../language.js';
+import { useLanguage, useT } from '../language.js';
 
 /**
  * Around every page of the demo (/training/demo/...): loads where the demo starts, and keeps what the visitor did and
@@ -149,6 +149,16 @@ function Demo({ start }) {
       throw failure;
     }
   }, []);
+
+  // The demo's own texts (plan name, sessions, notes) come from the API in the language of the site: after a switch,
+  // the plan is asked again, without the loading message.
+  const language = useLanguage();
+  const shownLanguage = useRef(language);
+  useEffect(() => {
+    if (shownLanguage.current === language) return;
+    shownLanguage.current = language;
+    commit((current) => current).catch(() => {});
+  }, [language, commit]);
 
   const reset = useCallback(async () => {
     clear();

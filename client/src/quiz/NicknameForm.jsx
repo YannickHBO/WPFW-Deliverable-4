@@ -26,7 +26,7 @@ export default function NicknameForm({ onSave }) {
       <p className="form-message is-error" role="alert">{message}</p>
       <div className="actions">
         <button className="button" type="submit" disabled={busy}>
-          {busy ? t('Saving...', 'Opslaan...') : t('Add to the top 10', 'Zet in de top 10')}
+          {busy ? t('Saving...', 'Opslaan...') : t('Add to the top 10', 'In de top 10 zetten')}
         </button>
       </div>
     </form>

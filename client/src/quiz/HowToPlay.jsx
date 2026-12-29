@@ -19,7 +19,7 @@ export default function HowToPlay({ region, keysId }) {
             'Toetsenbord: Tab naar de kaart, pijltjestoetsen om te bewegen, Enter om te kiezen.'
           )}
         </li>
-        <li>{t('A top 10 result gets your 3 initials.', 'Een uitslag in de top 10 krijgt je 3 initialen.')}</li>
+        <li>{t('A top 10 result gets your 3 initials.', 'Een uitslag in de top 10 komt op het scorebord met je 3 initialen.')}</li>
       </ul>
     </details>
   );

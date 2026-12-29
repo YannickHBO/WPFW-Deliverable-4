@@ -68,7 +68,7 @@ public static partial class ImageRules
         {
             if (after && previousIsAfter)
                 yield return new ValidationResult(Language.Pick("An after screenshot needs a before screenshot right above it.",
-                        "Een screenshot na heeft een screenshot voor direct erboven nodig."),
+                        "Een na-screenshot heeft een voor-screenshot direct erboven nodig."),
                     [$"Images[{index}].IsAfter"]);
             previousIsAfter = after;
             index++;
