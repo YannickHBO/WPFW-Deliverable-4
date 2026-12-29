@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { formatDecimal, formatNumber } from '../format.js';
+import { formatDecimal, formatLongDate, formatNumber } from '../format.js';
 import { useT } from '../language.js';
 import { formatPace } from './activityFormat.js';
 import { niceStep } from './streamSeries.js';
@@ -155,9 +155,10 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
   const hurts = injuries.map((injury) => ({ ...injury, span: weekSpan(weeks, injury.from, injury.to) })).filter((injury) => injury.span);
   const raceIn = (index) => races.find((race) => race.index === index);
   const hurtIn = (index) => hurts.find(({ span }) => span.first <= index && index <= span.last);
-  const injuryText = (injury) => (injury.from === injury.to
-    ? t(`injury on ${injury.from}`, `blessure op ${injury.from}`)
-    : t(`injury from ${injury.from} to ${injury.to}`, `blessure van ${injury.from} tot ${injury.to}`));
+  // ISO in the table, written out in the line above the chart.
+  const injuryText = (injury, date = (day) => day) => (injury.from === injury.to
+    ? t(`injury on ${date(injury.from)}`, `blessure op ${date(injury.from)}`)
+    : t(`injury from ${date(injury.from)} to ${date(injury.to)}`, `blessure van ${date(injury.from)} tot ${date(injury.to)}`));
 
   const plotWidth = width - LEFT - RIGHT;
   const column = plotWidth / count;
@@ -301,7 +302,7 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
           </>
         ) : (
           <>
-            <strong>{t(`Week of ${shown[hover].week}`, `Week van ${shown[hover].week}`)}</strong>
+            <strong>{t(`Week of ${formatLongDate(shown[hover].week)}`, `Week van ${formatLongDate(shown[hover].week)}`)}</strong>
             <span className="stream-charts__value">
               <LineSwatch />{t(`CTL ${share(shown[hover].fitness)}% of the peak`, `CTL ${share(shown[hover].fitness)}% van de piek`)}
             </span>
@@ -309,10 +310,10 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
               <Swatch className="trend-chart__swatch trend-chart__swatch--km" />{formatDecimal(shown[hover].km, 1)} km
             </span>
             {raceIn(hover + start) && (
-              <span className="stream-charts__value"><MarathonSwatch />{t(`marathon on ${raceIn(hover + start).day}`, `marathon op ${raceIn(hover + start).day}`)}</span>
+              <span className="stream-charts__value"><MarathonSwatch />{t(`marathon on ${formatLongDate(raceIn(hover + start).day)}`, `marathon op ${formatLongDate(raceIn(hover + start).day)}`)}</span>
             )}
             {hurtIn(hover + start) && (
-              <span className="stream-charts__value"><InjurySwatch />{injuryText(hurtIn(hover + start))}</span>
+              <span className="stream-charts__value"><InjurySwatch />{injuryText(hurtIn(hover + start), formatLongDate)}</span>
             )}
           </>
         )}
