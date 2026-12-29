@@ -45,7 +45,7 @@ public class TrainingEventsTests
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         Assert.Empty(visitorBefore.Events);
         Assert.Equal(HttpStatusCode.NoContent, updated.StatusCode);
-        Assert.Equal(new TrainingEventDto(holiday.Id, "holiday", Monday.AddDays(1), Monday.AddDays(4), "Alps", true),
+        Assert.Equal(new TrainingEventDto(holiday.Id, "holiday", null, Monday.AddDays(1), Monday.AddDays(4), "Alps", true),
             Assert.Single(editorView.Events));
         Assert.Null(Assert.Single(visitorAfter.Events).Note);
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NotFound), (deleted.StatusCode, again.StatusCode));
@@ -64,7 +64,33 @@ public class TrainingEventsTests
 
         // Assert
         var injury = await response.ReadAsync<TrainingEventDto>();
-        Assert.Equal((Monday, Monday, (string?)null), (injury.From, injury.To, injury.Note));
+        Assert.Equal((Monday, Monday, (string?)null, (string?)null), (injury.From, injury.To, injury.Note, injury.InjuryType));
+    }
+
+    [Fact]
+    public async Task Event_InjuryType_IsKeptAndChanged_AndRefusedOnAnotherKindOrWhenUnknown()
+    {
+        // Arrange
+        using var factory = new PortfolioApiFactory();
+        var editor = await factory.CreateClientAsync(RoleNames.Editor);
+        var plan = await PlanRunsTests.CreatePlanAsync(editor);
+
+        // Act: a tendon injury, changed to a sprain; a holiday with a type; an injury with an unknown type.
+        var created = await editor.PostAsJsonAsync(Events,
+            new { kind = "injury", injuryType = "tendon", from = Monday.AddDays(2), isPublished = true });
+        var injury = await created.ReadAsync<TrainingEventDto>();
+        var updated = await editor.PutAsJsonAsync($"{Events}/{injury.Id}",
+            new { kind = "injury", injuryType = "sprain", from = Monday.AddDays(2), isPublished = true });
+        var holiday = await editor.PostAsJsonAsync(Events,
+            new { kind = "holiday", injuryType = "tendon", from = Monday, isPublished = true });
+        var unknown = await editor.PostAsJsonAsync(Events,
+            new { kind = "injury", injuryType = "knee", from = Monday, isPublished = true });
+
+        // Assert
+        Assert.Equal("tendon", injury.InjuryType);
+        Assert.Equal(HttpStatusCode.NoContent, updated.StatusCode);
+        Assert.Equal("sprain", Assert.Single((await GetPlanAsync(editor, plan)).Events).InjuryType);
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (holiday.StatusCode, unknown.StatusCode));
     }
 
     [Theory]

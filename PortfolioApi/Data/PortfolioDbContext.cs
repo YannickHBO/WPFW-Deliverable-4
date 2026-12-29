@@ -302,6 +302,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
         modelBuilder.Entity<TrainingEvent>(trainingEvent =>
         {
             trainingEvent.Property(e => e.Kind).HasMaxLength(TrainingEventRules.MaxKindLength);
+            trainingEvent.Property(e => e.InjuryType).HasMaxLength(TrainingEventRules.MaxInjuryTypeLength);
             trainingEvent.Property(e => e.Note).HasMaxLength(TrainingEventRules.MaxNoteLength);
             trainingEvent.HasIndex(e => e.From);
         });

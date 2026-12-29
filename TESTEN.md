@@ -160,7 +160,7 @@ kaart van de VS; de laatste vijf kijken naar wat per kaart verschilt.
 | `DELETE` via een andere kaart | 404, uitslag blijft | `Remove_ThroughAnotherMap_Returns404AndKeepsTheResult` |
 
 De hardlooppagina (uitbreiding): de chronische trainingsbelasting (CTL) per week, het tempo op de loopband bij 140 bpm
-per kwartaal, de dagen van een marathon en de gepubliceerde blessures, uit alle loopjes samen (`RunningTrendsTests`). De berekening zelf is getest in
+per kwartaal, de dagen van een marathon en de gepubliceerde blessures met hun gebruikelijke hersteltijd, uit alle loopjes samen (`RunningTrendsTests`). De berekening zelf is getest in
 `Unit/RunningTrendsTests`: Banisters TRIMP, een gat in de metingen als pauze, alleen rustige loopbandloopjes met een
 afstand, de mediaan per kwartaal, een marathon vanaf 42 km.
 
@@ -170,7 +170,7 @@ afstand, de mediaan per kwartaal, een marathon vanaf 42 km.
 | | zonder loopjes lege lijsten | `Get_NoRuns_EmptyLists` |
 | | na een gecorrigeerde afstand of een nieuw loopje opnieuw berekend, niet het bewaarde antwoord | `Get_AfterANewRunOrACorrection_WorkedOutAgain` |
 | | van een marathon alleen de datum, ook als het loopje niet gepubliceerd is; een loopje van 33,6 km telt niet | `Get_AMarathon_GivesOnlyItsDate` |
-| | alleen gepubliceerde blessures, zonder notitie; een net gepubliceerde blessure staat er meteen in | `Get_Injuries_OnlyPublished_WithoutTheirNote_AndAtOnceAfterPublishing` |
+| | alleen gepubliceerde blessures, zonder notitie; een net gepubliceerde blessure staat er meteen in; een blessure met een type krijgt zijn gebruikelijke hersteltijd mee, een zonder type niet | `Get_Injuries_OnlyPublished_WithoutTheirNote_AndAtOnceAfterPublishing` |
 
 ## Coverage
 

@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { formatDecimal, formatLongDate, formatNumber } from '../format.js';
 import { useT } from '../language.js';
 import { formatPace } from './activityFormat.js';
+import { injuryName } from './EventIcon.jsx';
 import { niceStep } from './streamSeries.js';
 import useWidth from './useWidth.js';
 
@@ -73,6 +74,15 @@ function InjurySwatch() {
   );
 }
 
+/** The usual recovery's mark in the legend: a small faint block, like the band in the chart. */
+function RecoverySwatch() {
+  return (
+    <svg width="12" height="10" aria-hidden="true" className="stream-charts__dot">
+      <rect className="trend-chart__recovery-swatch" x="0" y="0" width="12" height="10" />
+    </svg>
+  );
+}
+
 /** The line's mark in the legend: a short stretch of line. */
 function LineSwatch() {
   return (
@@ -90,6 +100,12 @@ function weekOf(weeks, day) {
   end.setUTCDate(end.getUTCDate() + 7);
   return day < end.toISOString().slice(0, 10) ? index : -1;
 }
+
+/** Days from one ISO date to another: "2026-06-01" to "2026-06-08" is 7. */
+const daysBetween = (from, to) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
+
+/** An injury's usual recovery in whole weeks: "6–30". */
+const recoveryWeeks = (injury) => `${Math.round(injury.shortestDays / 7)}–${Math.round(injury.longestDays / 7)}`;
 
 /** The first and last week (index) of a stretch of days, cut off at the ends of the chart; null when it is outside. */
 function weekSpan(weeks, from, to) {
@@ -120,12 +136,14 @@ const MIN_WEEKS = 4; // The narrowest the zoom goes.
 
 /**
  * The kilometres per week as bars, with the training load (CTL) as a line over them, and the marathon and my published
- * injuries as marks. The CTL has no numbers: its unit is arbitrary, only its rise and fall mean something, so it gets
- * no second axis; it fills the height of the plot. The cursor and the table give it as a share of the highest week.
- * Below the chart a small overview of all weeks: drag over it (or move its handles with the arrow keys) to zoom in.
- * @param weeks [{week: "2026-05-04", fitness, km}] from the API, oldest first
+ * injuries as marks. An injury with a type gets a band from its first day: full until runners usually start to be
+ * recovered, fading out to when nearly all are. The CTL has no numbers: its unit is arbitrary, only its rise and fall
+ * mean something, so it gets no second axis; it fills the height of the plot. The cursor and the table give it as a
+ * share of the highest week. Below the chart a small overview of all weeks: drag over it (or move its handles with the
+ * arrow keys) to zoom in.
+ * @param weeks [{week: "2026-05-04", fitness, km}] from the API, oldest first; every week, none skipped
  * @param marathons ["2026-11-01"]: the days I ran a marathon
- * @param injuries [{from, to}]: published injuries
+ * @param injuries [{from, to, type, shortestDays, longestDays}]: published injuries; without a type the days are null
  */
 export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
   const t = useT();
@@ -133,6 +151,7 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
   const brushRef = useRef(null);
   const drag = useRef(null);
   const readoutId = useId();
+  const recoveryId = `recovery${useId().replace(/[^a-zA-Z0-9]/g, '')}`; // An id that url(#...) takes.
   const all = weeks.length;
   const [range, setRange] = useState(null); // null: every week
   const start = Math.min(range?.start ?? 0, all - 1);
@@ -152,13 +171,31 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
 
   // The marks, in the weeks of the whole chart; a fitness week ends on Sunday, so a marathon on a Sunday sits on its point.
   const races = marathons.map((day) => ({ day, index: weekOf(weeks, day) })).filter((race) => race.index >= 0);
-  const hurts = injuries.map((injury) => ({ ...injury, span: weekSpan(weeks, injury.from, injury.to) })).filter((injury) => injury.span);
+  // The usual recovery in weeks of the chart, from its first Monday: fractions, as it starts and ends on a day.
+  const hurts = injuries.map((injury) => {
+    const span = weekSpan(weeks, injury.from, injury.to);
+    if (!span) return null;
+    const day = daysBetween(weeks[0].week, injury.from);
+    const recovery = injury.type && {
+      from: day / 7, shortest: (day + injury.shortestDays) / 7, longest: (day + injury.longestDays) / 7
+    };
+    return { ...injury, span, recovery, through: recovery ? Math.min(all - 1, Math.floor(recovery.longest)) : span.last };
+  }).filter(Boolean);
   const raceIn = (index) => races.find((race) => race.index === index);
   const hurtIn = (index) => hurts.find(({ span }) => span.first <= index && index <= span.last);
-  // ISO in the table, written out in the line above the chart.
-  const injuryText = (injury, date = (day) => day) => (injury.from === injury.to
-    ? t(`injury on ${date(injury.from)}`, `blessure op ${date(injury.from)}`)
-    : t(`injury from ${date(injury.from)} to ${date(injury.to)}`, `blessure van ${date(injury.from)} tot ${date(injury.to)}`));
+  // The injury whose days or usual recovery this week falls in.
+  const injuryAt = (index) => hurts.find(({ span, through }) => span.first <= index && index <= Math.max(span.last, through));
+  // ISO in the table, written out in the line above the chart. With a type it names it and its usual recovery.
+  const injuryText = (injury, date = (day) => day) => {
+    const name = injury.type ? injuryName(injury.type).toLowerCase() : t('injury', 'blessure');
+    const when = injury.from === injury.to
+      ? t(`${name} on ${date(injury.from)}`, `${name} op ${date(injury.from)}`)
+      : t(`${name} from ${date(injury.from)} to ${date(injury.to)}`, `${name} van ${date(injury.from)} tot ${date(injury.to)}`);
+    return injury.type
+      ? `${when}, ${t(`usually ${recoveryWeeks(injury)} weeks to recover`, `herstel meestal ${recoveryWeeks(injury)} weken`)}`
+      : when;
+  };
+  const xOfWeeks = (weeksIn) => LEFT + (weeksIn - start) * column; // A day's place, in weeks from the first Monday.
 
   const plotWidth = width - LEFT - RIGHT;
   const column = plotWidth / count;
@@ -168,10 +205,11 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
   const marks = [
     ...races.filter((race) => race.index >= start && race.index <= end)
       .map((race) => ({ key: `m${race.day}`, kind: 'marathon', x: xOf(race.index - start), index: race.index - start, text: t('Marathon', 'Marathon') })),
-    ...hurts.filter(({ span }) => span.last >= start && span.first <= end).map(({ from, span }) => {
+    ...hurts.filter(({ span }) => span.last >= start && span.first <= end).map(({ from, span, type }) => {
       const first = Math.max(span.first, start) - start;
       const last = Math.min(span.last, end) - start;
-      return { key: `i${from}`, kind: 'injury', first, last, x: (xOf(first) + xOf(last)) / 2, text: t('Injury', 'Blessure') };
+      const text = type ? injuryName(type) : t('Injury', 'Blessure');
+      return { key: `i${from}`, kind: 'injury', first, last, x: (xOf(first) + xOf(last)) / 2, text };
     })
   ].sort((a, b) => a.x - b.x);
   const rowEnds = [-Infinity, -Infinity];
@@ -315,6 +353,9 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
             <span className="stream-charts__value"><Swatch className="trend-chart__swatch trend-chart__swatch--km" />{t('km per week', 'km per week')}</span>
             {races.length > 0 && <span className="stream-charts__value"><MarathonSwatch />{t('Marathon', 'Marathon')}</span>}
             {hurts.length > 0 && <span className="stream-charts__value"><InjurySwatch />{t('Injury', 'Blessure')}</span>}
+            {hurts.some((injury) => injury.recovery) && (
+              <span className="stream-charts__value"><RecoverySwatch />{t('Usual recovery', 'Gebruikelijk herstel')}</span>
+            )}
           </>
         ) : (
           <>
@@ -328,8 +369,8 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
             {raceIn(hover + start) && (
               <span className="stream-charts__value"><MarathonSwatch />{t(`marathon on ${formatLongDate(raceIn(hover + start).day)}`, `marathon op ${formatLongDate(raceIn(hover + start).day)}`)}</span>
             )}
-            {hurtIn(hover + start) && (
-              <span className="stream-charts__value"><InjurySwatch />{injuryText(hurtIn(hover + start), formatLongDate)}</span>
+            {injuryAt(hover + start) && (
+              <span className="stream-charts__value"><InjurySwatch />{injuryText(injuryAt(hover + start), formatLongDate)}</span>
             )}
           </>
         )}
@@ -370,6 +411,25 @@ export function FitnessChart({ weeks, marathons = [], injuries = [] }) {
               <text className="stream-chart__tick" x={LEFT - 6} y={yKm(tick)} dy="0.32em" textAnchor="end">{formatNumber(tick, 0)}</text>
             </g>
           ))}
+
+          {hurts.filter((injury) => injury.recovery).map(({ from, recovery }) => {
+            // Full until the shortest usual recovery (the gradient pads its first colour), faded out at the longest.
+            const x1 = Math.max(LEFT, xOfWeeks(recovery.from));
+            const x2 = Math.min(width - RIGHT, xOfWeeks(recovery.longest));
+            if (x2 <= x1) return null;
+            return (
+              <g key={`r${from}`}>
+                <defs>
+                  <linearGradient id={`${recoveryId}-${from}`} gradientUnits="userSpaceOnUse"
+                    x1={xOfWeeks(recovery.shortest)} x2={xOfWeeks(recovery.longest)} y1="0" y2="0">
+                    <stop offset="0" className="trend-chart__recovery-stop" />
+                    <stop offset="1" className="trend-chart__recovery-stop trend-chart__recovery-stop--end" />
+                  </linearGradient>
+                </defs>
+                <rect x={x1} y={top} width={x2 - x1} height={PLOT_HEIGHT} fill={`url(#${recoveryId}-${from})`} />
+              </g>
+            );
+          })}
 
           {named.filter((mark) => mark.kind === 'injury').map((mark) => (mark.first === mark.last
             ? <line key={mark.key} className="trend-chart__injury" x1={mark.x} x2={mark.x} y1={top} y2={bottom} />

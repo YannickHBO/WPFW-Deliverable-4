@@ -96,7 +96,7 @@ public class RunningTrendsTests
         {
             db.Activities.Add(PlanRunsTests.Run(day, 7, published: false, (30, 140)));
             db.TrainingEvents.AddRange(
-                new TrainingEvent { Kind = "injury", From = day.AddDays(4), To = day.AddDays(4), Note = "Secret calf", IsPublished = true },
+                new TrainingEvent { Kind = "injury", InjuryType = "tendon", From = day.AddDays(4), To = day.AddDays(4), Note = "Secret calf", IsPublished = true },
                 new TrainingEvent { Kind = "injury", From = day.AddDays(20), To = day.AddDays(30), IsPublished = false },
                 new TrainingEvent { Kind = "holiday", From = day.AddDays(40), To = day.AddDays(45), IsPublished = true });
             return await db.SaveChangesAsync();
@@ -115,8 +115,10 @@ public class RunningTrendsTests
         // Assert
         var body = await first.Content.ReadAsStringAsync();
         Assert.DoesNotContain("Secret calf", body);
-        Assert.Equal([new TrendInjury(day.AddDays(4), day.AddDays(4))], (await first.ReadAsync<RunningTrendsDto>()).Injuries);
-        Assert.Equal([new TrendInjury(day.AddDays(4), day.AddDays(4)), new TrendInjury(day.AddDays(20), day.AddDays(30))], after!.Injuries);
+        // The tendon injury brings its usual recovery along; the one without a type has none.
+        var tendon = new TrendInjury(day.AddDays(4), day.AddDays(4), "tendon", 42, 207);
+        Assert.Equal([tendon], (await first.ReadAsync<RunningTrendsDto>()).Injuries);
+        Assert.Equal([tendon, new TrendInjury(day.AddDays(20), day.AddDays(30), null, null, null)], after!.Injuries);
     }
 
     [Fact]

@@ -5,7 +5,7 @@ import { apiRequest } from './client.js';
 // The POSTs need no CSRF token (DemoController): they change nothing.
 
 /**
- * @typedef {{moves:{runId:number, date:string|null}[], events:{kind:string, from:string, to:string|null,
+ * @typedef {{moves:{runId:number, date:string|null}[], events:{kind:string, injuryType:string|null, from:string, to:string|null,
  *   note:string|null, isPublished:boolean}[], uploads:string[]}} DemoState  an event's id is its place in the list, from 1
  * @returns {Promise<{state:DemoState, samples:string[], built:number, steps:number}>} where the demo starts, and the
  *   files a visitor can upload. The first call after a server start begins building the demo: ready when built = steps.

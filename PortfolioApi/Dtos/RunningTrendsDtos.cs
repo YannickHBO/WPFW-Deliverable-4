@@ -21,4 +21,7 @@ public sealed record RunningTrendsDto(
     IReadOnlyList<TrendInjury> Injuries);
 
 /// <summary>An injury on the chart: its first and last day, the same for a one-day injury.</summary>
-public sealed record TrendInjury(DateOnly From, DateOnly To);
+/// <param name="Type">One of TrainingEventRules.InjuryTypes, or null when I didn't give one.</param>
+/// <param name="ShortestDays">With a type: from the first day, how long recovery usually takes at the least.</param>
+/// <param name="LongestDays">With a type: and at the most. Without a type both are null and the chart draws no recovery.</param>
+public sealed record TrendInjury(DateOnly From, DateOnly To, string? Type, int? ShortestDays, int? LongestDays);

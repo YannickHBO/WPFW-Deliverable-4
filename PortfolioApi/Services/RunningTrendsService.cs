@@ -25,11 +25,15 @@ public class RunningTrendsService(
     public async Task<RunningTrendsDto> GetAsync(CancellationToken cancellationToken = default)
     {
         var trends = await RunsAsync(cancellationToken);
-        var injuries = await db.TrainingEvents.AsNoTracking()
+        var events = await db.TrainingEvents.AsNoTracking()
             .Where(e => e.Kind == TrainingEventRules.Injury && e.IsPublished)
             .OrderBy(e => e.From)
-            .Select(e => new TrendInjury(e.From, e.To))
+            .Select(e => new { e.From, e.To, e.InjuryType })
             .ToListAsync(cancellationToken);
+        var injuries = events
+            .Select(e => (e, Type: TrainingEventRules.InjuryTypeOf(e.InjuryType)))
+            .Select(x => new TrendInjury(x.e.From, x.e.To, x.Type?.Key, x.Type?.ShortestDays, x.Type?.LongestDays))
+            .ToList();
         return trends with { Injuries = injuries };
     }
 

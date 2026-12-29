@@ -142,7 +142,7 @@ public sealed class DemoService : IDemoService, IDisposable
         }
         foreach (var e in state.Events ?? [])
         {
-            await sandbox.Events.CreateAsync(e.Kind!, e.From!.Value, e.To ?? e.From.Value, e.Note, e.IsPublished ?? false);
+            await sandbox.Events.CreateAsync(e.Kind!, e.InjuryType, e.From!.Value, e.To ?? e.From.Value, e.Note, e.IsPublished ?? false);
         }
         foreach (var note in state.Notes ?? [])
         {

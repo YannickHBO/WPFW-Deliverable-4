@@ -3996,6 +3996,21 @@ body.theme-dark .zone-bar {
     stroke-dasharray: 4 3;
 }
 
+/* The usual recovery after an injury: the injury's colour, faint, fading out (the gradient in TrendCharts.jsx). */
+.trend-chart__recovery-stop {
+    stop-color: var(--series-injury);
+    stop-opacity: 0.22;
+}
+
+.trend-chart__recovery-stop--end {
+    stop-opacity: 0;
+}
+
+.trend-chart__recovery-swatch {
+    fill: var(--series-injury);
+    fill-opacity: 0.22;
+}
+
 .trend-chart__injury-band {
     fill: var(--series-injury);
     fill-opacity: 0.18;

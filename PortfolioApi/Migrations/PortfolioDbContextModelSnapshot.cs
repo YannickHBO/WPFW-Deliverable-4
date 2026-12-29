@@ -995,6 +995,10 @@ namespace PortfolioApi.Migrations
                     b.Property<DateOnly>("From")
                         .HasColumnType("date");
 
+                    b.Property<string>("InjuryType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 
