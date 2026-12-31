@@ -117,7 +117,14 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
                     DescriptionNl = "Mijn eigen analyse van de loopjes van mijn Garmin-horloge, ingebouwd in deze site.\n\nIk upload de bestanden van het horloge, en de site tekent de route, het tempo en de hartslag, de splits en persoonlijke records. Een privacyzone rond mijn huis knipt het begin en het eind van elke route af voordat er iets wordt opgeslagen.\n\nOp een trainingskalender sleep ik elk loopje naar een dag van mijn marathonschema. De site beoordeelt elke training op hartslag (op schema, deels of niet op schema) en legt uit waarom. Een afgerond schema krijgt een score op basis van de afstand die ik heb gelopen en hoe goed de trainingen gingen.\n\nDruk op \"probeer het\" om te zien hoe mijn hardlopen zich ontwikkelde: mijn fitheid en mijn tempo bij dezelfde hartslag, berekend uit al mijn loopjes. Van daaruit kun je in een demo met een verzonnen schema en verzonnen loopjes loopjes naar dagen slepen, een dag openen en voorbeeldbestanden uploaden. Er wordt niets opgeslagen.",
                     GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
                     TryItUrl = "/try/training",
-                    Tags = ["React", "ASP.NET Core", "SVG"] });
+                    Tags = ["React", "ASP.NET Core", "SVG"] },
+                new Project { Id = 11, Title = "Inside a Language Model", Category = "Web development", Date = new DateOnly(2026, 12, 31),
+                    Description = "An interactive look inside a language model, to go with my blog post on mechanistic interpretability.\n\nOne sentence goes through a small transformer step by step: tokens, embeddings, layers with attention, and the probabilities for the next token. In the last step you swap a feature, as Anthropic did in its research, and watch the answer change.\n\nThe model is drawn, not trained: its numbers are made up, but the experiments it repeats are real.",
+                    TitleNl = "In een taalmodel",
+                    DescriptionNl = "Een interactieve blik in een taalmodel, bij mijn blogpost over mechanistic interpretability.\n\nEén zin gaat stap voor stap door een kleine transformer: tokens, embeddings, lagen met attention en de kansen voor het volgende token. In de laatste stap wissel je een feature, zoals Anthropic deed in zijn onderzoek, en zie je het antwoord veranderen.\n\nHet model is getekend, niet getraind: de getallen zijn verzonnen, maar de experimenten die het herhaalt zijn echt.",
+                    GitHubUrl = "https://github.com/YannickHBO/WPFW-Deliverable-4",
+                    TryItUrl = "/explained",
+                    Tags = ["React", "SVG", "Interpretability"] });
         });
 
         modelBuilder.Entity<BlogPost>(post =>
