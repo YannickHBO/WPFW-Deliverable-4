@@ -36,6 +36,8 @@ const NewTrainingPlanPage = lazy(() => import('./pages/NewTrainingPlanPage.jsx')
 const TrainingDemoPage = lazy(() => import('./pages/TrainingDemoPage.jsx'));
 // The demo: the real running pages on made-up data, inside one layout that keeps the visitor's changes and the tour.
 const DemoLayout = lazy(() => import('./pages/DemoLayout.jsx'));
+// One sentence followed through a toy language model, with the blog post on interpretability.
+const ExplainedPage = lazy(() => import('./pages/ExplainedPage.jsx'));
 
 /** Shown while the file of a page loads. */
 function Loading({ quiz = false }) {
@@ -116,6 +118,7 @@ export default function App() {
           path="training/new"
           element={<Suspense fallback={loadingPage}><NewTrainingPlanPage /></Suspense>}
         />
+        <Route path="explained" element={<Suspense fallback={loadingPage}><ExplainedPage /></Suspense>} />
         <Route path="contact" element={<ContactPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />

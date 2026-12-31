@@ -6048,3 +6048,419 @@ body.theme-dark .nav-menu[data-crystal] {
 .a11y-high-contrast #root .quiz-help[data-crystal]::after {
     background: linear-gradient(to right, #ffffff 0 5px, #000000 5px) !important;
 }
+
+/* ---- /explained: one sentence through a toy language model (ExplainedPage.jsx) ---- */
+/* The colours, from the chart palette of each theme: grey for what is there, aqua for the signal, violet for the one
+   feature "Look inside" is about. The surface is the page colour, as a halo behind the feature's name. */
+.explained-page {
+    max-width: 980px;
+    --nn-ink: #475569;
+    --nn-line: #94a3b8;
+    --nn-active: #00b894;
+    --nn-feature: #6a4ce2;
+    --nn-surface: #eef2f6;
+}
+
+body.theme-dark .explained-page {
+    --nn-ink: #aab8c7;
+    --nn-line: #64748b;
+    --nn-active: #00a888;
+    --nn-feature: #9887ef;
+    --nn-surface: #1b242e;
+}
+
+.a11y-high-contrast #root .explained-page {
+    --nn-ink: #ffffff;
+    --nn-line: #ffffff;
+    --nn-active: #ffd800;
+    --nn-feature: #ffffff;
+    --nn-surface: #000000;
+}
+
+.explained {
+    margin-top: 32px;
+}
+
+.explained__diagram {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    animation: explained-fade 0.4s ease; /* another sentence fades in */
+}
+
+/* The console, like a terminal window: a title bar, then the session. Dark in every theme, with two cut corners like
+   the crystals. */
+.explained__console {
+    max-width: 640px;
+    margin: 0 auto 24px;
+    border: 1px solid #1f2933;
+    background: #1f2933;
+    color: #e5e7eb;
+    font-size: 0.95rem;
+    text-align: left;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+body.theme-dark .explained__console {
+    border-color: #2c3a47;
+    background: #0e151c;
+}
+
+.explained__titlebar {
+    padding: 5px 22px;
+    border-bottom: 1px solid transparent; /* white in high contrast, where the backgrounds are all black */
+    background: #2b3845;
+    color: #94a3b8;
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 0.72rem;
+}
+
+body.theme-dark .explained__titlebar {
+    background: #1a242e;
+}
+
+.explained__screen {
+    display: grid;
+    padding: 12px 22px 14px;
+}
+
+/* The invisible copy with every line and the session itself lie on top of each other: the copy sets the height. */
+.explained__screen > * {
+    grid-area: 1 / 1;
+}
+
+.explained__sizer {
+    visibility: hidden;
+}
+
+.explained__console p {
+    margin: 0;
+    color: #e5e7eb;
+}
+
+.explained__console .explained__mark {
+    color: #94a3b8;
+}
+
+.explained__console .explained__said {
+    color: #3fd5b0;
+    font-weight: 700;
+}
+
+/* While the model works: a turning line, as in a terminal. Without animations it stands still. */
+.explained__spinner::before {
+    content: '|';
+    animation: explained-spin 0.48s steps(1) infinite;
+}
+
+@keyframes explained-spin {
+    0% {
+        content: '|';
+    }
+
+    25% {
+        content: '/';
+    }
+
+    50% {
+        content: '-';
+    }
+
+    75% {
+        content: '\\';
+    }
+}
+
+/* Text that isn't typed yet: there, so the lines keep their length, but not seen. */
+.explained__console .is-untyped {
+    visibility: hidden;
+}
+
+.explained__cursor {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    margin-left: 1px;
+    vertical-align: -0.15em;
+    background: #e5e7eb;
+    animation: explained-blink 1s steps(1) infinite;
+}
+
+@keyframes explained-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+.a11y-high-contrast #root .explained__cursor {
+    background: #ffffff !important;
+}
+
+/* How the model reads the prompt once its feature is replaced: a comment that fades in under the prompt. */
+.explained__console .explained__idea {
+    color: #94a3b8;
+    animation: explained-fade 0.4s ease;
+}
+
+.explained__idea strong {
+    color: #b3a5f5;
+}
+
+/* The sentences: words like the steps, the chosen one underlined. */
+.explained__sentences {
+    display: flex;
+    justify-content: center;
+    gap: 0 16px;
+    margin-bottom: 12px;
+}
+
+.explained__pick[aria-pressed="true"] {
+    --progress: 1;
+    color: inherit;
+}
+
+.a11y-high-contrast #root .explained__pick[aria-pressed="true"],
+.a11y-high-contrast #root .explained__pick[aria-pressed="true"] * {
+    background: none !important;
+    color: #ffd800 !important;
+}
+
+.explained__diagram text {
+    fill: var(--nn-ink);
+}
+
+.explained__diagram .explained__token,
+.explained__diagram .explained__output {
+    fill: currentColor;
+}
+
+.explained__diagram .explained__label,
+.explained__diagram .explained__percent {
+    font-family: Verdana, Geneva, sans-serif;
+}
+
+.explained__diagram .explained__label.is-current {
+    fill: var(--nn-active);
+}
+
+/* Hovering a step brings its part out: the rest fades back. The feature is part of the layers too. */
+.explained__part {
+    transition: opacity 0.3s ease;
+}
+
+.explained__diagram[data-focus] .explained__part {
+    opacity: 0.22;
+}
+
+.explained__diagram[data-focus="tokens"] [data-part="tokens"],
+.explained__diagram[data-focus="embedding"] [data-part="embedding"],
+.explained__diagram[data-focus="layers"] [data-part="layers"],
+.explained__diagram[data-focus="layers"] [data-part="feature"],
+.explained__diagram[data-focus="prediction"] [data-part="prediction"],
+.explained__diagram[data-focus="feature"] [data-part="feature"] {
+    opacity: 1;
+}
+
+.explained__edges {
+    stroke: var(--nn-line);
+    stroke-width: 0.8;
+    transition: opacity 0.4s ease;
+}
+
+.explained__edges.is-dim {
+    opacity: 0.3;
+}
+
+.explained__edges path {
+    fill: none;
+}
+
+/* Attention: what a token takes in from an earlier one. */
+.explained__edges .is-attention {
+    stroke: var(--nn-active);
+    stroke-width: 1.2;
+}
+
+.explained__cell {
+    stroke: var(--nn-line);
+    stroke-width: 0.6;
+}
+
+.explained__cell.is-positive {
+    fill: var(--nn-active);
+}
+
+.explained__cell.is-negative {
+    fill: var(--nn-ink);
+}
+
+.explained__node {
+    fill: var(--nn-active);
+    stroke: var(--nn-line);
+    stroke-width: 1;
+}
+
+.explained__particle {
+    fill: var(--nn-active);
+}
+
+.explained__feature {
+    fill: var(--nn-feature);
+}
+
+.explained__ring {
+    fill: none;
+    stroke: var(--nn-feature);
+    stroke-width: 1.5;
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--nn-feature) 45%, transparent));
+}
+
+.explained__diagram .explained__feature-name {
+    fill: var(--nn-feature);
+    stroke: var(--nn-surface);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font-family: Verdana, Geneva, sans-serif;
+}
+
+.explained__bar {
+    fill: var(--nn-line);
+}
+
+.explained__bar.is-winner {
+    fill: var(--nn-active);
+}
+
+/* The button keeps the width of its longest label: every label is there, the current one on top. */
+.explained__action {
+    display: inline-grid;
+    justify-items: center;
+}
+
+.explained__action > * {
+    grid-area: 1 / 1;
+}
+
+.explained__action-sizer {
+    visibility: hidden;
+}
+
+.explained__track {
+    fill: var(--nn-line);
+}
+
+.explained__diagram .explained__output.is-winner {
+    fill: var(--nn-active);
+    font-weight: 700;
+}
+
+.explained__diagram .explained__answer {
+    fill: var(--nn-active);
+    font-weight: 700;
+}
+
+.explained__caption {
+    display: grid;
+    max-width: 620px;
+    margin: 16px auto 0;
+}
+
+.explained__caption > * {
+    grid-area: 1 / 1;
+}
+
+.explained__caption-sizer {
+    visibility: hidden;
+}
+
+/* A new caption fades in, so the text doesn't snap. */
+.explained__caption-text {
+    animation: explained-fade 0.4s ease;
+}
+
+@keyframes explained-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+.explained__controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px 28px;
+    margin-top: 12px;
+}
+
+.explained__steps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* A step is a word; the line under it fills up while it plays. */
+.explained__step {
+    position: relative;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: var(--nn-ink);
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.explained__step::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3px;
+    height: 2px;
+    background: var(--nn-active);
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
+}
+
+.explained__step:hover,
+.explained__step[aria-current] {
+    color: inherit;
+}
+
+.a11y-high-contrast #root .explained__step {
+    border: 0 !important;
+}
+
+.a11y-high-contrast #root .explained__step[aria-current] {
+    color: #ffd800 !important;
+}
+
+.explained__note {
+    max-width: 620px;
+    margin: 40px auto 0;
+    color: var(--nn-ink);
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .explained__edges,
+    .explained__part {
+        transition: none;
+    }
+
+    .explained__caption-text,
+    .explained__diagram,
+    .explained__cursor,
+    .explained__spinner::before,
+    .explained__console .explained__idea {
+        animation: none;
+    }
+}
