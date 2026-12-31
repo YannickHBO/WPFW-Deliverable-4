@@ -133,6 +133,7 @@ const START = [0, 3200, 4600, 9000, 11200];
 const END = [3200, 4600, 9000, 11200, 12400];
 const FEATURE = 4;
 const REWIND = 5;
+const HURRY = 6; // forward through what is left of a step, after "Next" or a later step is clicked
 /* The swap has a clock of its own, so it can play while the main one stands still or rewinds. */
 const SWAP_TIME = 2000;
 const STEP = 500; // one layer further, during the swap
@@ -310,10 +311,10 @@ const getNoMotion = () =>
 
 /**
  * A clock that moves to `target` from wherever it is: forward at `forward` times real time, back REWIND times as fast,
- * so a step never jumps. Without animations it is at the target at once. `restart` (a new value) starts it again after
- * `reset` put it somewhere else.
+ * so a step never jumps. Before `hurry` it goes forward HURRY times as fast. Without animations it is at the target at
+ * once. `restart` (a new value) starts it again after `reset` put it somewhere else.
  */
-function useClock(target, initial, noMotion, { forward = 1, restart } = {}) {
+function useClock(target, initial, noMotion, { forward = 1, hurry = -Infinity, restart } = {}) {
   const [time, setTime] = useState(noMotion ? target : initial);
   const current = useRef(time);
   useEffect(() => {
@@ -324,14 +325,15 @@ function useClock(target, initial, noMotion, { forward = 1, restart } = {}) {
       last = now;
       const at = current.current;
       const next = noMotion ? target
-        : at < target ? Math.min(target, at + elapsed * forward) : Math.max(target, at - elapsed * REWIND);
+        : at < target ? Math.min(target, at + elapsed * (at < hurry ? HURRY : forward))
+          : Math.max(target, at - elapsed * REWIND);
       current.current = next;
       setTime(next);
       if (next !== target) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, noMotion, forward, restart]);
+  }, [target, noMotion, forward, hurry, restart]);
   const reset = (value) => {
     current.current = value;
     setTime(value);
@@ -347,10 +349,11 @@ export default function ExplainedPage() {
   const [which, setWhich] = useState(0);
   const sentence = SENTENCES[which];
   // It plays every step by itself, the feature included, and waits at the end of each until its caption can be read.
-  // Without animations it waits at the first step. Picking a step stops it; "Next" only skips the wait.
+  // Without animations it waits at the first step. Picking a step stops it; "Next" goes on at once and keeps it playing.
   const [auto, setAuto] = useState(!noMotion);
   const [target, setTarget] = useState(END[0] - 1);
-  const [time, resetTime] = useClock(target, -500, noMotion, { restart: which });
+  const [hurry, setHurry] = useState(-Infinity);
+  const [time, resetTime] = useClock(target, -500, noMotion, { hurry, restart: which });
   const [swap, setSwap] = useState({ from: 'base', to: 'base', quiet: false });
   const [swapTime, resetSwap] = useClock(SWAP_TIME, SWAP_TIME, noMotion, { forward: swap.quiet ? 3 : 1, restart: swap });
   const [focus, setFocus] = useState(null);
@@ -358,7 +361,6 @@ export default function ExplainedPage() {
   const rewinding = time > target;
   const shown = rewinding ? phaseAt(target) : phase; // caption and button already follow where it is going back to
   const swapped = swap.to === 'swapped';
-  const [first, second] = sentence.features;
 
   // Playing by itself, each step waits at its end until its caption can be read: the reading time, less the time the
   // caption was already on screen while the step played. The wait has a clock of its own, so the step's underline
@@ -394,15 +396,20 @@ export default function ExplainedPage() {
     setTarget(END[0] - 1);
     setAuto(!noMotion);
     setHold({ step: -1, length: 0 });
+    setHurry(-Infinity);
   }
 
-  /** To the end of a step: further plays it, back rewinds. Before the feature, a swapped feature quietly goes back. */
+  /**
+   * To the end of a step: further plays it, back rewinds. What is left before that step is run through quickly, so
+   * "Next" responds at once, also halfway through a step. Before the feature, a swapped feature quietly goes back.
+   */
   function go(to) {
+    setHurry(to > shown ? START[to] : -Infinity);
     if (to < FEATURE && swapped) {
       setSwap({ from: 'swapped', to: 'base', quiet: true });
       resetSwap(0);
     }
-    setHold({ step: -1, length: 0 }); // "Next" skips the wait
+    setHold({ step: -1, length: 0 }); // no waiting for the caption of the step it leaves
     setTarget(END[to] - 1);
   }
 
@@ -412,9 +419,11 @@ export default function ExplainedPage() {
     resetSwap(0);
   }
 
-  const action = shown < FEATURE ? { label: t('Next', 'Volgende'), onClick: () => go(shown + 1) }
-    : swapped ? { label: t(`Back to “${first}”`, `Terug naar “${first}”`), onClick: toggle, pressed: true }
-      : { label: t(`Try “${second}”`, `Probeer “${second}”`), onClick: toggle, pressed: false };
+  // One button, always as wide as its longest label: "Next" until the feature, then a toggle that swaps the feature
+  // (pressed while swapped). The caption and the console say what is in its place.
+  const labels = { next: t('Next', 'Volgende'), swap: t('Swap feature', 'Wissel feature') };
+  const action = shown < FEATURE ? { label: labels.next, onClick: () => go(shown + 1) }
+    : { label: labels.swap, onClick: toggle, pressed: swapped };
   // Once it no longer plays by itself, hovering a step shows that step's caption.
   const browsing = (!auto || target === END[FEATURE] - 1) && !rewinding;
   const told = browsing && focus !== null ? focus : shown;
@@ -486,8 +495,11 @@ export default function ExplainedPage() {
               </li>
             ))}
           </ol>
-          <button type="button" className="button" aria-pressed={action.pressed} onClick={action.onClick}>
-            {action.label}
+          <button type="button" className="button explained__action" aria-pressed={action.pressed} onClick={action.onClick}>
+            {Object.values(labels).map((label) => (
+              <span key={label} className="explained__action-sizer" aria-hidden="true">{label}</span>
+            ))}
+            <span>{action.label}</span>
           </button>
         </div>
       </section>

@@ -6333,6 +6333,20 @@ body.theme-dark .explained__titlebar {
     fill: var(--nn-active);
 }
 
+/* The button keeps the width of its longest label: every label is there, the current one on top. */
+.explained__action {
+    display: inline-grid;
+    justify-items: center;
+}
+
+.explained__action > * {
+    grid-area: 1 / 1;
+}
+
+.explained__action-sizer {
+    visibility: hidden;
+}
+
 .explained__track {
     fill: var(--nn-line);
 }
