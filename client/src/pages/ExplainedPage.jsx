@@ -13,8 +13,9 @@ const LINKS_HERE = /(^|[\s(])\/explained\b|yannickvanvulpen\.com\/explained\b/m;
  * One diagram that plays by itself, drawn as a transformer: every token becomes a strip of numbers, in each layer the
  * tokens take in information from earlier tokens (attention, the curved lines) and their numbers are rewritten, and the
  * last token's numbers give the probabilities for the next one. Last it shows a feature, a pattern over some of the
- * last token's numbers, and the button replaces it with another one, as Anthropic did with Claude. Everything is drawn from two clocks, so the same picture comes back for every moment; with animations
- * off each step jumps straight to its end.
+ * last token's numbers, and the button replaces it with another one, as Anthropic did with Claude. Everything is drawn
+ * from the clock, so the same picture comes back for every moment; the swap and the wait after a step have clocks of
+ * their own. With animations off each step jumps straight to its end.
  * The weights and activations are made up, from a fixed seed so the picture is the same on every visit.
  */
 
@@ -34,7 +35,7 @@ const SENTENCES = [
     id: 'legs',
     label: ['Legs', 'Poten'],
     text: 'The number of legs on the animal that spins webs is',
-    reads: ['The number of legs on an ', 'ant', ' is …'],
+    idea: 'the animal that spins webs', // the words the model makes its first feature of
     tokens: ['The', 'number', 'of', 'legs', 'on', 'the', 'animal', 'that', 'spins', 'webs', 'is'],
     outputs: ['8', 'eight', '6', 'six'],
     probabilities: { base: [0.68, 0.17, 0.09, 0.03], swapped: [0.06, 0.02, 0.7, 0.17] },
@@ -54,7 +55,7 @@ const SENTENCES = [
     id: 'dallas',
     label: ['Dallas', 'Dallas'],
     text: 'The capital of the state containing Dallas is',
-    reads: ['The capital of ', 'California', ' is …'],
+    idea: 'the state containing Dallas',
     tokens: ['The', 'capital', 'of', 'the', 'state', 'containing', 'Dallas', 'is'],
     outputs: ['Austin', 'Houston', 'Sacramento', 'Texas'],
     probabilities: { base: [0.71, 0.09, 0.02, 0.1], swapped: [0.04, 0.02, 0.74, 0.05] },
@@ -74,7 +75,7 @@ const SENTENCES = [
     id: 'small',
     label: ['Small', 'Klein'],
     text: 'The opposite of small is',
-    reads: ['A ', 'synonym', ' of small is …'],
+    idea: null, // the feature is the task itself
     tokens: ['The', 'opposite', 'of', 'small', 'is'],
     outputs: ['big', 'large', 'little', 'tiny'],
     probabilities: { base: [0.64, 0.27, 0.02, 0.01], swapped: [0.03, 0.02, 0.61, 0.24] },
@@ -874,9 +875,10 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
 /**
  * The console, like a terminal session with a model: the prompt is typed after ">>>", a spinner turns while the model
  * works, the answer is printed below it and a new ">>>" waits for the next prompt. With a feature replaced, a comment
- * under the prompt says how the model now reads it. An invisible copy with every line keeps the console at its full
- * height, so the page never moves; the spare room is at the bottom, as in a terminal. Untyped text is there but
- * invisible, so a line doesn't wrap differently while it is typed. A screen reader gets the whole text at once.
+ * under the prompt says what was swapped: not words of the prompt, but the idea the model made of them. An invisible
+ * copy with every line keeps the console at its full height, so the page never moves; the spare room is at the bottom,
+ * as in a terminal. Untyped text is there but invisible, so a line doesn't wrap differently while it is typed. A screen
+ * reader gets the whole text at once.
  */
 function Console({ sentence, time, swap, swapTime }) {
   const t = useT();
@@ -887,12 +889,12 @@ function Console({ sentence, time, swap, swapTime }) {
   const answer = sentence.outputs[best];
   const typedAnswer = Math.ceil(answer.length * typed);
   const swapped = swap.to === 'swapped';
-  const reads = <>{sentence.reads[0]}<strong>{sentence.reads[1]}</strong>{sentence.reads[2]}</>;
+  const [first, second] = sentence.features;
   const cursor = <span className="explained__cursor" />;
   const mark = <span className="explained__mark">&gt;&gt;&gt;</span>;
   const comment = (
-    <p className="explained__reads">
-      # <span lang={t('en', 'nl')}>{t('reads as', 'leest als')}</span>: {reads}
+    <p className="explained__idea">
+      # {sentence.idea && <>{sentence.idea} = </>}{first} → <strong>{second}</strong>
     </p>
   );
 
@@ -900,7 +902,7 @@ function Console({ sentence, time, swap, swapTime }) {
     <div className="explained__console">
       <p className="is-visually-hidden">
         {t('Prompt', 'Prompt')}: <span lang="en">{prompt}</span>
-        {swapped && <> {t('Reads as', 'Leest als')}: <span lang="en">{reads}</span></>}
+        {swapped && <> {t('Swapped feature', 'Gewisselde feature')}: <span lang="en">{first}</span> {t('replaced by', 'vervangen door')} <span lang="en">{second}</span>.</>}
         {typed > 0 && <> {t('Answer', 'Antwoord')}: <span lang="en">{answer}</span></>}
       </p>
       <div className="explained__titlebar" aria-hidden="true">{t('language model', 'taalmodel')}</div>

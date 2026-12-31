@@ -6198,12 +6198,12 @@ body.theme-dark .explained__titlebar {
 }
 
 /* How the model reads the prompt once its feature is replaced: a comment that fades in under the prompt. */
-.explained__console .explained__reads {
+.explained__console .explained__idea {
     color: #94a3b8;
     animation: explained-fade 0.4s ease;
 }
 
-.explained__reads strong {
+.explained__idea strong {
     color: #b3a5f5;
 }
 
@@ -6460,7 +6460,7 @@ body.theme-dark .explained__titlebar {
     .explained__diagram,
     .explained__cursor,
     .explained__spinner::before,
-    .explained__console .explained__reads {
+    .explained__console .explained__idea {
         animation: none;
     }
 }
