@@ -6272,6 +6272,16 @@ body.theme-dark .explained__titlebar {
     opacity: 0.3;
 }
 
+.explained__edges path {
+    fill: none;
+}
+
+/* Attention: what a token takes in from an earlier one. */
+.explained__edges .is-attention {
+    stroke: var(--nn-active);
+    stroke-width: 1.2;
+}
+
 .explained__cell {
     stroke: var(--nn-line);
     stroke-width: 0.6;

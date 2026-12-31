@@ -4,9 +4,10 @@ import { useT } from '../language.js';
 
 /*
  * /explained: a sentence followed through a language model, to go with the blog post on mechanistic interpretability.
- * One diagram that plays by itself: the tokens appear, become numbers, the signal travels through the layers as dots,
- * and the answer comes out. "Look inside" shows a feature, and the button replaces it with another one, as Anthropic did
- * with Claude. Everything is drawn from two clocks, so the same picture comes back for every moment; with animations
+ * One diagram that plays by itself, drawn as a transformer: every token becomes a strip of numbers, in each layer the
+ * tokens take in information from earlier tokens (attention, the curved lines) and their numbers are rewritten, and the
+ * last token's numbers give the probabilities for the next one. Last it shows a feature, a pattern over some of the
+ * last token's numbers, and the button replaces it with another one, as Anthropic did with Claude. Everything is drawn from two clocks, so the same picture comes back for every moment; with animations
  * off each step jumps straight to its end.
  * The weights and activations are made up, from a fixed seed so the picture is the same on every visit.
  */
@@ -15,9 +16,11 @@ import { useT } from '../language.js';
  * The sentences, each with the feature an experiment by Anthropic swapped:
  * - legs: "A global workspace in language models" (2026): "spider" lights up; with "ant" in its place the answer is 6.
  * - Dallas: "On the Biology of a Large Language Model" (March 2025, Claude 3.5 Haiku): "Fact: the capital of the state
- *   containing Dallas is" gives Austin; Texas swapped for California gives Sacramento.
+ *   containing Dallas is" gives Austin; Texas swapped for California gives Sacramento. Here without the "Fact:" in front,
+ *   which only tells the model a fact is coming.
  * - small: the same paper: 'The opposite of "small" is "' gives big; with the synonym features in the place of the
  *   antonym ones the model gives "a language-appropriate synonym". The paper names no word: "little" is our example.
+ *   Here without the quotes, which only make the model answer with one word between them.
  * The probabilities are made up; only the winners follow the papers.
  */
 const SENTENCES = [
@@ -30,52 +33,55 @@ const SENTENCES = [
     outputs: ['8', 'eight', '6', 'six'],
     probabilities: { base: [0.68, 0.17, 0.09, 0.03], swapped: [0.06, 0.02, 0.7, 0.17] },
     features: ['spider', 'ant'],
+    attention: [[9, 8], [6, 8, 9], [3, 1], [3, 1]], // webs, spins → the animal → legs, number
     seed: 11,
     feature: [
-      <>One point stands for a concept, a <strong>feature</strong>: &ldquo;spider&rdquo;, although that word isn&apos;t in the sentence.</>,
-      <>Eén punt staat voor een begrip, een <strong>feature</strong>: &ldquo;spider&rdquo; (spin), hoewel dat woord niet in de zin staat.</>
+      <>On its way, the model works out that the animal is a spider, although that word is nowhere in the prompt. That idea is a pattern over many numbers at once: a <strong>feature</strong>.</>,
+      <>Onderweg bedenkt het model zelf dat het dier een spin is, hoewel dat woord nergens in de prompt staat. Dat idee is een patroon over veel getallen tegelijk: een <strong>feature</strong>.</>
     ],
     swapped: [
-      <>With &ldquo;ant&rdquo; in its place the answer becomes 6: the model really uses the <strong>feature</strong>.</>,
-      <>Met &ldquo;ant&rdquo; (mier) op zijn plek wordt het antwoord 6: het model gebruikt de <strong>feature</strong> echt.</>
+      <>With the pattern for &ldquo;ant&rdquo; in its place the answer becomes 6: the model really uses the <strong>feature</strong>.</>,
+      <>Met het patroon voor &ldquo;ant&rdquo; (mier) op zijn plek wordt het antwoord 6: het model gebruikt de <strong>feature</strong> echt.</>
     ]
   },
   {
     id: 'dallas',
     label: ['Dallas', 'Dallas'],
-    text: 'Fact: the capital of the state containing Dallas is',
-    reads: ['Fact: the capital of ', 'California', ' is …'],
-    tokens: ['Fact', ':', 'the', 'capital', 'of', 'the', 'state', 'containing', 'Dallas', 'is'],
+    text: 'The capital of the state containing Dallas is',
+    reads: ['The capital of ', 'California', ' is …'],
+    tokens: ['The', 'capital', 'of', 'the', 'state', 'containing', 'Dallas', 'is'],
     outputs: ['Austin', 'Houston', 'Sacramento', 'Texas'],
     probabilities: { base: [0.71, 0.09, 0.02, 0.1], swapped: [0.04, 0.02, 0.74, 0.05] },
     features: ['Texas', 'California'],
+    attention: [[6], [6, 4], [1, 4], [1]], // Dallas → the state → capital
     seed: 23,
     feature: [
-      <>One point stands for &ldquo;Texas&rdquo;: a <strong>feature</strong> for a step the model takes in between. Dallas, so Texas, so Austin.</>,
-      <>Eén punt staat voor &ldquo;Texas&rdquo;: een <strong>feature</strong> voor een tussenstap die het model zelf zet. Dallas, dus Texas, dus Austin.</>
+      <>Before it answers, the model works out that Dallas lies in Texas; nobody wrote that down. That idea is a pattern over many numbers at once: a <strong>feature</strong>.</>,
+      <>Voor het antwoordt, bedenkt het model zelf dat Dallas in Texas ligt; dat staat nergens. Dat idee is een patroon over veel getallen tegelijk: een <strong>feature</strong>.</>
     ],
     swapped: [
-      <>With &ldquo;California&rdquo; in its place the answer becomes Sacramento: the model really takes that step.</>,
-      <>Met &ldquo;California&rdquo; op zijn plek wordt het antwoord Sacramento: het model zet die stap echt.</>
+      <>With the pattern for &ldquo;California&rdquo; in its place the answer becomes Sacramento: the model really takes that step.</>,
+      <>Met het patroon voor &ldquo;California&rdquo; op zijn plek wordt het antwoord Sacramento: het model zet die stap echt.</>
     ]
   },
   {
     id: 'small',
     label: ['Small', 'Klein'],
-    text: 'The opposite of "small" is "',
-    reads: ['A ', 'synonym', ' of "small" is "…'],
-    tokens: ['The', 'opposite', 'of', '"', 'small', '"', 'is', '"'],
+    text: 'The opposite of small is',
+    reads: ['A ', 'synonym', ' of small is …'],
+    tokens: ['The', 'opposite', 'of', 'small', 'is'],
     outputs: ['big', 'large', 'little', 'tiny'],
     probabilities: { base: [0.64, 0.27, 0.02, 0.01], swapped: [0.03, 0.02, 0.61, 0.24] },
     features: ['opposite', 'synonym'],
+    attention: [[3], [1, 3], [1], [3]], // small, opposite
     seed: 37,
     feature: [
-      <>One point stands for what to do with the word, apart from the word itself: a <strong>feature</strong> for &ldquo;opposite&rdquo;.</>,
-      <>Eén punt staat voor wat er met het woord moet gebeuren, los van het woord zelf: een <strong>feature</strong> voor &ldquo;opposite&rdquo; (tegendeel).</>
+      <>The model has to work out what to do with &ldquo;small&rdquo;: give its opposite. That task is a pattern over many numbers at once: a <strong>feature</strong>.</>,
+      <>Het model moet bedenken wat het met &ldquo;small&rdquo; moet doen: het tegendeel geven. Die opdracht is een patroon over veel getallen tegelijk: een <strong>feature</strong>.</>
     ],
     swapped: [
-      <>With &ldquo;synonym&rdquo; in its place the answer becomes a word with the same meaning: the model really uses the <strong>feature</strong>.</>,
-      <>Met &ldquo;synonym&rdquo; op zijn plek wordt het antwoord een woord met dezelfde betekenis: het model gebruikt de <strong>feature</strong> echt.</>
+      <>With the pattern for &ldquo;synonym&rdquo; in its place the answer becomes a word with the same meaning: the model really uses the <strong>feature</strong>.</>,
+      <>Met het patroon voor &ldquo;synonym&rdquo; op zijn plek wordt het antwoord een woord met dezelfde betekenis: het model gebruikt de <strong>feature</strong> echt.</>
     ]
   }
 ];
@@ -99,8 +105,8 @@ const PHASES = [
   {
     label: ['Layers', 'Lagen'],
     text: () => [
-      <>The numbers flow through <strong>layers</strong>. Every line is a <strong>weight</strong>, learned in training; what a point passes on is its <strong>activation</strong>.</>,
-      <>De getallen stromen door <strong>lagen</strong>. Elke lijn is een <strong>gewicht</strong>, geleerd tijdens de training; wat een punt doorgeeft is zijn <strong>activatie</strong>.</>
+      <>In each <strong>layer</strong> a token first takes in information from earlier tokens through <strong>attention</strong> (the curved lines), then its numbers are rewritten. How is set by <strong>weights</strong> learned in training; the numbers themselves are <strong>activations</strong>.</>,
+      <>In elke <strong>laag</strong> haalt een token eerst informatie op bij eerdere tokens via <strong>attention</strong> (de gebogen lijnen), daarna worden zijn getallen herschreven. Hoe, ligt vast in <strong>gewichten</strong> die tijdens de training zijn geleerd; de getallen zelf zijn <strong>activaties</strong>.</>
     ]
   },
   {
@@ -108,8 +114,8 @@ const PHASES = [
     text: (sentence) => {
       const answer = sentence.outputs[winner(sentence, 'base')];
       return [
-        <>The last layer gives every possible next token a <strong>probability</strong>. &ldquo;{answer}&rdquo; wins and is added to the sentence.</>,
-        <>De laatste laag geeft elk mogelijk volgend token een <strong>kans</strong>. &ldquo;{answer}&rdquo; wint en komt achter de zin.</>
+        <>From the last token&apos;s numbers, every token the model knows gets a <strong>probability</strong> to come next. It picks one by those odds, usually the likeliest: &ldquo;{answer}&rdquo;.</>,
+        <>Uit de getallen van het laatste token krijgt elk token dat het model kent een <strong>kans</strong> om te volgen. Het kiest er een naar die kansen, meestal de waarschijnlijkste: &ldquo;{answer}&rdquo;.</>
       ];
     }
   },
@@ -133,31 +139,31 @@ const STEP = 500; // one layer further, during the swap
 /* What hovering a step brings out in the diagram. */
 const PARTS = ['tokens', 'embedding', 'layers', 'prediction', 'feature'];
 
-/* Two drawings of the same model: wide for a screen, narrow (fewer layers and points) for a phone. The rows are for the
-   longest sentence; a shorter one is centred. Per sentence, the two feature points (the first, and what replaces it). */
+/* Two drawings of the same model: wide for a screen, narrow (fewer layers and numbers) for a phone. The rows are for
+   the longest sentence; a shorter one is centred. Each token has a strip of numbers per column: the embedding, then
+   one per layer. A feature is a pattern over some of the last token's numbers in one layer: per drawing the numbers of
+   the first concept and of the one that replaces it. They share some, as features in a real model do. */
 const WIDE = {
   width: 960, height: 400, font: 16, label: 12, output: 14,
   tokenX: 120, rowTop: 44, rowGap: 30, rows: 11,
-  strip: { x: 132, cells: 6, size: 9, gap: 2 },
-  layers: [290, 400, 510, 620], nodes: 10, nodeTop: 56, nodeGap: 32, radius: 8,
-  featureLayer: 2, featureNodes: [[3, 6], [5, 2], [7, 4]],
-  out: { x: 720, top: 140, gap: 40, labelX: 736, barX: 836, barDy: -3, barMax: 80, percentX: 958, percentDy: 0 },
+  strip: { x: 132, cells: 8, size: 7, gap: 1 }, columnGap: 66,
+  layers: 4, featureLayer: 2, patterns: [[0, 2, 3, 6], [1, 2, 5, 6]], radius: 8,
+  out: { x: 750, top: 140, gap: 40, labelX: 766, barX: 862, barDy: -3, barMax: 56, percentX: 958, percentDy: 0 },
   particles: 30
 };
 const NARROW = {
-  width: 400, height: 420, font: 14, label: 13, output: 12,
+  width: 400, height: 420, font: 14, label: 13, output: 11,
   tokenX: 90, rowTop: 44, rowGap: 30, rows: 11,
-  strip: { x: 98, cells: 4, size: 7, gap: 2 },
-  layers: [180, 230, 280], nodes: 8, nodeTop: 60, nodeGap: 40, radius: 7,
-  featureLayer: 1, featureNodes: [[2, 5], [4, 1], [6, 3]],
-  out: { x: 312, top: 130, gap: 56, labelX: 326, barX: 326, barDy: 10, barMax: 44, percentX: 398, percentDy: 13 },
+  strip: { x: 98, cells: 6, size: 5, gap: 1 }, columnGap: 16,
+  layers: 3, featureLayer: 1, patterns: [[0, 2, 4], [1, 2, 5]], radius: 6,
+  out: { x: 314, top: 130, gap: 56, labelX: 326, barX: 326, barDy: 10, barMax: 44, percentX: 398, percentDy: 13 },
   narrow: true,
   particles: 20
 };
 
 const MODELS = {
-  wide: SENTENCES.map((sentence, index) => build(WIDE, sentence, index)),
-  narrow: SENTENCES.map((sentence, index) => build(NARROW, sentence, index))
+  wide: SENTENCES.map((sentence) => build(WIDE, sentence)),
+  narrow: SENTENCES.map((sentence) => build(NARROW, sentence))
 };
 
 /** A small seeded random generator (mulberry32): the same "random" model on every visit. */
@@ -171,62 +177,78 @@ function seeded(seed) {
   };
 }
 
-/** Positions, weights, activations and the paths of the dots, computed once per drawing and sentence. */
-function build(g, sentence, which) {
+/** A function, not a const: MODELS above is built while the module loads. */
+function clampSigned(value) {
+  return Math.max(-1, Math.min(1, value));
+}
+
+/** Positions, lines, numbers and the paths of the dots, computed once per drawing and sentence. */
+function build(g, sentence) {
   const random = seeded(sentence.seed);
-  const top = g.rowTop + ((g.rows - sentence.tokens.length) * g.rowGap) / 2;
+  const count = sentence.tokens.length;
+  const last = count - 1;
+  const top = g.rowTop + ((g.rows - count) * g.rowGap) / 2;
   const rowY = (index) => top + index * g.rowGap;
-  const stripEnd = g.strip.x + g.strip.cells * (g.strip.size + g.strip.gap) - g.strip.gap;
-  const columns = [
-    sentence.tokens.map((_, index) => ({ x: stripEnd + 3, y: rowY(index), r: 0 })),
-    ...g.layers.map((x) => Array.from({ length: g.nodes }, (_, index) => ({ x, y: g.nodeTop + index * g.nodeGap, r: g.radius }))),
-    sentence.outputs.map((_, index) => ({ x: g.out.x, y: g.out.top + index * g.out.gap, r: g.radius }))
-  ];
-  const last = g.layers.length;
-  const featureNodes = g.featureNodes[which];
-  const featureOut = g.featureLayer + 1;
+  const stripWidth = g.strip.cells * (g.strip.size + g.strip.gap) - g.strip.gap;
+  const columnX = (column) => g.strip.x + column * (stripWidth + g.columnGap);
+  const outputY = (index) => g.out.top + index * g.out.gap;
 
-  // The lines between two columns, shortened to the edge of each point.
-  const edges = columns.slice(1).map((to, k) => {
+  // The lines into each layer. Every token keeps its own numbers (a straight line) and, through attention, takes in
+  // some of what earlier tokens hold (a curve). Never from a later token: a model reads from left to right. The last
+  // token, the one that predicts, looks at the words of the sentence that matter.
+  const edges = Array.from({ length: g.layers }, (_, k) => {
     const list = [];
-    columns[k].forEach((a, i) => to.forEach((b) => {
-      const chance = k === featureOut && featureNodes.includes(i) ? 0.75 : k === last ? 0.55 : 0.26;
-      if (random() >= chance) return;
-      const length = Math.hypot(b.x - a.x, b.y - a.y);
-      const ux = (b.x - a.x) / length;
-      const uy = (b.y - a.y) / length;
-      list.push({
-        i, x1: a.x + ux * (a.r + 1), y1: a.y + uy * (a.r + 1), x2: b.x - ux * (b.r + 1), y2: b.y - uy * (b.r + 1),
-        weight: 0.15 + 0.3 * random()
-      });
+    for (let to = 0; to < count; to++) {
+      list.push({ from: to, to, weight: 0.3, attention: false });
+      const sources = to === last ? sentence.attention[k] : to > 0 ? [Math.floor(random() * to)] : [];
+      for (const from of sources) {
+        list.push({ from, to, weight: to === last ? 0.9 : 0.15 + 0.25 * random(), attention: true });
+      }
+    }
+    return list.map((edge) => ({
+      ...edge, x1: columnX(k) + stripWidth + 2, y1: rowY(edge.from), x2: columnX(k + 1) - 2, y2: rowY(edge.to)
     }));
-    return list;
   });
+  // From the last token's final numbers to the possible next tokens.
+  edges.push(sentence.outputs.map((_, index) => ({
+    from: last, to: index, weight: 0.4, attention: false,
+    x1: columnX(g.layers) + stripWidth + 2, y1: rowY(last), x2: g.out.x - g.radius - 2, y2: outputY(index)
+  })));
 
-  const dots = (list) => Array.from({ length: g.particles }, () => ({
-    edge: list[Math.floor(random() * list.length)],
-    delay: random() * 0.4
-  }));
+  // The dots: more of them on the stronger lines.
+  const pick = (list) => {
+    let left = random() * list.reduce((sum, edge) => sum + edge.weight, 0);
+    return list.find((edge) => (left -= edge.weight) < 0) ?? list.at(-1);
+  };
+  const dots = (list) => Array.from({ length: g.particles }, () => ({ edge: pick(list), delay: random() * 0.4 }));
   const particles = edges.map(dots);
-  const swapParticles = {
-    base: dots(edges[featureOut].filter((edge) => edge.i === featureNodes[0])),
-    swapped: dots(edges[featureOut].filter((edge) => edge.i === featureNodes[1]))
-  };
+  // During a swap the change runs along the last token's own line, from the feature on.
+  const swapParticles = edges.map((list, k) => dots(k < g.layers ? list.filter((edge) => edge.from === last && edge.to === last) : list));
 
-  const layer = () => Array.from({ length: g.nodes }, () => 0.08 + 0.9 * random() ** 1.7);
-  const base = g.layers.map(layer);
-  const other = g.layers.map(layer);
-  const withFeature = (values, first, second) =>
-    values.map((value, index) => (index === featureNodes[0] ? first : index === featureNodes[1] ? second : value * 0.6));
-  const levels = {
-    base: base.map((values, k) => (k === g.featureLayer ? withFeature(values, 1, 0.06) : values)),
-    swapped: base.map((values, k) => (k === g.featureLayer ? withFeature(values, 0.06, 1) : k > g.featureLayer ? other[k] : values))
-  };
-
+  // The numbers per column, token and position: the embedding, then each layer rewrites part of them. A real model also
+  // keeps one list of numbers per token and changes it in every layer.
   const embedding = sentence.tokens.map(() => Array.from({ length: g.strip.cells }, () =>
     (random() < 0.5 ? -1 : 1) * (0.15 + 0.85 * random())));
+  const base = [embedding];
+  for (let k = 0; k < g.layers; k++) {
+    base.push(base.at(-1).map((values) => values.map((value) => clampSigned(value + (random() - 0.5) * 1.2))));
+  }
+  // In the feature's layer the last token carries the pattern of its concept: those numbers high, the other
+  // concept's low. The replacement changes only the last token, from that layer on.
+  const [first, second] = g.patterns;
+  const feature = g.featureLayer + 1;
+  const withPattern = (values, on, off) =>
+    values.map((value, index) => (on.includes(index) ? 0.8 + 0.2 * random() : off.includes(index) ? 0.05 : value));
+  base[feature][last] = withPattern(base[feature][last], first, second);
+  const numbers = {
+    base,
+    swapped: base.map((column, c) => (c < feature ? column : column.map((values, row) => {
+      if (row !== last) return values;
+      return c === feature ? withPattern(values, second, first) : values.map(() => (random() - 0.5) * 2);
+    })))
+  };
 
-  return { g, sentence, rowY, stripEnd, columns, edges, particles, swapParticles, levels, embedding, featureNodes };
+  return { g, sentence, last, rowY, stripWidth, columnX, outputY, edges, particles, swapParticles, numbers };
 }
 
 const clamp = (value) => Math.min(1, Math.max(0, value));
@@ -315,8 +337,8 @@ export default function ExplainedPage() {
   const noMotion = useSyncExternalStore(subscribeMotion, getNoMotion);
   const [which, setWhich] = useState(0);
   const sentence = SENTENCES[which];
-  // It plays by itself up to the answer; without animations it waits at the first step.
-  const [target, setTarget] = useState(noMotion ? END[0] - 1 : END[3] - 1);
+  // It plays every step by itself, the feature included; without animations it waits at the first step.
+  const [target, setTarget] = useState(noMotion ? END[0] - 1 : END[FEATURE] - 1);
   const [time, resetTime] = useClock(target, -500, noMotion, { restart: which });
   const [swap, setSwap] = useState({ from: 'base', to: 'base', quiet: false });
   const [swapTime, resetSwap] = useClock(SWAP_TIME, SWAP_TIME, noMotion, { forward: swap.quiet ? 3 : 1, restart: swap });
@@ -335,7 +357,7 @@ export default function ExplainedPage() {
     setSwap({ from: 'base', to: 'base', quiet: false });
     resetSwap(SWAP_TIME);
     resetTime(noMotion ? END[0] - 1 : -500);
-    setTarget(noMotion ? END[0] - 1 : END[3] - 1);
+    setTarget(noMotion ? END[0] - 1 : END[FEATURE] - 1);
   }
 
   /** To the end of a step: further plays it, back rewinds. Before the feature, a swapped feature quietly goes back. */
@@ -353,10 +375,9 @@ export default function ExplainedPage() {
     resetSwap(0);
   }
 
-  const action = shown < 3 ? { label: t('Next', 'Volgende'), onClick: () => go(shown + 1) }
-    : shown === 3 ? { label: t('Look inside', 'Kijk erin'), onClick: () => go(FEATURE) }
-      : swapped ? { label: t(`Back to “${first}”`, `Terug naar “${first}”`), onClick: toggle, pressed: true }
-        : { label: t(`Try “${second}”`, `Probeer “${second}”`), onClick: toggle, pressed: false };
+  const action = shown < FEATURE ? { label: t('Next', 'Volgende'), onClick: () => go(shown + 1) }
+    : swapped ? { label: t(`Back to “${first}”`, `Terug naar “${first}”`), onClick: toggle, pressed: true }
+      : { label: t(`Try “${second}”`, `Probeer “${second}”`), onClick: toggle, pressed: false };
   const caption = shown === FEATURE && swapped ? sentence.swapped : PHASES[shown].text(sentence);
 
   return (
@@ -423,68 +444,83 @@ export default function ExplainedPage() {
 
       <p className="explained__note">
         {t(
-          'Simplified: real models have dozens of layers, billions of weights and thousands of numbers per token. The replacements repeat experiments by Anthropic (2025 and 2026).',
-          'Vereenvoudigd: echte modellen hebben tientallen lagen, miljarden gewichten en duizenden getallen per token. Het vervangen herhaalt experimenten van Anthropic (2025 en 2026).'
+          'Smaller than real: real models have dozens of layers, thousands of numbers per token and billions of weights, and a feature usually spreads over far more numbers. The replacements repeat experiments by Anthropic (2025 and 2026).',
+          'Kleiner dan echt: echte modellen hebben tientallen lagen, duizenden getallen per token en miljarden gewichten, en een feature is meestal over veel meer getallen verspreid. Het vervangen herhaalt experimenten van Anthropic (2025 en 2026).'
         )}
       </p>
     </main>
   );
 }
 
+/** A point on a line between two strips: a curve that leaves and arrives level, so attention reads as a bend. */
+function along(edge, t) {
+  const middle = (edge.x1 + edge.x2) / 2;
+  const u = 1 - t;
+  return {
+    x: u * u * u * edge.x1 + 3 * u * u * t * middle + 3 * u * t * t * middle + t * t * t * edge.x2,
+    y: u * u * u * edge.y1 + 3 * u * u * t * edge.y1 + 3 * u * t * t * edge.y2 + t * t * t * edge.y2
+  };
+}
+
 /** The whole model at one moment of the two clocks. The parts are groups, so a hovered step can bring its own out. */
 function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
   const t = useT();
-  const { g, sentence, rowY, stripEnd, columns, edges, particles, swapParticles, levels, embedding, featureNodes } = model;
-  const layerCount = g.layers.length;
+  const { g, sentence, last, rowY, stripWidth, columnX, outputY, edges, particles, swapParticles, numbers } = model;
+  const layerCount = g.layers;
   const featureLayer = g.featureLayer;
+  const featureColumn = featureLayer + 1;
   const span = (START[3] - 400 - START[2]) / layerCount; // one layer, in the first run
+  // The network fills up behind the signal: the lines into a layer appear as its dots set off, the layer's strips once
+  // they are halfway there, and their numbers when they arrive. Before the layers step there are only the embeddings.
   const litAt = (k) => ramp(time, START[2] + (k + 1) * span - 200, 350);
+  const drawn = (k) => smooth(k < layerCount ? ramp(time, START[2] + k * span, span * 0.5) : ramp(time, START[3], 400));
+  const appearAt = (k) => ramp(time, START[2] + k * span + span * 0.4, 300);
+  const outputsShown = ramp(time, START[3] + 400, 300);
 
-  // How far the swap is, per layer after the feature, and for the outputs.
+  // How far the swap is, per layer from the feature on, and for the outputs.
   const swapping = swap.from !== swap.to;
-  const swapAt = (k) => ramp(swapTime, 300 + (k - featureLayer) * STEP - 100, 300);
   const featureMix = ramp(swapTime, 0, 300);
+  const swapAt = (k) => ramp(swapTime, 300 + (k - featureLayer) * STEP - 100, 300);
   const outputMix = ramp(swapTime, 300 + (layerCount - featureLayer) * STEP - 100, 400);
-  const level = (k, index) => {
-    const from = levels[swap.from][k][index];
-    const to = levels[swap.to][k][index];
-    return k < featureLayer ? from : mix(from, to, k === featureLayer ? featureMix : swapAt(k));
+  const value = (column, row, index) => {
+    const from = numbers[swap.from][column][row][index];
+    if (row !== last || column < featureColumn) return from;
+    const to = numbers[swap.to][column][row][index];
+    return mix(from, to, column === featureColumn ? featureMix : swapAt(column - 1));
   };
   const probability = (index) =>
     mix(sentence.probabilities[swap.from][index], sentence.probabilities[swap.to][index], outputMix);
+  // How strongly each concept's pattern is there.
+  const strength = (concept) => mix(swap.from === concept ? 1 : 0, swap.to === concept ? 1 : 0, featureMix);
 
   const dim = ramp(time, START[FEATURE], 400);
   const featureShown = ramp(time, START[FEATURE] + 200, 400);
   const bars = smooth(ramp(time, START[3] + 700, 800));
-
-  // The answer below the sentence, and the line it takes there; during a swap it leaves and comes back.
   const { best, line: answerLine, text: answerText } = answerAt(sentence, time, swap, swapTime);
   const answerY = rowY(sentence.tokens.length) + 4;
-  const bottom = columns.at(-1).at(-1);
-  const curve = `M ${bottom.x} ${bottom.y + g.radius + 6} C ${bottom.x} ${g.height - 6}, ${g.tokenX + 120} ${g.height - 6}, ${g.tokenX + 10} ${answerY}`;
+  const bottom = outputY(sentence.outputs.length - 1);
+  const curve = `M ${g.out.x} ${bottom + g.radius + 6} C ${g.out.x} ${g.height - 6}, ${g.tokenX + 120} ${g.height - 6}, ${g.tokenX + 10} ${answerY}`;
 
   // The dots: per window of a clock, the dots of one set of lines. Only forward: rewinding shows none.
   const windows = moving ? [
-    ...edges.slice(0, layerCount).map((_, k) => ({ k, at: time, start: START[2] + k * span, duration: span })),
+    ...Array.from({ length: layerCount }, (_, k) => ({ k, at: time, start: START[2] + k * span, duration: span })),
     { k: layerCount, at: time, start: START[3], duration: 800 }
   ] : [];
   if (moving && swapping && !swap.quiet) {
     for (let k = featureLayer + 1; k <= layerCount; k++) {
-      windows.push({ k, at: swapTime, start: 300 + (k - featureLayer - 1) * STEP, duration: STEP, first: k === featureLayer + 1 });
+      windows.push({ k, at: swapTime, start: 300 + (k - featureLayer - 1) * STEP, duration: STEP, swap: true });
     }
   }
-  const dots = windows.flatMap(({ k, at, start, duration, first }) => {
+  const dots = windows.flatMap(({ k, at, start, duration, swap: swapDots }) => {
     const local = (at - start) / duration;
     if (local <= 0 || local >= 1) return [];
-    return (first ? swapParticles[swap.to] : particles[k]).flatMap(({ edge, delay }, index) => {
-      const along = (local - delay) / 0.6;
-      if (!edge || along <= 0 || along >= 1) return [];
-      const eased = smooth(along);
+    return (swapDots ? swapParticles : particles)[k].flatMap(({ edge, delay }, index) => {
+      const progress = (local - delay) / 0.6;
+      if (progress <= 0 || progress >= 1) return [];
       return [{
-        key: `${k}-${first ? 's' : ''}${index}`,
-        x: mix(edge.x1, edge.x2, eased),
-        y: mix(edge.y1, edge.y2, eased),
-        shown: Math.min(1, along * 5, (1 - along) * 5)
+        key: `${k}-${swapDots ? 's' : ''}${index}`,
+        ...along(edge, smooth(progress)),
+        shown: Math.min(1, progress * 5, (1 - progress) * 5)
       }];
     });
   });
@@ -493,25 +529,29 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
   // On a phone the words speak for themselves, and "embedding" gets the room above its numbers.
   const labels = [
     !g.narrow && { text: t('tokens', 'tokens'), x: g.tokenX, anchor: 'end' },
-    g.narrow ? { text: 'embedding', x: (g.strip.x + stripEnd) / 2, anchor: 'middle' } : { text: 'embedding', x: g.strip.x, anchor: 'start' },
-    { text: t('layers', 'lagen'), x: (g.layers[0] + g.layers.at(-1)) / 2, anchor: 'middle' },
+    g.narrow ? { text: 'embedding', x: g.strip.x + stripWidth / 2, anchor: 'middle' } : { text: 'embedding', x: g.strip.x, anchor: 'start' },
+    { text: t('layers', 'lagen'), x: (columnX(1) + columnX(layerCount) + stripWidth) / 2, anchor: 'middle' },
     { text: t('prediction', 'voorspelling'), x: g.out.percentX, anchor: 'end' }
   ];
-  const isFeature = (k, index) => k === featureLayer && featureNodes.includes(index);
-  const node = (k, index) => {
-    const value = level(k, index);
-    const feature = isFeature(k, index);
-    const fade = 1 - dim * 0.75 * (feature ? 1 - value : 1);
-    return (
-      <circle
-        className="explained__node"
-        cx={g.layers[k]}
-        cy={columns[k + 1][index].y}
-        r={g.radius}
-        fillOpacity={litAt(k) * value * fade * (feature ? 1 - featureShown : 1)}
-        strokeOpacity={0.9 * fade}
-      />
-    );
+
+  /** One token's strip in one column: an outline per number, filled by its value (aqua above zero, grey below). */
+  const strip = (column, row, shown, filled) => {
+    const fade = column === featureColumn && row === last ? 1 : 1 - dim * 0.6;
+    return numbers.base[column][row].map((_, index) => {
+      const number = value(column, row, index);
+      return (
+        <rect
+          key={`${column}-${row}-${index}`}
+          className={`explained__cell ${number > 0 ? 'is-positive' : 'is-negative'}`}
+          x={columnX(column) + index * (g.strip.size + g.strip.gap)}
+          y={rowY(row) - g.strip.size / 2}
+          width={g.strip.size}
+          height={g.strip.size}
+          fillOpacity={Math.abs(number) * filled * fade}
+          strokeOpacity={0.6 * shown * fade}
+        />
+      );
+    });
   };
 
   return (
@@ -521,8 +561,8 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
       data-focus={focus === null ? undefined : PARTS[focus]}
       role="img"
       aria-label={t(
-        `Diagram: "${sentence.text}" becomes numbers, flows through layers of points and comes out as probabilities for the next token.`,
-        `Diagram: "${sentence.text}" wordt getallen, stroomt door lagen van punten en komt eruit als kansen voor het volgende token.`
+        `Diagram: every token of "${sentence.text}" becomes a row of numbers. In each layer the tokens take in information from earlier tokens and their numbers are rewritten; from the last token's numbers come the probabilities for the next token.`,
+        `Diagram: elk token van "${sentence.text}" wordt een rij getallen. In elke laag halen de tokens informatie op bij eerdere tokens en worden hun getallen herschreven; uit de getallen van het laatste token komen de kansen voor het volgende token.`
       )}
     >
       {labels.map((label, index) => label && (
@@ -541,9 +581,17 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
 
       <g className="explained__part" data-part="layers">
         <g className={`explained__edges${dim > 0 && phase === FEATURE ? ' is-dim' : ''}`}>
-          {edges.map((list, k) => list.map((edge, index) => (
-            <line key={`${k}-${index}`} x1={edge.x1} y1={edge.y1} x2={edge.x2} y2={edge.y2} strokeOpacity={edge.weight} />
-          )))}
+          {edges.map((list, k) => list.map((edge, index) => {
+            const middle = (edge.x1 + edge.x2) / 2;
+            return (
+              <path
+                key={`${k}-${index}`}
+                className={edge.attention ? 'is-attention' : undefined}
+                d={`M ${edge.x1} ${edge.y1} C ${middle} ${edge.y1}, ${middle} ${edge.y2}, ${edge.x2} ${edge.y2}`}
+                strokeOpacity={edge.weight * drawn(k)}
+              />
+            );
+          }))}
         </g>
       </g>
 
@@ -569,82 +617,116 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
       </g>
 
       <g className="explained__part" data-part="embedding">
-        {embedding.map((values, index) => values.map((value, cell) => {
-          const shown = smooth(ramp(time, TYPING + index * 100, 300));
-          const filled = ramp(time, START[1] + index * 60 + cell * 30, 250);
-          return (
-            <rect
-              key={`${index}-${cell}`}
-              className={`explained__cell ${value > 0 ? 'is-positive' : 'is-negative'}`}
-              x={g.strip.x + cell * (g.strip.size + g.strip.gap)}
-              y={rowY(index) - g.strip.size / 2}
-              width={g.strip.size}
-              height={g.strip.size}
-              fillOpacity={Math.abs(value) * filled * (1 - dim * 0.6)}
-              strokeOpacity={0.6 * shown * (1 - dim * 0.6)}
-            />
-          );
-        }))}
+        {sentence.tokens.map((_, row) => strip(
+          0, row, smooth(ramp(time, TYPING + row * 100, 300)), ramp(time, START[1] + row * 60, 400)
+        ))}
       </g>
 
       <g className="explained__part" data-part="layers">
-        {g.layers.map((_, k) => columns[k + 1].map((__, index) => (
-          isFeature(k, index) ? null : <g key={`${k}-${index}`}>{node(k, index)}</g>
+        {Array.from({ length: layerCount }, (_, k) => sentence.tokens.map((__, row) => (
+          <g key={`${k}-${row}`}>{strip(k + 1, row, appearAt(k), litAt(k))}</g>
         )))}
       </g>
 
       <g className="explained__part" data-part="feature">
-        {featureNodes.map((index, order) => (
-          <g key={index}>
-            {node(featureLayer, index)}
-            <Feature
-              node={columns[featureLayer + 1][index]}
-              g={g}
-              value={level(featureLayer, index) * litAt(featureLayer) * featureShown}
-              name={sentence.features[order]}
-            />
-          </g>
-        ))}
+        {['base', 'swapped'].map((concept, order) => {
+          const shown = clamp((strength(concept) * litAt(featureLayer) * featureShown - 0.1) / 0.9);
+          const x = columnX(featureColumn);
+          return (
+            <g key={concept}>
+              {g.patterns[order].map((index) => (
+                <rect
+                  key={index}
+                  className="explained__feature"
+                  x={x + index * (g.strip.size + g.strip.gap)}
+                  y={rowY(last) - g.strip.size / 2}
+                  width={g.strip.size}
+                  height={g.strip.size}
+                  fillOpacity={shown}
+                />
+              ))}
+              <rect
+                className="explained__ring"
+                x={x - 3}
+                y={rowY(last) - g.strip.size / 2 - 3}
+                width={stripWidth + 6}
+                height={g.strip.size + 6}
+                strokeOpacity={shown}
+              />
+              <text
+                className="explained__feature-name"
+                x={x + stripWidth / 2}
+                y={rowY(last) + g.strip.size / 2 + 16}
+                textAnchor="middle"
+                fontSize={g.label + 1}
+                fillOpacity={shown}
+                strokeOpacity={shown}
+                lang="en"
+              >
+                {sentence.features[order]}
+              </text>
+            </g>
+          );
+        })}
       </g>
 
       <g className="explained__part" data-part="prediction">
         {sentence.outputs.map((token, index) => {
-          const output = columns.at(-1)[index];
-          const value = probability(index);
+          const y = outputY(index);
+          const chance = probability(index);
           return (
             <g key={token}>
               <circle
                 className="explained__node"
-                cx={output.x}
-                cy={output.y}
+                cx={g.out.x}
+                cy={y}
                 r={g.radius}
-                fillOpacity={bars * (0.1 + 0.9 * value / 0.7)}
-                strokeOpacity={0.9}
+                fillOpacity={bars * (0.1 + 0.9 * chance / 0.7)}
+                strokeOpacity={0.9 * outputsShown}
               />
-              <text className="explained__output" x={g.out.labelX} y={output.y} dy="0.35em" fontSize={g.output} lang="en">
+              <text
+                className="explained__output"
+                x={g.out.labelX}
+                y={y}
+                dy="0.35em"
+                fontSize={g.output}
+                fillOpacity={outputsShown}
+                lang="en"
+              >
                 {token}
               </text>
               <rect
                 className={`explained__bar${index === best ? ' is-winner' : ''}`}
                 x={g.out.barX}
-                y={output.y + g.out.barDy}
-                width={Math.max(0, g.out.barMax * Math.min(1, value / 0.7) * bars)}
+                y={y + g.out.barDy}
+                width={Math.max(0, g.out.barMax * Math.min(1, chance / 0.7) * bars)}
                 height={6}
               />
               <text
                 className="explained__percent"
                 x={g.out.percentX}
-                y={output.y + g.out.percentDy}
+                y={y + g.out.percentDy}
                 dy="0.35em"
                 textAnchor="end"
                 fontSize={g.label - 1}
                 fillOpacity={bars}
               >
-                {percent(value)}
+                {percent(chance)}
               </text>
             </g>
           );
         })}
+        {/* The four shown are only the likeliest: the model gives every token it knows a probability. */}
+        <text
+          className="explained__percent"
+          x={g.out.percentX}
+          y={outputY(0) - g.out.gap / 2 - 4}
+          textAnchor="end"
+          fontSize={g.label - 1}
+          fillOpacity={outputsShown}
+        >
+          {t('top 4 of ~100,000', 'top 4 van ~100.000')}
+        </text>
 
         <path className="explained__curve" d={curve} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - answerLine} />
         <text
@@ -662,7 +744,7 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
       </g>
 
       {dots.map((dot) => (
-        <circle key={dot.key} className="explained__particle" cx={dot.x} cy={dot.y} r={3} fillOpacity={dot.shown} />
+        <circle key={dot.key} className="explained__particle" cx={dot.x} cy={dot.y} r={g.narrow ? 2.4 : 3} fillOpacity={dot.shown} />
       ))}
     </svg>
   );
@@ -724,28 +806,5 @@ function Console({ sentence, time, swap, swapTime }) {
         </div>
       </div>
     </div>
-  );
-}
-
-/** A feature point: violet, with a ring and its name above it once it is shown. */
-function Feature({ node, g, value: level, name }) {
-  const value = clamp((level - 0.1) / 0.9);
-  return (
-    <>
-      <circle className="explained__feature" cx={node.x} cy={node.y} r={g.radius} fillOpacity={value} />
-      <circle className="explained__ring" cx={node.x} cy={node.y} r={g.radius + 4} strokeOpacity={value} />
-      <text
-        className="explained__feature-name"
-        x={node.x}
-        y={node.y - g.radius - 9}
-        textAnchor="middle"
-        fontSize={g.label + 1}
-        fillOpacity={value}
-        strokeOpacity={value}
-        lang="en"
-      >
-        {name}
-      </text>
-    </>
   );
 }
