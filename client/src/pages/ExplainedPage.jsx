@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { useT } from '../language.js';
 
@@ -263,17 +263,16 @@ function winner(sentence, concept) {
   const probabilities = sentence.probabilities[concept];
   return probabilities.indexOf(Math.max(...probabilities));
 }
-/** The answer at this moment: which output, how far its line is drawn, its text faded in and typed in the console.
-    During a swap the old answer leaves (and is backspaced) and the new one comes. */
+/** The answer at this moment: which output, how far it has travelled from the list into the sentence, and how much of
+    it is typed in the console. During a swap the old answer goes back (and is backspaced) and the new one comes. */
 function answerAt(sentence, time, swap, swapTime) {
   const swapping = swap.from !== swap.to;
   const leaving = swapping && swapTime < 200;
   const away = !swapping ? 1 : leaving ? 1 - ramp(swapTime, 0, 200) : null;
   return {
     best: winner(sentence, leaving ? swap.from : swap.to),
-    line: ramp(time, START[3] + 1400, 500) * (away ?? ramp(swapTime, SWAP_TIME - 500, 400)),
-    text: ramp(time, START[3] + 1700, 300) * (away ?? ramp(swapTime, SWAP_TIME - 300, 250)),
-    typed: ramp(time, START[3] + 1700, 400) * (away ?? ramp(swapTime, SWAP_TIME - 400, 350))
+    travel: ramp(time, START[3] + 1100, 850) * (away ?? ramp(swapTime, SWAP_TIME - 900, 850)),
+    typed: ramp(time, START[3] + 1700, 280) * (away ?? ramp(swapTime, SWAP_TIME - 300, 280))
   };
 }
 
@@ -526,12 +525,36 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
   const dim = ramp(time, START[FEATURE], 400);
   const featureShown = ramp(time, START[FEATURE] + 200, 400);
   const bars = smooth(ramp(time, START[3] + 700, 800));
-  const { best, line: answerLine, text: answerText } = answerAt(sentence, time, swap, swapTime);
+  // The chosen token travels from the list to below the sentence, where it is the next token: out of the list to the
+  // left, down between the network and the list, then along the row of the answer. Its right edge follows the route,
+  // starting where its name in the list ends, so that width is measured.
+  const { best, travel } = answerAt(sentence, time, swap, swapTime);
+  const answerRef = useRef(null);
+  const [answerWidth, setAnswerWidth] = useState(0); // per pixel of font size
+  const travelling = travel > 0;
+  useLayoutEffect(() => {
+    const element = answerRef.current;
+    if (element) setAnswerWidth(element.getComputedTextLength() / Number(element.getAttribute('font-size')));
+  }, [best, travelling]);
+  const answerSize = g.narrow ? g.font : g.font + 2; // on a phone, "Sacramento" still fits
   const answerY = rowY(sentence.tokens.length) + 4;
-  const bottom = outputY(sentence.outputs.length - 1);
-  // The answer's line starts under the list, not at its last token.
-  const start = g.out.x + g.out.marker / 2;
-  const curve = `M ${start} ${bottom + g.out.marker / 2 + 18} C ${start} ${g.height - 6}, ${g.tokenX + 120} ${g.height - 6}, ${g.tokenX + 10} ${answerY}`;
+  const gap = g.out.x - 6;
+  const route = [
+    [g.out.labelX + answerWidth * g.output, outputY(best)],
+    [gap, outputY(best)],
+    [gap, answerY],
+    [g.tokenX, answerY]
+  ];
+  const legs = route.slice(1).map(([x, y], index) => Math.hypot(x - route[index][0], y - route[index][1]));
+  let left = smooth(travel) * legs.reduce((sum, length) => sum + length, 0);
+  let leg = 0;
+  while (leg < legs.length - 1 && left > legs[leg]) left -= legs[leg++];
+  const part = legs[leg] ? Math.min(1, left / legs[leg]) : 1;
+  const answer = {
+    x: mix(route[leg][0], route[leg + 1][0], part),
+    y: mix(route[leg][1], route[leg + 1][1], part),
+    size: mix(g.output, answerSize, smooth(travel))
+  };
 
   // The dots: per window of a clock, the dots of one set of lines. Only forward: rewinding shows none.
   const windows = moving ? [
@@ -780,15 +803,15 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
           ) : t('top 4 of ~100,000', 'top 4 van ~100.000')}
         </text>
 
-        <path className="explained__curve" d={curve} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - answerLine} />
         <text
+          ref={answerRef}
           className="explained__answer"
-          x={g.tokenX}
-          y={answerY}
+          x={answer.x}
+          y={answer.y}
           dy="0.35em"
           textAnchor="end"
-          fontSize={g.narrow ? g.font : g.font + 2} // on a phone, "Sacramento" still fits
-          fillOpacity={answerText}
+          fontSize={answer.size}
+          fillOpacity={Math.min(1, travel * 10)}
           lang="en"
         >
           {sentence.outputs[best]}

@@ -6342,12 +6342,6 @@ body.theme-dark .explained__titlebar {
     font-weight: 700;
 }
 
-.explained__curve {
-    fill: none;
-    stroke: var(--nn-active);
-    stroke-width: 1.2;
-}
-
 .explained__diagram .explained__answer {
     fill: var(--nn-active);
     font-weight: 700;
