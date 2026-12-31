@@ -6106,6 +6106,24 @@ body.theme-dark .explained-page {
     fill: var(--nn-active);
 }
 
+/* Hovering a step brings its part out: the rest fades back. The feature is part of the layers too. */
+.explained__part {
+    transition: opacity 0.3s ease;
+}
+
+.explained__diagram[data-focus] .explained__part {
+    opacity: 0.22;
+}
+
+.explained__diagram[data-focus="tokens"] [data-part="tokens"],
+.explained__diagram[data-focus="embedding"] [data-part="embedding"],
+.explained__diagram[data-focus="layers"] [data-part="layers"],
+.explained__diagram[data-focus="layers"] [data-part="feature"],
+.explained__diagram[data-focus="prediction"] [data-part="prediction"],
+.explained__diagram[data-focus="feature"] [data-part="feature"] {
+    opacity: 1;
+}
+
 .explained__edges {
     stroke: var(--nn-line);
     stroke-width: 0.8;
@@ -6184,6 +6202,17 @@ body.theme-dark .explained-page {
     margin: 16px auto 0;
 }
 
+/* A new caption fades in, so the text doesn't snap. */
+.explained__caption-text {
+    animation: explained-fade 0.4s ease;
+}
+
+@keyframes explained-fade {
+    from {
+        opacity: 0;
+    }
+}
+
 .explained__controls {
     display: flex;
     flex-wrap: wrap;
@@ -6248,8 +6277,20 @@ body.theme-dark .explained-page {
     font-size: 0.75rem;
 }
 
+/* Three lines of caption on a phone: room for all of them, so the steps below don't move. */
+@media (max-width: 560px) {
+    .explained__caption {
+        min-height: 4.8em;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .explained__edges {
+    .explained__edges,
+    .explained__part {
         transition: none;
+    }
+
+    .explained__caption-text {
+        animation: none;
     }
 }
