@@ -6335,7 +6335,6 @@ body.theme-dark .explained__titlebar {
 
 .explained__track {
     fill: var(--nn-line);
-    fill-opacity: 0.2;
 }
 
 .explained__diagram .explained__output.is-winner {

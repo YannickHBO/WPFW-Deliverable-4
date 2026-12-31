@@ -148,7 +148,7 @@ const WIDE = {
   tokenX: 120, rowTop: 44, rowGap: 30, rows: 11,
   strip: { x: 132, cells: 8, size: 7, gap: 1 }, columnGap: 66,
   layers: 4, featureLayer: 2, patterns: [[0, 2, 3, 6], [1, 2, 5, 6]],
-  out: { x: 750, top: 140, gap: 40, marker: 10, labelX: 768, barX: 860, barDy: -3, barMax: 64, percentX: 958, percentDy: 0 },
+  out: { x: 750, top: 140, gap: 40, marker: 10, labelX: 768, barX: 768, barDy: 11, barMax: 190, percentX: 958, percentDy: 0 },
   particles: 30
 };
 const NARROW = {
@@ -528,12 +528,16 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
   });
 
   const current = [0, 1, 2, 3, 2][phase];
-  // On a phone the words speak for themselves, and "embedding" gets the room above its numbers.
+  // On a phone the words speak for themselves, and "embedding" gets the room above its numbers. Each heading comes
+  // with its part.
+  const firstToken = ramp(time, TYPING, 300);
   const labels = [
-    !g.narrow && { text: t('tokens', 'tokens'), x: g.tokenX, anchor: 'end' },
-    g.narrow ? { text: 'embedding', x: g.strip.x + stripWidth / 2, anchor: 'middle' } : { text: 'embedding', x: g.strip.x, anchor: 'start' },
-    { text: t('layers', 'lagen'), x: (columnX(1) + columnX(layerCount) + stripWidth) / 2, anchor: 'middle' },
-    { text: t('prediction', 'voorspelling'), x: g.out.x, anchor: 'start' }
+    !g.narrow && { text: t('tokens', 'tokens'), x: g.tokenX, anchor: 'end', shown: firstToken },
+    g.narrow
+      ? { text: 'embedding', x: g.strip.x + stripWidth / 2, anchor: 'middle', shown: firstToken }
+      : { text: 'embedding', x: g.strip.x, anchor: 'start', shown: firstToken },
+    { text: t('layers', 'lagen'), x: (columnX(1) + columnX(layerCount) + stripWidth) / 2, anchor: 'middle', shown: appearAt(0) },
+    { text: t('prediction', 'voorspelling'), x: g.out.x, anchor: 'start', shown: outputsShown }
   ];
 
   /** One token's strip in one column: an outline per number, filled by its value (aqua above zero, grey below). */
@@ -576,6 +580,7 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
           y={14}
           textAnchor={label.anchor}
           fontSize={g.label}
+          fillOpacity={label.shown}
         >
           {label.text}
         </text>
@@ -698,21 +703,21 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
               >
                 {token}
               </text>
-              {/* The track is 100%, so a bar shows the real share. */}
+              {/* Under each token its probability as a bar; the track is 100%, so the bar shows the real share. */}
               <rect
                 className="explained__track"
                 x={g.out.barX}
                 y={y + g.out.barDy}
                 width={g.out.barMax}
-                height={6}
-                fillOpacity={outputsShown}
+                height={4}
+                fillOpacity={0.25 * outputsShown}
               />
               <rect
                 className={`explained__bar${index === best ? ' is-winner' : ''}`}
                 x={g.out.barX}
                 y={y + g.out.barDy}
                 width={Math.max(0, g.out.barMax * chance * bars)}
-                height={6}
+                height={4}
               />
               <text
                 className="explained__percent"
