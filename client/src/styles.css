@@ -6086,6 +6086,26 @@ body.theme-dark .explained-page {
     width: 100%;
     height: auto;
     overflow: visible;
+    animation: explained-fade 0.4s ease; /* another sentence fades in */
+}
+
+/* The sentences: words like the steps, the chosen one underlined. */
+.explained__sentences {
+    display: flex;
+    justify-content: center;
+    gap: 0 16px;
+    margin-bottom: 12px;
+}
+
+.explained__pick[aria-pressed="true"] {
+    --progress: 1;
+    color: inherit;
+}
+
+.a11y-high-contrast #root .explained__pick[aria-pressed="true"],
+.a11y-high-contrast #root .explained__pick[aria-pressed="true"] * {
+    background: none !important;
+    color: #ffd800 !important;
 }
 
 .explained__diagram text {
@@ -6290,7 +6310,8 @@ body.theme-dark .explained-page {
         transition: none;
     }
 
-    .explained__caption-text {
+    .explained__caption-text,
+    .explained__diagram {
         animation: none;
     }
 }
