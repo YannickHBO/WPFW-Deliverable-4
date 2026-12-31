@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Link } from 'react-router-dom';
+import { getBlogPosts } from '../api/blogPosts.js';
+import useApiData from '../hooks/useApiData.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { useT } from '../language.js';
+
+/* A link to this page in a post's text: "/explained" after a space or bracket, or the full address. */
+const LINKS_HERE = /(^|[\s(])\/explained\b|yannickvanvulpen\.com\/explained\b/m;
 
 /*
  * /explained: a sentence followed through a language model, to go with the blog post on mechanistic interpretability.
@@ -357,6 +363,13 @@ export default function ExplainedPage() {
   const [swap, setSwap] = useState({ from: 'base', to: 'base', quiet: false });
   const [swapTime, resetSwap] = useClock(SWAP_TIME, SWAP_TIME, noMotion, { forward: swap.quiet ? 3 : 1, restart: swap });
   const [focus, setFocus] = useState(null);
+  // The blog post this page goes with, which lists the research the swaps repeat: the post that links here. Found by
+  // that link rather than by its id, so it is the right post on every database. Until it is found, the note has no link.
+  const { data: posts } = useApiData(getBlogPosts);
+  const post = Array.isArray(posts)
+    ? posts.find((item) => LINKS_HERE.test(item.content) || LINKS_HERE.test(item.contentNl ?? ''))
+    : undefined;
+  const sources = (text) => post && <>; {text[0]} <Link to={`/blog/${post.id}`} className="text-link">{text[1]}</Link></>;
   const phase = phaseAt(time);
   const rewinding = time > target;
   const shown = rewinding ? phaseAt(target) : phase; // caption and button already follow where it is going back to
@@ -506,8 +519,8 @@ export default function ExplainedPage() {
 
       <p className="explained__note">
         {t(
-          'Smaller than real: real models have dozens of layers, thousands of numbers per token and billions of weights, and a feature usually spreads over far more numbers. The replacements repeat experiments by Anthropic (2025 and 2026).',
-          'Kleiner dan echt: echte modellen hebben tientallen lagen, duizenden getallen per token en miljarden gewichten, en een feature is meestal over veel meer getallen verspreid. Het vervangen herhaalt experimenten van Anthropic (2025 en 2026).'
+          <>Smaller than real: real models have dozens of layers, thousands of numbers per token and billions of weights, and a feature usually spreads over far more numbers. The swaps repeat published experiments{sources(['the sources are in the', 'blog post'])}.</>,
+          <>Kleiner dan echt: echte modellen hebben tientallen lagen, duizenden getallen per token en miljarden gewichten, en een feature is meestal over veel meer getallen verspreid. Het wisselen herhaalt gepubliceerde experimenten{sources(['de bronnen staan in de', 'blogpost'])}.</>
         )}
       </p>
     </main>
