@@ -5962,7 +5962,7 @@ body.theme-dark .nav-menu[data-crystal] {
 /* Cards and panels are large: their facets only a breath lighter or darker, like the menu's. */
 :is(.notice, .stat-tile, .plan-tray, .content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused,
     .quiz__map-message, .demo-card, .route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog, .background-entry,
-    .home-panel, .skills)[data-crystal] {
+    .home-panel, .skills, .explained)[data-crystal] {
     --facet-light: var(--crystal-light);
     --facet-dark: var(--crystal-dark);
     --facet-depth: 0.45;
@@ -6047,4 +6047,238 @@ body.theme-dark .nav-menu[data-crystal] {
 /* The quiz help keeps its thick left edge. */
 .a11y-high-contrast #root .quiz-help[data-crystal]::after {
     background: linear-gradient(to right, #ffffff 0 5px, #000000 5px) !important;
+}
+
+/* ---- /explained: one sentence through a toy language model (ExplainedPage.jsx) ---- */
+/* The colours of the network, from the chart palette of each theme: grey for what is there, aqua for what is active,
+   violet for the one feature the last step is about. */
+.explained-page {
+    --nn-ink: #475569;
+    --nn-line: #64748b;
+    --nn-active: #00b894;
+    --nn-feature: #6a4ce2;
+    --nn-surface: #ffffff;
+}
+
+body.theme-dark .explained-page {
+    --nn-ink: #aab8c7;
+    --nn-line: #94a3b8;
+    --nn-active: #00a888;
+    --nn-feature: #9887ef;
+    --nn-surface: #1f2933;
+}
+
+.a11y-high-contrast #root .explained-page {
+    --nn-ink: #ffffff;
+    --nn-line: #ffffff;
+    --nn-active: #ffd800;
+    --nn-feature: #ffffff;
+    --nn-surface: #000000;
+}
+
+.explained {
+    --crystal-face: #ffffff;
+    --crystal-edge: #cbd5e1;
+    --crystal-shadow: drop-shadow(0 8px 24px rgba(15, 23, 42, 0.06));
+    display: grid;
+    gap: 18px;
+    margin-top: 28px;
+    padding: 22px 20px 20px;
+}
+
+body.theme-dark .explained {
+    --crystal-face: #1f2933;
+    --crystal-edge: #394653;
+    --crystal-shadow: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.2));
+}
+
+.explained__steps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.explained__step {
+    --crystal-edge: var(--nn-line);
+    --crystal-face: transparent;
+    padding: 6px 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.explained__step span {
+    color: var(--nn-ink);
+}
+
+.explained__step[aria-current="step"] {
+    --crystal-edge: var(--nn-active);
+    font-weight: 700;
+}
+
+/* High contrast: the step you are on in yellow, like the chosen map of the quiz. */
+.a11y-high-contrast #root .explained__step[aria-current="step"],
+.a11y-high-contrast #root .explained__step[aria-current="step"] * {
+    color: #000000 !important;
+}
+
+.a11y-high-contrast #root .explained__step[aria-current="step"] * {
+    background: transparent !important;
+}
+
+.a11y-high-contrast #root .explained__step[aria-current="step"]::after {
+    background: #ffd800 !important;
+}
+
+.explained__text {
+    max-width: 560px;
+    min-height: 3em;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.explained__sentence {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.explained__token {
+    --crystal-edge: var(--nn-line);
+    --crystal-face: transparent;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    font-size: 0.9rem;
+}
+
+.explained__token.is-last {
+    --crystal-edge: var(--nn-active);
+}
+
+.explained__token.is-answer {
+    --crystal-edge: var(--nn-feature);
+    font-weight: 700;
+}
+
+/* An embedding: each number as a bar, its length the value. */
+.explained__embedding {
+    display: grid;
+    gap: 2px;
+    justify-items: start;
+    width: 18px;
+}
+
+.explained__embedding span {
+    width: calc(3px + var(--value) * 15px);
+    height: 4px;
+    background: var(--nn-active);
+}
+
+.a11y-high-contrast #root .explained__embedding span {
+    background: #ffd800 !important;
+}
+
+.explained__network {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.explained__weight {
+    stroke: var(--nn-line);
+    stroke-width: 1;
+    stroke-opacity: calc(var(--weight) * 0.6);
+}
+
+.explained__network:is(.is-step-2, .is-step-3, .is-step-4) .explained__weight {
+    stroke: var(--nn-active);
+}
+
+.explained__backdrop {
+    fill: var(--nn-surface);
+}
+
+.explained__node {
+    fill: var(--nn-active);
+    fill-opacity: var(--level);
+    stroke: var(--nn-line);
+    stroke-width: 1;
+}
+
+.explained__node.is-hidden {
+    stroke-opacity: 0.3;
+}
+
+.explained__node.is-feature {
+    fill: var(--nn-feature);
+    fill-opacity: 1;
+    stroke: var(--nn-feature);
+    filter: drop-shadow(0 0 3px var(--nn-feature));
+}
+
+.explained__feature-label line {
+    stroke: var(--nn-feature);
+}
+
+.explained__feature-label text,
+.explained__output text {
+    fill: currentColor;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.explained__bar {
+    fill: var(--nn-active);
+}
+
+.explained__output .explained__percent {
+    fill: var(--nn-ink);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.explained__axis text {
+    fill: var(--nn-ink);
+    font-family: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size: 11px;
+    text-anchor: middle;
+}
+
+.explained__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.explained__note {
+    max-width: 620px;
+    margin: 14px auto 0;
+    color: var(--nn-ink);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+/* The signal travels column by column; without motion it is all there at once. */
+@media (prefers-reduced-motion: no-preference) {
+    .explained__weight {
+        transition: stroke-opacity 0.4s ease;
+    }
+
+    .explained__node {
+        transition: fill-opacity 0.4s ease, stroke-opacity 0.3s ease;
+    }
 }
