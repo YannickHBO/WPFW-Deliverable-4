@@ -6089,9 +6089,81 @@ body.theme-dark .explained-page {
     animation: explained-fade 0.4s ease; /* another sentence fades in */
 }
 
-/* How the model reads the sentence once its feature is replaced, under the real one. Hidden it keeps its room; the
-   visibility (late on the way out) also hides it in high contrast, where opacity is forced to 1. */
-.explained__reads {
+/* The console: the prompt is typed in and the answer comes out. Dark like a terminal in every theme, with two cut
+   corners like the crystals. */
+.explained__console {
+    max-width: 640px;
+    margin: 0 auto 24px;
+    padding: 14px 22px;
+    border: 1px solid #1f2933;
+    background: #1f2933;
+    color: #e5e7eb;
+    font-size: 0.95rem;
+    text-align: left;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+body.theme-dark .explained__console {
+    border-color: #2c3a47;
+    background: #0e151c;
+}
+
+.explained__console p {
+    margin: 0;
+    color: #e5e7eb;
+}
+
+/* Every line starts with who wrote it, in a column of its own: "prompt" (the input) or "answer" (the output). */
+.explained__line {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+}
+
+.explained__console .explained__who {
+    flex: none;
+    width: 5.2em;
+    color: #94a3b8;
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 0.72rem;
+    font-weight: 400;
+    text-align: right;
+}
+
+.explained__console .explained__said {
+    color: #3fd5b0;
+    font-weight: 700;
+}
+
+/* Text that isn't typed yet: there, so the lines keep their length, but not seen. */
+.explained__console .is-untyped {
+    visibility: hidden;
+}
+
+.explained__cursor {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    margin-left: 1px;
+    vertical-align: -0.15em;
+    background: #e5e7eb;
+    animation: explained-blink 1s steps(1) infinite;
+}
+
+@keyframes explained-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+.a11y-high-contrast #root .explained__cursor {
+    background: #ffffff !important;
+}
+
+/* How the model reads the prompt once its feature is replaced, as a comment. Hidden it keeps its room; the visibility
+   (late on the way out) also hides it in high contrast, where opacity is forced to 1. */
+.explained__console .explained__reads {
+    color: #94a3b8;
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.4s ease, visibility 0s linear 0.4s;
@@ -6104,7 +6176,7 @@ body.theme-dark .explained-page {
 }
 
 .explained__reads strong {
-    color: var(--nn-feature);
+    color: #b3a5f5;
 }
 
 /* The sentences: words like the steps, the chosen one underlined. */
@@ -6329,7 +6401,8 @@ body.theme-dark .explained-page {
     }
 
     .explained__caption-text,
-    .explained__diagram {
+    .explained__diagram,
+    .explained__cursor {
         animation: none;
     }
 }

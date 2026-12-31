@@ -120,9 +120,11 @@ const PHASES = [
 ];
 
 /* The clock, in milliseconds. Each phase runs from its start to the next one; everything in it is done 200 ms before
-   its end, so a phase stops at END - 1. A step further plays; a step back rewinds, REWIND times as fast. */
-const START = [0, 1600, 3000, 7400, 9600];
-const END = [1600, 3000, 7400, 9600, 10800];
+   its end, so a phase stops at END - 1. A step further plays; a step back rewinds, REWIND times as fast. The first
+   phase starts with the prompt being typed in the console (TYPING); after that its tokens appear in the diagram. */
+const TYPING = 1600;
+const START = [0, 3200, 4600, 9000, 11200];
+const END = [3200, 4600, 9000, 11200, 12400];
 const FEATURE = 4;
 const REWIND = 5;
 /* The swap has a clock of its own, so it can play while the main one stands still or rewinds. */
@@ -236,6 +238,20 @@ function winner(sentence, concept) {
   const probabilities = sentence.probabilities[concept];
   return probabilities.indexOf(Math.max(...probabilities));
 }
+/** The answer at this moment: which output, how far its line is drawn, its text faded in and typed in the console.
+    During a swap the old answer leaves (and is backspaced) and the new one comes. */
+function answerAt(sentence, time, swap, swapTime) {
+  const swapping = swap.from !== swap.to;
+  const leaving = swapping && swapTime < 200;
+  const away = !swapping ? 1 : leaving ? 1 - ramp(swapTime, 0, 200) : null;
+  return {
+    best: winner(sentence, leaving ? swap.from : swap.to),
+    line: ramp(time, START[3] + 1400, 500) * (away ?? ramp(swapTime, SWAP_TIME - 500, 400)),
+    text: ramp(time, START[3] + 1700, 300) * (away ?? ramp(swapTime, SWAP_TIME - 300, 250)),
+    typed: ramp(time, START[3] + 1700, 400) * (away ?? ramp(swapTime, SWAP_TIME - 400, 350))
+  };
+}
+
 const phaseAt = (time) => Math.max(0, START.findLastIndex((start) => time >= start));
 
 /* Media queries and the site's own "no animations" setting, read without effects. */
@@ -346,15 +362,6 @@ export default function ExplainedPage() {
   return (
     <main className="page-content explained-page">
       <h1>{t('Inside a language model', 'In een taalmodel')}</h1>
-      {/* The sentence the model finishes, in one line: in the diagram its tokens stand below each other. */}
-      <p className="page-intro" lang="en">
-        <span key={sentence.id} className="explained__caption-text">{sentence.text}{sentence.text.endsWith('"') ? '' : ' '}…</span>
-      </p>
-      {/* With the feature replaced the words stay the same, but the model goes on as if it read this. Always there, so
-          the page doesn't move; it only shows itself. */}
-      <p className={`page-intro explained__reads${swapped ? ' is-shown' : ''}`} aria-hidden={!swapped}>
-        {t('reads as', 'leest als')}: <span lang="en">{sentence.reads[0]}<strong>{sentence.reads[1]}</strong>{sentence.reads[2]}</span>
-      </p>
 
       <section className="explained">
         <div className="explained__sentences" role="group" aria-label={t('Sentence', 'Zin')}>
@@ -370,6 +377,8 @@ export default function ExplainedPage() {
             </button>
           ))}
         </div>
+
+        <Console sentence={sentence} time={time} swap={swap} swapTime={swapTime} />
 
         <Diagram
           key={sentence.id}
@@ -449,12 +458,7 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
   const bars = smooth(ramp(time, START[3] + 700, 800));
 
   // The answer below the sentence, and the line it takes there; during a swap it leaves and comes back.
-  const leaving = swapping && swapTime < 200;
-  const best = winner(sentence, leaving ? swap.from : swap.to);
-  const answerLine = ramp(time, START[3] + 1400, 500)
-    * (!swapping ? 1 : leaving ? 1 - ramp(swapTime, 0, 200) : ramp(swapTime, SWAP_TIME - 500, 400));
-  const answerText = ramp(time, START[3] + 1700, 300)
-    * (!swapping ? 1 : leaving ? 1 - ramp(swapTime, 0, 200) : ramp(swapTime, SWAP_TIME - 300, 250));
+  const { best, line: answerLine, text: answerText } = answerAt(sentence, time, swap, swapTime);
   const answerY = rowY(sentence.tokens.length) + 4;
   const bottom = columns.at(-1).at(-1);
   const curve = `M ${bottom.x} ${bottom.y + g.radius + 6} C ${bottom.x} ${g.height - 6}, ${g.tokenX + 120} ${g.height - 6}, ${g.tokenX + 10} ${answerY}`;
@@ -545,7 +549,7 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
 
       <g className="explained__part" data-part="tokens">
         {sentence.tokens.map((token, index) => {
-          const shown = smooth(ramp(time, index * 100, 300));
+          const shown = smooth(ramp(time, TYPING + index * 100, 300));
           return (
             <text
               key={index}
@@ -566,7 +570,7 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
 
       <g className="explained__part" data-part="embedding">
         {embedding.map((values, index) => values.map((value, cell) => {
-          const shown = smooth(ramp(time, index * 100, 300));
+          const shown = smooth(ramp(time, TYPING + index * 100, 300));
           const filled = ramp(time, START[1] + index * 60 + cell * 30, 250);
           return (
             <rect
@@ -661,6 +665,52 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
         <circle key={dot.key} className="explained__particle" cx={dot.x} cy={dot.y} r={3} fillOpacity={dot.shown} />
       ))}
     </svg>
+  );
+}
+
+/**
+ * The console: the prompt is typed in, the cursor waits on the next line while the model works, and the answer is typed
+ * out. With a feature replaced, a comment says how the model now reads the prompt. Untyped text is there but invisible,
+ * so the console never changes size; a screen reader gets the whole text at once.
+ */
+function Console({ sentence, time, swap, swapTime }) {
+  const t = useT();
+  const prompt = sentence.text;
+  const typedPrompt = Math.floor(prompt.length * ramp(time, 100, TYPING - 300));
+  const { best, typed } = answerAt(sentence, time, swap, swapTime);
+  const answer = sentence.outputs[best];
+  const typedAnswer = Math.ceil(answer.length * typed);
+  const swapped = swap.to === 'swapped';
+  const cursor = <span className="explained__cursor" aria-hidden="true" />;
+
+  return (
+    <div className="explained__console">
+      <p className="is-visually-hidden">
+        {t('Prompt', 'Prompt')}: <span lang="en">{prompt}</span>
+        {typed > 0 && <> {t('Answer', 'Antwoord')}: <span lang="en">{answer}</span></>}
+      </p>
+      {/* Each line says who wrote it: the prompt is the input, the answer what the model gives back. */}
+      <p className="explained__line" aria-hidden="true">
+        <span className="explained__who">{t('prompt', 'prompt')}</span>
+        <span lang="en">
+          {prompt.slice(0, typedPrompt)}
+          {typedPrompt < prompt.length && cursor}
+          <span className="is-untyped">{prompt.slice(typedPrompt)}</span>
+        </span>
+      </p>
+      <p className="explained__line explained__said" aria-hidden="true">
+        <span className="explained__who">{t('answer', 'antwoord')}</span>
+        <span lang="en">
+          {answer.slice(0, typedAnswer)}
+          {typedPrompt === prompt.length && cursor}
+          <span className="is-untyped">{answer.slice(typedAnswer) || '\u00a0'}</span>
+        </span>
+      </p>
+      <p className={`explained__line explained__reads${swapped ? ' is-shown' : ''}`} aria-hidden={!swapped}>
+        <span className="explained__who" />
+        <span># {t('reads as', 'leest als')}: <span lang="en">{sentence.reads[0]}<strong>{sentence.reads[1]}</strong>{sentence.reads[2]}</span></span>
+      </p>
+    </div>
   );
 }
 
