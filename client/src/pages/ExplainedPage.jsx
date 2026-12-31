@@ -136,6 +136,9 @@ const REWIND = 5;
 /* The swap has a clock of its own, so it can play while the main one stands still or rewinds. */
 const SWAP_TIME = 2000;
 const STEP = 500; // one layer further, during the swap
+/* Playing by itself: per word of a caption, and at least, before the next step starts. */
+const READING = 400;
+const MIN_WAIT = 2000;
 /* What hovering a step brings out in the diagram. */
 const PARTS = ['tokens', 'embedding', 'layers', 'prediction', 'feature'];
 
@@ -337,8 +340,10 @@ export default function ExplainedPage() {
   const noMotion = useSyncExternalStore(subscribeMotion, getNoMotion);
   const [which, setWhich] = useState(0);
   const sentence = SENTENCES[which];
-  // It plays every step by itself, the feature included; without animations it waits at the first step.
-  const [target, setTarget] = useState(noMotion ? END[0] - 1 : END[FEATURE] - 1);
+  // It plays every step by itself, the feature included, and waits at the end of each until its caption can be read.
+  // Without animations it waits at the first step. Picking a step stops it; "Next" only skips the wait.
+  const [auto, setAuto] = useState(!noMotion);
+  const [target, setTarget] = useState(END[0] - 1);
   const [time, resetTime] = useClock(target, -500, noMotion, { restart: which });
   const [swap, setSwap] = useState({ from: 'base', to: 'base', quiet: false });
   const [swapTime, resetSwap] = useClock(SWAP_TIME, SWAP_TIME, noMotion, { forward: swap.quiet ? 3 : 1, restart: swap });
@@ -349,6 +354,17 @@ export default function ExplainedPage() {
   const progress = ramp(time, START[phase], END[phase] - START[phase] - 200);
   const swapped = swap.to === 'swapped';
   const [first, second] = sentence.features;
+  const captionRef = useRef(null);
+
+  // At the end of a step: the time to read its caption, less the time it was already on screen while the step played.
+  useEffect(() => {
+    if (!auto || time !== target || target >= END[FEATURE] - 1) return undefined;
+    const step = phaseAt(target);
+    const words = captionRef.current?.textContent.trim().split(/\s+/).length ?? 0;
+    const wait = Math.max(MIN_WAIT, words * READING - (END[step] - START[step]));
+    const timer = setTimeout(() => setTarget(END[step + 1] - 1), wait);
+    return () => clearTimeout(timer);
+  }, [auto, time, target]);
 
   /** Another sentence starts from the beginning, and plays by itself again. */
   function choose(index) {
@@ -357,7 +373,8 @@ export default function ExplainedPage() {
     setSwap({ from: 'base', to: 'base', quiet: false });
     resetSwap(SWAP_TIME);
     resetTime(noMotion ? END[0] - 1 : -500);
-    setTarget(noMotion ? END[0] - 1 : END[FEATURE] - 1);
+    setTarget(END[0] - 1);
+    setAuto(!noMotion);
   }
 
   /** To the end of a step: further plays it, back rewinds. Before the feature, a swapped feature quietly goes back. */
@@ -378,7 +395,10 @@ export default function ExplainedPage() {
   const action = shown < FEATURE ? { label: t('Next', 'Volgende'), onClick: () => go(shown + 1) }
     : swapped ? { label: t(`Back to “${first}”`, `Terug naar “${first}”`), onClick: toggle, pressed: true }
       : { label: t(`Try “${second}”`, `Probeer “${second}”`), onClick: toggle, pressed: false };
-  const caption = shown === FEATURE && swapped ? sentence.swapped : PHASES[shown].text(sentence);
+  // Once it no longer plays by itself, hovering a step shows that step's caption.
+  const browsing = (!auto || target === END[FEATURE] - 1) && !rewinding;
+  const told = browsing && focus !== null ? focus : shown;
+  const caption = told === FEATURE && swapped ? sentence.swapped : PHASES[told].text(sentence);
 
   return (
     <main className="page-content explained-page">
@@ -412,8 +432,15 @@ export default function ExplainedPage() {
           moving={!noMotion && !rewinding}
         />
 
+        {/* Every caption of the sentence is there, invisible, so the caption keeps the height of the longest and the steps
+            below never move, not even when hovering one shows its caption. */}
         <p className="explained__caption" aria-live="polite">
-          <span key={`${sentence.id}-${shown}-${swapped}`} className="explained__caption-text">{t(...caption)}</span>
+          {[...PHASES.map((item) => item.text(sentence)), sentence.swapped].map((text, index) => (
+            <span key={index} className="explained__caption-sizer" aria-hidden="true">{t(...text)}</span>
+          ))}
+          <span ref={captionRef} key={`${sentence.id}-${told}-${swapped}`} className="explained__caption-text">
+            {t(...caption)}
+          </span>
         </p>
 
         <div className="explained__controls">
@@ -425,7 +452,10 @@ export default function ExplainedPage() {
                   className="explained__step"
                   aria-current={index === shown ? 'step' : undefined}
                   style={{ '--progress': index < phase ? 1 : index === phase ? progress : 0 }}
-                  onClick={() => go(index)}
+                  onClick={() => {
+                    setAuto(false);
+                    go(index);
+                  }}
                   onMouseEnter={() => setFocus(index)}
                   onMouseLeave={() => setFocus(null)}
                   onFocus={() => setFocus(index)}

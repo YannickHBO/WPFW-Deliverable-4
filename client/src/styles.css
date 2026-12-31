@@ -6354,9 +6354,17 @@ body.theme-dark .explained__titlebar {
 }
 
 .explained__caption {
+    display: grid;
     max-width: 620px;
-    min-height: 3.2em;
     margin: 16px auto 0;
+}
+
+.explained__caption > * {
+    grid-area: 1 / 1;
+}
+
+.explained__caption-sizer {
+    visibility: hidden;
 }
 
 /* A new caption fades in, so the text doesn't snap. */
@@ -6432,13 +6440,6 @@ body.theme-dark .explained__titlebar {
     color: var(--nn-ink);
     font-family: Verdana, Geneva, sans-serif;
     font-size: 0.75rem;
-}
-
-/* Three lines of caption on a phone: room for all of them, so the steps below don't move. */
-@media (max-width: 560px) {
-    .explained__caption {
-        min-height: 4.8em;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
