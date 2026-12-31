@@ -285,6 +285,17 @@ Een project kan een "Try it"-link hebben: een pagina op deze site of een https-a
 Het adres `/try/hanepoten` is geen pagina: daarmee wordt de knop een schakelaar die de hele site tijdens het
 bezoek in mijn handschrift zet.
 
+## In een taalmodel
+
+`/explained` volgt één zin stap voor stap door een vereenvoudigd taalmodel: tokens, embeddings, lagen met attention
+en de kansen voor het volgende token. In de laatste stap wissel je een feature, zoals in gepubliceerd onderzoek naar
+mechanistic interpretability. Het model is getekend, niet getraind: de getallen komen uit een vaste seed, alleen de
+uitkomsten van de wissels volgen het onderzoek. De pagina speelt vanzelf af en wacht na elke stap tot het bijschrift
+te lezen is; zonder animaties springt elke stap meteen naar zijn eind. Alles draait in de browser. Alleen de link
+onderaan gebruikt de API: die gaat naar de blogpost die naar `/explained` linkt.
+
+In de tekst van een blogpost worden paden op deze site (`/explained`) en https-adressen klikbare links.
+
 ## Testen
 
 Stop eerst de API, anders kan `dotnet test` de bestanden niet overschrijven. Vanuit de hoofdmap:
