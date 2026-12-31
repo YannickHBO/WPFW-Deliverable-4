@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import BlogDate from '../components/BlogDate.jsx';
 import BlogGallery from '../components/BlogGallery.jsx';
 import ConfirmDelete from '../components/ConfirmDelete.jsx';
+import LinkedText from '../components/LinkedText.jsx';
 import LoadMessage from '../components/LoadMessage.jsx';
 import { useGoWithNotice } from '../components/Notice.jsx';
 import useApiData from '../hooks/useApiData.js';
@@ -32,7 +33,7 @@ export default function BlogPostPage() {
         <article>
           <h1 lang={post.titleLang}>{post.title}</h1>
           <BlogDate post={post} />
-          <p className="detail-page__text" lang={post.textLang}>{post.text}</p>
+          <p className="detail-page__text" lang={post.textLang}><LinkedText text={post.text} /></p>
           <BlogGallery images={post.images} title={post.title} />
           {canEdit && (
             <div className="actions">
