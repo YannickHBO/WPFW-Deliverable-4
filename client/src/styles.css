@@ -6089,12 +6089,11 @@ body.theme-dark .explained-page {
     animation: explained-fade 0.4s ease; /* another sentence fades in */
 }
 
-/* The console: the prompt is typed in and the answer comes out. Dark like a terminal in every theme, with two cut
-   corners like the crystals. */
+/* The console, like a terminal window: a title bar, then the session. Dark in every theme, with two cut corners like
+   the crystals. */
 .explained__console {
     max-width: 640px;
     margin: 0 auto 24px;
-    padding: 14px 22px;
     border: 1px solid #1f2933;
     background: #1f2933;
     color: #e5e7eb;
@@ -6108,31 +6107,69 @@ body.theme-dark .explained__console {
     background: #0e151c;
 }
 
+.explained__titlebar {
+    padding: 5px 22px;
+    border-bottom: 1px solid transparent; /* white in high contrast, where the backgrounds are all black */
+    background: #2b3845;
+    color: #94a3b8;
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 0.72rem;
+}
+
+body.theme-dark .explained__titlebar {
+    background: #1a242e;
+}
+
+.explained__screen {
+    display: grid;
+    padding: 12px 22px 14px;
+}
+
+/* The invisible copy with every line and the session itself lie on top of each other: the copy sets the height. */
+.explained__screen > * {
+    grid-area: 1 / 1;
+}
+
+.explained__sizer {
+    visibility: hidden;
+}
+
 .explained__console p {
     margin: 0;
     color: #e5e7eb;
 }
 
-/* Every line starts with who wrote it, in a column of its own: "prompt" (the input) or "answer" (the output). */
-.explained__line {
-    display: flex;
-    align-items: baseline;
-    gap: 16px;
-}
-
-.explained__console .explained__who {
-    flex: none;
-    width: 5.2em;
+.explained__console .explained__mark {
     color: #94a3b8;
-    font-family: Verdana, Geneva, sans-serif;
-    font-size: 0.72rem;
-    font-weight: 400;
-    text-align: right;
 }
 
 .explained__console .explained__said {
     color: #3fd5b0;
     font-weight: 700;
+}
+
+/* While the model works: a turning line, as in a terminal. Without animations it stands still. */
+.explained__spinner::before {
+    content: '|';
+    animation: explained-spin 0.48s steps(1) infinite;
+}
+
+@keyframes explained-spin {
+    0% {
+        content: '|';
+    }
+
+    25% {
+        content: '/';
+    }
+
+    50% {
+        content: '-';
+    }
+
+    75% {
+        content: '\\';
+    }
 }
 
 /* Text that isn't typed yet: there, so the lines keep their length, but not seen. */
@@ -6160,19 +6197,10 @@ body.theme-dark .explained__console {
     background: #ffffff !important;
 }
 
-/* How the model reads the prompt once its feature is replaced, as a comment. Hidden it keeps its room; the visibility
-   (late on the way out) also hides it in high contrast, where opacity is forced to 1. */
+/* How the model reads the prompt once its feature is replaced: a comment that fades in under the prompt. */
 .explained__console .explained__reads {
     color: #94a3b8;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.4s ease, visibility 0s linear 0.4s;
-}
-
-.explained__reads.is-shown {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.4s ease, visibility 0s;
+    animation: explained-fade 0.4s ease;
 }
 
 .explained__reads strong {
@@ -6402,7 +6430,9 @@ body.theme-dark .explained__console {
 
     .explained__caption-text,
     .explained__diagram,
-    .explained__cursor {
+    .explained__cursor,
+    .explained__spinner::before,
+    .explained__console .explained__reads {
         animation: none;
     }
 }

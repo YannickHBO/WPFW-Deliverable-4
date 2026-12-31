@@ -669,47 +669,60 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
 }
 
 /**
- * The console: the prompt is typed in, the cursor waits on the next line while the model works, and the answer is typed
- * out. With a feature replaced, a comment says how the model now reads the prompt. Untyped text is there but invisible,
- * so the console never changes size; a screen reader gets the whole text at once.
+ * The console, like a terminal session with a model: the prompt is typed after ">>>", a spinner turns while the model
+ * works, the answer is printed below it and a new ">>>" waits for the next prompt. With a feature replaced, a comment
+ * under the prompt says how the model now reads it. An invisible copy with every line keeps the console at its full
+ * height, so the page never moves; the spare room is at the bottom, as in a terminal. Untyped text is there but
+ * invisible, so a line doesn't wrap differently while it is typed. A screen reader gets the whole text at once.
  */
 function Console({ sentence, time, swap, swapTime }) {
   const t = useT();
   const prompt = sentence.text;
   const typedPrompt = Math.floor(prompt.length * ramp(time, 100, TYPING - 300));
+  const sent = typedPrompt === prompt.length;
   const { best, typed } = answerAt(sentence, time, swap, swapTime);
   const answer = sentence.outputs[best];
   const typedAnswer = Math.ceil(answer.length * typed);
   const swapped = swap.to === 'swapped';
-  const cursor = <span className="explained__cursor" aria-hidden="true" />;
+  const reads = <>{sentence.reads[0]}<strong>{sentence.reads[1]}</strong>{sentence.reads[2]}</>;
+  const cursor = <span className="explained__cursor" />;
+  const mark = <span className="explained__mark">&gt;&gt;&gt;</span>;
+  const comment = (
+    <p className="explained__reads">
+      # <span lang={t('en', 'nl')}>{t('reads as', 'leest als')}</span>: {reads}
+    </p>
+  );
 
   return (
     <div className="explained__console">
       <p className="is-visually-hidden">
         {t('Prompt', 'Prompt')}: <span lang="en">{prompt}</span>
+        {swapped && <> {t('Reads as', 'Leest als')}: <span lang="en">{reads}</span></>}
         {typed > 0 && <> {t('Answer', 'Antwoord')}: <span lang="en">{answer}</span></>}
       </p>
-      {/* Each line says who wrote it: the prompt is the input, the answer what the model gives back. */}
-      <p className="explained__line" aria-hidden="true">
-        <span className="explained__who">{t('prompt', 'prompt')}</span>
-        <span lang="en">
-          {prompt.slice(0, typedPrompt)}
-          {typedPrompt < prompt.length && cursor}
-          <span className="is-untyped">{prompt.slice(typedPrompt)}</span>
-        </span>
-      </p>
-      <p className="explained__line explained__said" aria-hidden="true">
-        <span className="explained__who">{t('answer', 'antwoord')}</span>
-        <span lang="en">
-          {answer.slice(0, typedAnswer)}
-          {typedPrompt === prompt.length && cursor}
-          <span className="is-untyped">{answer.slice(typedAnswer) || '\u00a0'}</span>
-        </span>
-      </p>
-      <p className={`explained__line explained__reads${swapped ? ' is-shown' : ''}`} aria-hidden={!swapped}>
-        <span className="explained__who" />
-        <span># {t('reads as', 'leest als')}: <span lang="en">{sentence.reads[0]}<strong>{sentence.reads[1]}</strong>{sentence.reads[2]}</span></span>
-      </p>
+      <div className="explained__titlebar" aria-hidden="true">{t('language model', 'taalmodel')}</div>
+      <div className="explained__screen" aria-hidden="true" lang="en">
+        <div className="explained__sizer">
+          <p>{mark} {prompt}</p>
+          {comment}
+          <p className="explained__said">{answer}</p>
+          <p>{mark}</p>
+        </div>
+        <div>
+          <p>
+            {mark} {prompt.slice(0, typedPrompt)}
+            {!sent && cursor}
+            <span className="is-untyped">{prompt.slice(typedPrompt)}</span>
+          </p>
+          {swapped && comment}
+          <p className="explained__said">
+            {sent && typedAnswer === 0 && <span className="explained__spinner" />}
+            {answer.slice(0, typedAnswer)}
+            <span className="is-untyped">{answer.slice(typedAnswer) || '\u00a0'}</span>
+          </p>
+          <p className={typed === 1 ? undefined : 'is-untyped'}>{mark} {cursor}</p>
+        </div>
+      </div>
     </div>
   );
 }
