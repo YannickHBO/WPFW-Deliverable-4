@@ -61,10 +61,10 @@ export function crystal(key, size = 'm') {
  */
 const crystals = [
   ['.menu-toggle, .button, .photo-viewer__button, .skip-link, .handwriting-toggle, .a11y-bar__button, .scroll-cue', 's'],
-  ['.quiz-regions__link, .running-nav a, .stream-charts__toggle, .plan-blocks__button, .plan-dialog__button, .quiz__toggle, .explained__step', 's'],
-  ['.badge, .tag, .activity-flag, .demo-card__tag, .explained__token', 'xs'],
+  ['.quiz-regions__link, .running-nav a, .stream-charts__toggle, .plan-blocks__button, .plan-dialog__button, .quiz__toggle', 's'],
+  ['.badge, .tag, .activity-flag, .demo-card__tag', 'xs'],
   ['.notice, .stat-tile, .plan-tray', 's'],
-  ['.content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused, .quiz__map-message, .demo-card, .explained', 'm'],
+  ['.content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused, .quiz__map-message, .demo-card', 'm'],
   ['.route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog, .background-entry, .home-panel, .skills', 'm'],
   // A cut crystal cuts its content too: the tighter its padding, the smaller its corners.
   ['.quiz-map', 'm', 'cut'],

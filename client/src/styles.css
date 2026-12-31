@@ -5962,7 +5962,7 @@ body.theme-dark .nav-menu[data-crystal] {
 /* Cards and panels are large: their facets only a breath lighter or darker, like the menu's. */
 :is(.notice, .stat-tile, .plan-tray, .content-card, .quiz__game, .quiz-board, .quiz-help, .quiz__paused,
     .quiz__map-message, .demo-card, .route-map, .stream-charts, .zone-bar, .hr-run, .confirm-dialog, .background-entry,
-    .home-panel, .skills, .explained)[data-crystal] {
+    .home-panel, .skills)[data-crystal] {
     --facet-light: var(--crystal-light);
     --facet-dark: var(--crystal-dark);
     --facet-depth: 0.45;
@@ -6050,22 +6050,20 @@ body.theme-dark .nav-menu[data-crystal] {
 }
 
 /* ---- /explained: one sentence through a toy language model (ExplainedPage.jsx) ---- */
-/* The colours of the network, from the chart palette of each theme: grey for what is there, aqua for what is active,
-   violet for the one feature the last step is about. */
+/* The colours, from the chart palette of each theme: grey for what is there, aqua for what is active, violet for the
+   one feature the last step is about. */
 .explained-page {
     --nn-ink: #475569;
-    --nn-line: #64748b;
+    --nn-line: #94a3b8;
     --nn-active: #00b894;
     --nn-feature: #6a4ce2;
-    --nn-surface: #ffffff;
 }
 
 body.theme-dark .explained-page {
     --nn-ink: #aab8c7;
-    --nn-line: #94a3b8;
+    --nn-line: #64748b;
     --nn-active: #00a888;
     --nn-feature: #9887ef;
-    --nn-surface: #1f2933;
 }
 
 .a11y-high-contrast #root .explained-page {
@@ -6073,212 +6071,309 @@ body.theme-dark .explained-page {
     --nn-line: #ffffff;
     --nn-active: #ffd800;
     --nn-feature: #ffffff;
-    --nn-surface: #000000;
 }
 
 .explained {
-    --crystal-face: #ffffff;
-    --crystal-edge: #cbd5e1;
-    --crystal-shadow: drop-shadow(0 8px 24px rgba(15, 23, 42, 0.06));
     display: grid;
-    gap: 18px;
-    margin-top: 28px;
-    padding: 22px 20px 20px;
+    justify-items: center;
+    gap: 24px;
+    margin-top: 40px;
+    text-align: center;
 }
 
-body.theme-dark .explained {
-    --crystal-face: #1f2933;
-    --crystal-edge: #394653;
-    --crystal-shadow: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.2));
-}
-
-.explained__steps {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
+.explained__title {
     margin: 0;
-    padding: 0;
-    list-style: none;
+    font-size: 1.3rem;
 }
 
-.explained__step {
-    --crystal-edge: var(--nn-line);
-    --crystal-face: transparent;
-    padding: 6px 12px;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 0.85rem;
-    cursor: pointer;
-}
-
-.explained__step span {
+.explained__count {
+    margin-right: 6px;
     color: var(--nn-ink);
-}
-
-.explained__step[aria-current="step"] {
-    --crystal-edge: var(--nn-active);
-    font-weight: 700;
-}
-
-/* High contrast: the step you are on in yellow, like the chosen map of the quiz. */
-.a11y-high-contrast #root .explained__step[aria-current="step"],
-.a11y-high-contrast #root .explained__step[aria-current="step"] * {
-    color: #000000 !important;
-}
-
-.a11y-high-contrast #root .explained__step[aria-current="step"] * {
-    background: transparent !important;
-}
-
-.a11y-high-contrast #root .explained__step[aria-current="step"]::after {
-    background: #ffd800 !important;
+    font-size: 0.85rem;
+    font-weight: 400;
 }
 
 .explained__text {
     max-width: 560px;
     min-height: 3em;
-    margin: 0 auto;
-    text-align: center;
+    margin: -12px 0 0;
 }
 
+/* The sentence as plain text. In the first step a line under each token shows where the model cuts it; the last
+   token always has its line, the answer comes after it. */
 .explained__sentence {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    gap: 4px 0.55em;
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.explained__sentence span,
+.explained__answer {
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 5px;
+}
+
+.explained__sentence.is-split span {
+    text-decoration-color: var(--nn-line);
+}
+
+.explained__sentence .is-last,
+.explained__sentence.is-split .is-last {
+    text-decoration-color: var(--nn-active);
+}
+
+.explained__answer {
+    text-decoration-color: var(--nn-feature);
+}
+
+/* Every stage has a picture of the same height and its caption under it, so the captions line up. */
+.explained__pipeline {
+    display: flex;
     align-items: flex-start;
-    gap: 6px;
+    justify-content: center;
+    gap: 20px;
 }
 
-.explained__token {
-    --crystal-edge: var(--nn-line);
-    --crystal-face: transparent;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 8px;
-    font-size: 0.9rem;
-}
-
-.explained__token.is-last {
-    --crystal-edge: var(--nn-active);
-}
-
-.explained__token.is-answer {
-    --crystal-edge: var(--nn-feature);
-    font-weight: 700;
-}
-
-/* An embedding: each number as a bar, its length the value. */
-.explained__embedding {
+.explained__stage {
     display: grid;
-    gap: 2px;
-    justify-items: start;
-    width: 18px;
+    grid-template-rows: 150px auto;
+    align-items: center;
+    justify-items: center;
+    gap: 8px;
+    margin: 0;
+    opacity: 0.3;
 }
 
-.explained__embedding span {
-    width: calc(3px + var(--value) * 15px);
-    height: 4px;
-    background: var(--nn-active);
+.explained__stage.is-active {
+    opacity: 1;
 }
 
-.a11y-high-contrast #root .explained__embedding span {
-    background: #ffd800 !important;
+.explained__stage figcaption {
+    color: var(--nn-ink);
+    font-family: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size: 0.75rem;
 }
 
-.explained__network {
-    display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
+/* High contrast keeps everything at full strength: the caption of the active stage turns yellow instead. */
+.a11y-high-contrast #root .explained__stage.is-active figcaption,
+.a11y-high-contrast #root .explained__stage.is-active figcaption * {
+    color: #ffd800 !important;
 }
 
-.explained__weight {
-    stroke: var(--nn-line);
-    stroke-width: 1;
-    stroke-opacity: calc(var(--weight) * 0.6);
+.explained__arrow {
+    margin-top: 58px;
+    color: var(--nn-line);
+    font-size: 1.4rem;
 }
 
-.explained__network:is(.is-step-2, .is-step-3, .is-step-4) .explained__weight {
-    stroke: var(--nn-active);
+/* A vector: a column of numbers between two brackets. */
+.explained__vector {
+    margin: 0;
+    padding: 4px 10px;
+    border-right: 2px solid var(--nn-line);
+    border-left: 2px solid var(--nn-line);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.55;
+    list-style: none;
+    text-align: right;
 }
 
-.explained__backdrop {
-    fill: var(--nn-surface);
+.explained__layers {
+    display: flex;
+    gap: 12px;
 }
 
-.explained__node {
-    fill: var(--nn-active);
-    fill-opacity: var(--level);
-    stroke: var(--nn-line);
-    stroke-width: 1;
+.explained__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 14px);
+    gap: 4px;
 }
 
-.explained__node.is-hidden {
-    stroke-opacity: 0.3;
+.explained__cell {
+    width: 14px;
+    height: 14px;
+    outline: 1px solid color-mix(in srgb, var(--nn-line) 60%, transparent);
+    outline-offset: -1px;
+    background: color-mix(in srgb, var(--nn-active) calc(var(--level) * 100%), transparent);
 }
 
-.explained__node.is-feature {
-    fill: var(--nn-feature);
-    fill-opacity: 1;
-    stroke: var(--nn-feature);
+.explained__cell.is-feature {
+    outline-color: var(--nn-feature);
+    background: var(--nn-feature);
     filter: drop-shadow(0 0 3px var(--nn-feature));
 }
 
-.explained__feature-label line {
-    stroke: var(--nn-feature);
+.explained__feature {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--nn-ink);
+    font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
 }
 
-.explained__feature-label text,
-.explained__output text {
-    fill: currentColor;
-    font-size: 14px;
+.explained__feature::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    background: var(--nn-feature);
+}
+
+.explained__prediction {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* A token, its bar and the percentage right after it; the row keeps room for the longest bar. */
+.explained__prediction li {
+    display: flex;
+    align-items: center;
+    width: 10.5em;
+    font-size: 0.85rem;
+    text-align: left;
+}
+
+.explained__token {
+    width: 3.6em;
     font-weight: 700;
 }
 
 .explained__bar {
-    fill: var(--nn-active);
+    width: calc(var(--p) * 72px);
+    height: 10px;
+    background: var(--nn-active);
 }
 
-.explained__output .explained__percent {
-    fill: var(--nn-ink);
-    font-size: 12px;
-    font-weight: 400;
+.explained__percent {
+    margin-left: 6px;
+    color: var(--nn-ink);
+    font-size: 0.8rem;
 }
 
-.explained__axis text {
-    fill: var(--nn-ink);
-    font-family: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
-    font-size: 11px;
-    text-anchor: middle;
+/* High contrast paints every element black: the cells, bars and feature mark get their colour back. */
+.a11y-high-contrast #root .explained__cell {
+    outline: 1px solid #ffffff;
 }
 
-.explained__actions {
+.a11y-high-contrast #root .explained__cell.is-high,
+.a11y-high-contrast #root .explained__bar {
+    background: #ffd800 !important;
+}
+
+.a11y-high-contrast #root .explained__cell.is-feature {
+    background: #ffffff !important;
+}
+
+.explained__nav {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
+    align-items: center;
+    gap: 18px;
+}
+
+.explained__nav .button {
+    white-space: nowrap;
+}
+
+.explained__dots {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* A step: a small diamond in a 24px target. */
+.explained__dot {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.explained__dot::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--nn-line);
+    transform: rotate(45deg);
+}
+
+.explained__dot[aria-current="step"]::after {
+    border-color: var(--nn-active);
+    background: var(--nn-active);
+}
+
+.explained__dot:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 0;
+}
+
+.a11y-high-contrast #root .explained__dot {
+    border: 0 !important;
 }
 
 .explained__note {
     max-width: 620px;
-    margin: 14px auto 0;
+    margin: 36px auto 0;
     color: var(--nn-ink);
     font-size: 0.85rem;
     text-align: center;
 }
 
-/* The signal travels column by column; without motion it is all there at once. */
-@media (prefers-reduced-motion: no-preference) {
-    .explained__weight {
-        transition: stroke-opacity 0.4s ease;
+/* A phone: the pipeline from top to bottom. */
+@media (max-width: 560px) {
+    .explained__pipeline {
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
     }
 
-    .explained__node {
-        transition: fill-opacity 0.4s ease, stroke-opacity 0.3s ease;
+    .explained__stage {
+        grid-template-rows: auto auto;
+    }
+
+    .explained__arrow {
+        margin-top: 0;
+        transform: rotate(90deg);
+    }
+
+    /* The dots on a row of their own above the buttons. */
+    .explained__nav {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px 18px;
+    }
+
+    .explained__dots {
+        order: -1;
+        justify-content: center;
+        width: 100%;
+    }
+}
+
+/* The stages fade, the layers light up one after another; without motion it is all there at once. */
+@media (prefers-reduced-motion: no-preference) {
+    .explained__stage {
+        transition: opacity 0.3s ease;
+    }
+
+    .explained__cell {
+        transition: background-color 0.4s ease;
+    }
+
+    .explained__bar {
+        transition: width 0.4s ease;
     }
 }
