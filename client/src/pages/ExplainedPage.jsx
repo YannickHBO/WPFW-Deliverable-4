@@ -25,6 +25,7 @@ const SENTENCES = [
     id: 'legs',
     label: ['Legs', 'Poten'],
     text: 'The number of legs on the animal that spins webs is',
+    reads: ['The number of legs on an ', 'ant', ' is …'],
     tokens: ['The', 'number', 'of', 'legs', 'on', 'the', 'animal', 'that', 'spins', 'webs', 'is'],
     outputs: ['8', 'eight', '6', 'six'],
     probabilities: { base: [0.68, 0.17, 0.09, 0.03], swapped: [0.06, 0.02, 0.7, 0.17] },
@@ -43,6 +44,7 @@ const SENTENCES = [
     id: 'dallas',
     label: ['Dallas', 'Dallas'],
     text: 'Fact: the capital of the state containing Dallas is',
+    reads: ['Fact: the capital of ', 'California', ' is …'],
     tokens: ['Fact', ':', 'the', 'capital', 'of', 'the', 'state', 'containing', 'Dallas', 'is'],
     outputs: ['Austin', 'Houston', 'Sacramento', 'Texas'],
     probabilities: { base: [0.71, 0.09, 0.02, 0.1], swapped: [0.04, 0.02, 0.74, 0.05] },
@@ -61,6 +63,7 @@ const SENTENCES = [
     id: 'small',
     label: ['Small', 'Klein'],
     text: 'The opposite of "small" is "',
+    reads: ['A ', 'synonym', ' of "small" is "…'],
     tokens: ['The', 'opposite', 'of', '"', 'small', '"', 'is', '"'],
     outputs: ['big', 'large', 'little', 'tiny'],
     probabilities: { base: [0.64, 0.27, 0.02, 0.01], swapped: [0.03, 0.02, 0.61, 0.24] },
@@ -346,6 +349,11 @@ export default function ExplainedPage() {
       {/* The sentence the model finishes, in one line: in the diagram its tokens stand below each other. */}
       <p className="page-intro" lang="en">
         <span key={sentence.id} className="explained__caption-text">{sentence.text}{sentence.text.endsWith('"') ? '' : ' '}…</span>
+      </p>
+      {/* With the feature replaced the words stay the same, but the model goes on as if it read this. Always there, so
+          the page doesn't move; it only shows itself. */}
+      <p className={`page-intro explained__reads${swapped ? ' is-shown' : ''}`} aria-hidden={!swapped}>
+        {t('reads as', 'leest als')}: <span lang="en">{sentence.reads[0]}<strong>{sentence.reads[1]}</strong>{sentence.reads[2]}</span>
       </p>
 
       <section className="explained">

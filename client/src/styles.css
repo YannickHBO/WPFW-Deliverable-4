@@ -6089,6 +6089,24 @@ body.theme-dark .explained-page {
     animation: explained-fade 0.4s ease; /* another sentence fades in */
 }
 
+/* How the model reads the sentence once its feature is replaced, under the real one. Hidden it keeps its room; the
+   visibility (late on the way out) also hides it in high contrast, where opacity is forced to 1. */
+.explained__reads {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+}
+
+.explained__reads.is-shown {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.4s ease, visibility 0s;
+}
+
+.explained__reads strong {
+    color: var(--nn-feature);
+}
+
 /* The sentences: words like the steps, the chosen one underlined. */
 .explained__sentences {
     display: flex;
