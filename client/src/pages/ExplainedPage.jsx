@@ -147,16 +147,16 @@ const WIDE = {
   width: 960, height: 400, font: 16, label: 12, output: 14,
   tokenX: 120, rowTop: 44, rowGap: 30, rows: 11,
   strip: { x: 132, cells: 8, size: 7, gap: 1 }, columnGap: 66,
-  layers: 4, featureLayer: 2, patterns: [[0, 2, 3, 6], [1, 2, 5, 6]], radius: 8,
-  out: { x: 750, top: 140, gap: 40, labelX: 766, barX: 862, barDy: -3, barMax: 56, percentX: 958, percentDy: 0 },
+  layers: 4, featureLayer: 2, patterns: [[0, 2, 3, 6], [1, 2, 5, 6]],
+  out: { x: 750, top: 140, gap: 40, marker: 10, labelX: 768, barX: 860, barDy: -3, barMax: 64, percentX: 958, percentDy: 0 },
   particles: 30
 };
 const NARROW = {
   width: 400, height: 420, font: 14, label: 13, output: 11,
   tokenX: 90, rowTop: 44, rowGap: 30, rows: 11,
   strip: { x: 98, cells: 6, size: 5, gap: 1 }, columnGap: 16,
-  layers: 3, featureLayer: 1, patterns: [[0, 2, 4], [1, 2, 5]], radius: 6,
-  out: { x: 314, top: 130, gap: 56, labelX: 326, barX: 326, barDy: 10, barMax: 44, percentX: 398, percentDy: 13 },
+  layers: 3, featureLayer: 1, patterns: [[0, 2, 4], [1, 2, 5]],
+  out: { x: 312, top: 130, gap: 56, marker: 8, labelX: 326, barX: 326, barDy: 10, barMax: 44, percentX: 398, percentDy: 13 },
   narrow: true,
   particles: 20
 };
@@ -212,7 +212,7 @@ function build(g, sentence) {
   // From the last token's final numbers to the possible next tokens.
   edges.push(sentence.outputs.map((_, index) => ({
     from: last, to: index, weight: 0.4, attention: false,
-    x1: columnX(g.layers) + stripWidth + 2, y1: rowY(last), x2: g.out.x - g.radius - 2, y2: outputY(index)
+    x1: columnX(g.layers) + stripWidth + 2, y1: rowY(last), x2: g.out.x - 2, y2: outputY(index)
   })));
 
   // The dots: more of them on the stronger lines.
@@ -499,7 +499,9 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
   const { best, line: answerLine, text: answerText } = answerAt(sentence, time, swap, swapTime);
   const answerY = rowY(sentence.tokens.length) + 4;
   const bottom = outputY(sentence.outputs.length - 1);
-  const curve = `M ${g.out.x} ${bottom + g.radius + 6} C ${g.out.x} ${g.height - 6}, ${g.tokenX + 120} ${g.height - 6}, ${g.tokenX + 10} ${answerY}`;
+  // The answer's line starts under the list, not at its last token.
+  const start = g.out.x + g.out.marker / 2;
+  const curve = `M ${start} ${bottom + g.out.marker / 2 + 18} C ${start} ${g.height - 6}, ${g.tokenX + 120} ${g.height - 6}, ${g.tokenX + 10} ${answerY}`;
 
   // The dots: per window of a clock, the dots of one set of lines. Only forward: rewinding shows none.
   const windows = moving ? [
@@ -531,7 +533,7 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
     !g.narrow && { text: t('tokens', 'tokens'), x: g.tokenX, anchor: 'end' },
     g.narrow ? { text: 'embedding', x: g.strip.x + stripWidth / 2, anchor: 'middle' } : { text: 'embedding', x: g.strip.x, anchor: 'start' },
     { text: t('layers', 'lagen'), x: (columnX(1) + columnX(layerCount) + stripWidth) / 2, anchor: 'middle' },
-    { text: t('prediction', 'voorspelling'), x: g.out.percentX, anchor: 'end' }
+    { text: t('prediction', 'voorspelling'), x: g.out.x, anchor: 'start' }
   ];
 
   /** One token's strip in one column: an outline per number, filled by its value (aqua above zero, grey below). */
@@ -676,16 +678,17 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
           const chance = probability(index);
           return (
             <g key={token}>
-              <circle
+              <rect
                 className="explained__node"
-                cx={g.out.x}
-                cy={y}
-                r={g.radius}
-                fillOpacity={bars * (0.1 + 0.9 * chance / 0.7)}
+                x={g.out.x}
+                y={y - g.out.marker / 2}
+                width={g.out.marker}
+                height={g.out.marker}
+                fillOpacity={bars * chance}
                 strokeOpacity={0.9 * outputsShown}
               />
               <text
-                className="explained__output"
+                className={`explained__output${index === best ? ' is-winner' : ''}`}
                 x={g.out.labelX}
                 y={y}
                 dy="0.35em"
@@ -695,11 +698,20 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
               >
                 {token}
               </text>
+              {/* The track is 100%, so a bar shows the real share. */}
+              <rect
+                className="explained__track"
+                x={g.out.barX}
+                y={y + g.out.barDy}
+                width={g.out.barMax}
+                height={6}
+                fillOpacity={outputsShown}
+              />
               <rect
                 className={`explained__bar${index === best ? ' is-winner' : ''}`}
                 x={g.out.barX}
                 y={y + g.out.barDy}
-                width={Math.max(0, g.out.barMax * Math.min(1, chance / 0.7) * bars)}
+                width={Math.max(0, g.out.barMax * chance * bars)}
                 height={6}
               />
               <text
@@ -716,16 +728,21 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
             </g>
           );
         })}
-        {/* The four shown are only the likeliest: the model gives every token it knows a probability. */}
+        {/* The four shown are only the likeliest: the model gives every token it knows a probability. A heading over the
+            list, on two lines on a phone. */}
         <text
           className="explained__percent"
-          x={g.out.percentX}
-          y={outputY(0) - g.out.gap / 2 - 4}
-          textAnchor="end"
+          x={g.out.x}
+          y={outputY(0) - (g.narrow ? 38 : 26)}
           fontSize={g.label - 1}
           fillOpacity={outputsShown}
         >
-          {t('top 4 of ~100,000', 'top 4 van ~100.000')}
+          {g.narrow ? (
+            <>
+              <tspan x={g.out.x}>{t('top 4 of', 'top 4 van')}</tspan>
+              <tspan x={g.out.x} dy="1.2em">~{t('100,000', '100.000')}</tspan>
+            </>
+          ) : t('top 4 of ~100,000', 'top 4 van ~100.000')}
         </text>
 
         <path className="explained__curve" d={curve} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - answerLine} />

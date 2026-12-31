@@ -6333,6 +6333,16 @@ body.theme-dark .explained__titlebar {
     fill: var(--nn-active);
 }
 
+.explained__track {
+    fill: var(--nn-line);
+    fill-opacity: 0.2;
+}
+
+.explained__diagram .explained__output.is-winner {
+    fill: var(--nn-active);
+    font-weight: 700;
+}
+
 .explained__curve {
     fill: none;
     stroke: var(--nn-active);
