@@ -276,6 +276,13 @@ function answerAt(sentence, time, swap, swapTime) {
   };
 }
 
+/** The text of a caption, for counting its words. */
+function textOf(node) {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  return node?.props ? textOf(node.props.children) : '';
+}
+
 const phaseAt = (time) => Math.max(0, START.findLastIndex((start) => time >= start));
 
 /* Media queries and the site's own "no animations" setting, read without effects. */
@@ -350,20 +357,32 @@ export default function ExplainedPage() {
   const phase = phaseAt(time);
   const rewinding = time > target;
   const shown = rewinding ? phaseAt(target) : phase; // caption and button already follow where it is going back to
-  const progress = ramp(time, START[phase], END[phase] - START[phase] - 200);
   const swapped = swap.to === 'swapped';
   const [first, second] = sentence.features;
-  const captionRef = useRef(null);
 
-  // At the end of a step: the time to read its caption, less the time it was already on screen while the step played.
+  // Playing by itself, each step waits at its end until its caption can be read: the reading time, less the time the
+  // caption was already on screen while the step played. The wait has a clock of its own, so the step's underline
+  // fills over the step and its wait together.
+  const waits = PHASES.map((item, step) => Math.max(
+    MIN_WAIT,
+    textOf(t(...item.text(sentence))).trim().split(/\s+/).length * READING - (END[step] - START[step])
+  ));
+  const [hold, setHold] = useState({ step: -1, length: 0 });
+  const [held, resetHeld] = useClock(hold.length, 0, false, { restart: hold });
   useEffect(() => {
-    if (!auto || time !== target || target >= END[FEATURE] - 1) return undefined;
+    if (!auto || time !== target || target >= END[FEATURE] - 1) return;
     const step = phaseAt(target);
-    const words = captionRef.current?.textContent.trim().split(/\s+/).length ?? 0;
-    const wait = Math.max(MIN_WAIT, words * READING - (END[step] - START[step]));
-    const timer = setTimeout(() => setTarget(END[step + 1] - 1), wait);
-    return () => clearTimeout(timer);
-  }, [auto, time, target]);
+    if (hold.step === step) return;
+    resetHeld(0);
+    setHold({ step, length: waits[step] });
+  }, [auto, time, target, hold.step, waits, resetHeld]);
+  useEffect(() => {
+    if (auto && hold.step >= 0 && held >= hold.length) setTarget(END[hold.step + 1] - 1);
+  }, [auto, hold, held]);
+  const playing = auto && phase < FEATURE && !rewinding;
+  const progress = playing
+    ? clamp((time - START[phase] + (hold.step === phase ? held : 0)) / (END[phase] - START[phase] + waits[phase]))
+    : ramp(time, START[phase], END[phase] - START[phase] - 200);
 
   /** Another sentence starts from the beginning, and plays by itself again. */
   function choose(index) {
@@ -374,6 +393,7 @@ export default function ExplainedPage() {
     resetTime(noMotion ? END[0] - 1 : -500);
     setTarget(END[0] - 1);
     setAuto(!noMotion);
+    setHold({ step: -1, length: 0 });
   }
 
   /** To the end of a step: further plays it, back rewinds. Before the feature, a swapped feature quietly goes back. */
@@ -382,6 +402,7 @@ export default function ExplainedPage() {
       setSwap({ from: 'swapped', to: 'base', quiet: true });
       resetSwap(0);
     }
+    setHold({ step: -1, length: 0 }); // "Next" skips the wait
     setTarget(END[to] - 1);
   }
 
@@ -437,7 +458,7 @@ export default function ExplainedPage() {
           {[...PHASES.map((item) => item.text(sentence)), sentence.swapped].map((text, index) => (
             <span key={index} className="explained__caption-sizer" aria-hidden="true">{t(...text)}</span>
           ))}
-          <span ref={captionRef} key={`${sentence.id}-${told}-${swapped}`} className="explained__caption-text">
+          <span key={`${sentence.id}-${told}-${swapped}`} className="explained__caption-text">
             {t(...caption)}
           </span>
         </p>
