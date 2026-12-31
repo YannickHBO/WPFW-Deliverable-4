@@ -6050,13 +6050,15 @@ body.theme-dark .nav-menu[data-crystal] {
 }
 
 /* ---- /explained: one sentence through a toy language model (ExplainedPage.jsx) ---- */
-/* The colours, from the chart palette of each theme: grey for what is there, aqua for what is active, violet for the
-   one feature the last step is about. */
+/* The colours, from the chart palette of each theme: grey for what is there, aqua for the signal, violet for the one
+   feature "Look inside" is about. The surface is the page colour, as a halo behind the feature's name. */
 .explained-page {
+    max-width: 980px;
     --nn-ink: #475569;
     --nn-line: #94a3b8;
     --nn-active: #00b894;
     --nn-feature: #6a4ce2;
+    --nn-surface: #eef2f6;
 }
 
 body.theme-dark .explained-page {
@@ -6064,6 +6066,7 @@ body.theme-dark .explained-page {
     --nn-line: #64748b;
     --nn-active: #00a888;
     --nn-feature: #9887ef;
+    --nn-surface: #1b242e;
 }
 
 .a11y-high-contrast #root .explained-page {
@@ -6071,309 +6074,182 @@ body.theme-dark .explained-page {
     --nn-line: #ffffff;
     --nn-active: #ffd800;
     --nn-feature: #ffffff;
+    --nn-surface: #000000;
 }
 
 .explained {
-    display: grid;
-    justify-items: center;
-    gap: 24px;
-    margin-top: 40px;
-    text-align: center;
+    margin-top: 32px;
 }
 
-.explained__title {
-    margin: 0;
-    font-size: 1.3rem;
+.explained__diagram {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
 }
 
-.explained__count {
-    margin-right: 6px;
-    color: var(--nn-ink);
-    font-size: 0.85rem;
-    font-weight: 400;
+.explained__diagram text {
+    fill: var(--nn-ink);
 }
 
-.explained__text {
-    max-width: 560px;
-    min-height: 3em;
-    margin: -12px 0 0;
+.explained__diagram .explained__token,
+.explained__diagram .explained__output {
+    fill: currentColor;
 }
 
-/* The sentence as plain text. In the first step a line under each token shows where the model cuts it; the last
-   token always has its line, the answer comes after it. */
-.explained__sentence {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px 0.55em;
-    margin: 0;
-    font-size: 1.05rem;
+.explained__diagram .explained__label,
+.explained__diagram .explained__percent {
+    font-family: Verdana, Geneva, sans-serif;
 }
 
-.explained__sentence span,
-.explained__answer {
-    text-decoration: underline 2px transparent;
-    text-underline-offset: 5px;
+.explained__diagram .explained__label.is-current {
+    fill: var(--nn-active);
 }
 
-.explained__sentence.is-split span {
-    text-decoration-color: var(--nn-line);
+.explained__edges {
+    stroke: var(--nn-line);
+    stroke-width: 0.8;
+    transition: opacity 0.4s ease;
 }
 
-.explained__sentence .is-last,
-.explained__sentence.is-split .is-last {
-    text-decoration-color: var(--nn-active);
-}
-
-.explained__answer {
-    text-decoration-color: var(--nn-feature);
-}
-
-/* Every stage has a picture of the same height and its caption under it, so the captions line up. */
-.explained__pipeline {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 20px;
-}
-
-.explained__stage {
-    display: grid;
-    grid-template-rows: 150px auto;
-    align-items: center;
-    justify-items: center;
-    gap: 8px;
-    margin: 0;
+.explained__edges.is-dim {
     opacity: 0.3;
 }
 
-.explained__stage.is-active {
-    opacity: 1;
-}
-
-.explained__stage figcaption {
-    color: var(--nn-ink);
-    font-family: Verdana, 'Segoe UI', Roboto, Arial, sans-serif;
-    font-size: 0.75rem;
-}
-
-/* High contrast keeps everything at full strength: the caption of the active stage turns yellow instead. */
-.a11y-high-contrast #root .explained__stage.is-active figcaption,
-.a11y-high-contrast #root .explained__stage.is-active figcaption * {
-    color: #ffd800 !important;
-}
-
-.explained__arrow {
-    margin-top: 58px;
-    color: var(--nn-line);
-    font-size: 1.4rem;
-}
-
-/* A vector: a column of numbers between two brackets. */
-.explained__vector {
-    margin: 0;
-    padding: 4px 10px;
-    border-right: 2px solid var(--nn-line);
-    border-left: 2px solid var(--nn-line);
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.55;
-    list-style: none;
-    text-align: right;
-}
-
-.explained__layers {
-    display: flex;
-    gap: 12px;
-}
-
-.explained__grid {
-    display: grid;
-    grid-template-columns: repeat(3, 14px);
-    gap: 4px;
-}
-
 .explained__cell {
-    width: 14px;
-    height: 14px;
-    outline: 1px solid color-mix(in srgb, var(--nn-line) 60%, transparent);
-    outline-offset: -1px;
-    background: color-mix(in srgb, var(--nn-active) calc(var(--level) * 100%), transparent);
+    stroke: var(--nn-line);
+    stroke-width: 0.6;
 }
 
-.explained__cell.is-feature {
-    outline-color: var(--nn-feature);
-    background: var(--nn-feature);
-    filter: drop-shadow(0 0 3px var(--nn-feature));
+.explained__cell.is-positive {
+    fill: var(--nn-active);
+}
+
+.explained__cell.is-negative {
+    fill: var(--nn-ink);
+}
+
+.explained__node {
+    fill: var(--nn-active);
+    stroke: var(--nn-line);
+    stroke-width: 1;
+}
+
+.explained__particle {
+    fill: var(--nn-active);
 }
 
 .explained__feature {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--nn-ink);
-    font-family: 'Courier Prime', 'Courier New', Courier, monospace;
-    font-size: 0.9rem;
-    font-weight: 700;
+    fill: var(--nn-feature);
 }
 
-.explained__feature::before {
-    content: "";
-    width: 9px;
-    height: 9px;
-    background: var(--nn-feature);
+.explained__ring {
+    fill: none;
+    stroke: var(--nn-feature);
+    stroke-width: 1.5;
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--nn-feature) 45%, transparent));
 }
 
-.explained__prediction {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-/* A token, its bar and the percentage right after it; the row keeps room for the longest bar. */
-.explained__prediction li {
-    display: flex;
-    align-items: center;
-    width: 10.5em;
-    font-size: 0.85rem;
-    text-align: left;
-}
-
-.explained__token {
-    width: 3.6em;
-    font-weight: 700;
+.explained__diagram .explained__feature-name {
+    fill: var(--nn-feature);
+    stroke: var(--nn-surface);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font-family: Verdana, Geneva, sans-serif;
 }
 
 .explained__bar {
-    width: calc(var(--p) * 72px);
-    height: 10px;
-    background: var(--nn-active);
+    fill: var(--nn-line);
 }
 
-.explained__percent {
-    margin-left: 6px;
-    color: var(--nn-ink);
-    font-size: 0.8rem;
+.explained__bar.is-winner {
+    fill: var(--nn-active);
 }
 
-/* High contrast paints every element black: the cells, bars and feature mark get their colour back. */
-.a11y-high-contrast #root .explained__cell {
-    outline: 1px solid #ffffff;
+.explained__curve {
+    fill: none;
+    stroke: var(--nn-active);
+    stroke-width: 1.2;
 }
 
-.a11y-high-contrast #root .explained__cell.is-high,
-.a11y-high-contrast #root .explained__bar {
-    background: #ffd800 !important;
+.explained__diagram .explained__answer {
+    fill: var(--nn-active);
+    font-weight: 700;
 }
 
-.a11y-high-contrast #root .explained__cell.is-feature {
-    background: #ffffff !important;
+.explained__caption {
+    max-width: 620px;
+    min-height: 3.2em;
+    margin: 16px auto 0;
 }
 
-.explained__nav {
+.explained__controls {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
-    gap: 18px;
+    gap: 12px 28px;
+    margin-top: 12px;
 }
 
-.explained__nav .button {
-    white-space: nowrap;
-}
-
-.explained__dots {
+.explained__steps {
     display: flex;
-    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 16px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-/* A step: a small diamond in a 24px target. */
-.explained__dot {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
+/* A step is a word; the line under it fills up while it plays. */
+.explained__step {
+    position: relative;
+    padding: 8px 0;
     border: 0;
     background: none;
+    color: var(--nn-ink);
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 0.8rem;
     cursor: pointer;
 }
 
-.explained__dot::after {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border: 1px solid var(--nn-line);
-    transform: rotate(45deg);
-}
-
-.explained__dot[aria-current="step"]::after {
-    border-color: var(--nn-active);
+.explained__step::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3px;
+    height: 2px;
     background: var(--nn-active);
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
 }
 
-.explained__dot:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 0;
+.explained__step:hover,
+.explained__step[aria-current] {
+    color: inherit;
 }
 
-.a11y-high-contrast #root .explained__dot {
+.a11y-high-contrast #root .explained__step {
     border: 0 !important;
+}
+
+.a11y-high-contrast #root .explained__step[aria-current] {
+    color: #ffd800 !important;
 }
 
 .explained__note {
     max-width: 620px;
-    margin: 36px auto 0;
+    margin: 40px auto 0;
     color: var(--nn-ink);
-    font-size: 0.85rem;
-    text-align: center;
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 0.75rem;
 }
 
-/* A phone: the pipeline from top to bottom. */
-@media (max-width: 560px) {
-    .explained__pipeline {
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .explained__stage {
-        grid-template-rows: auto auto;
-    }
-
-    .explained__arrow {
-        margin-top: 0;
-        transform: rotate(90deg);
-    }
-
-    /* The dots on a row of their own above the buttons. */
-    .explained__nav {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 10px 18px;
-    }
-
-    .explained__dots {
-        order: -1;
-        justify-content: center;
-        width: 100%;
-    }
-}
-
-/* The stages fade, the layers light up one after another; without motion it is all there at once. */
-@media (prefers-reduced-motion: no-preference) {
-    .explained__stage {
-        transition: opacity 0.3s ease;
-    }
-
-    .explained__cell {
-        transition: background-color 0.4s ease;
-    }
-
-    .explained__bar {
-        transition: width 0.4s ease;
+@media (prefers-reduced-motion: reduce) {
+    .explained__edges {
+        transition: none;
     }
 }
