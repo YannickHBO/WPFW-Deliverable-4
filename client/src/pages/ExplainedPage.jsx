@@ -24,6 +24,7 @@ const SENTENCES = [
   {
     id: 'legs',
     label: ['Legs', 'Poten'],
+    text: 'The number of legs on the animal that spins webs is',
     tokens: ['The', 'number', 'of', 'legs', 'on', 'the', 'animal', 'that', 'spins', 'webs', 'is'],
     outputs: ['8', 'eight', '6', 'six'],
     probabilities: { base: [0.68, 0.17, 0.09, 0.03], swapped: [0.06, 0.02, 0.7, 0.17] },
@@ -41,6 +42,7 @@ const SENTENCES = [
   {
     id: 'dallas',
     label: ['Dallas', 'Dallas'],
+    text: 'Fact: the capital of the state containing Dallas is',
     tokens: ['Fact', ':', 'the', 'capital', 'of', 'the', 'state', 'containing', 'Dallas', 'is'],
     outputs: ['Austin', 'Houston', 'Sacramento', 'Texas'],
     probabilities: { base: [0.71, 0.09, 0.02, 0.1], swapped: [0.04, 0.02, 0.74, 0.05] },
@@ -58,6 +60,7 @@ const SENTENCES = [
   {
     id: 'small',
     label: ['Small', 'Klein'],
+    text: 'The opposite of "small" is "',
     tokens: ['The', 'opposite', 'of', '"', 'small', '"', 'is', '"'],
     outputs: ['big', 'large', 'little', 'tiny'],
     probabilities: { base: [0.64, 0.27, 0.02, 0.01], swapped: [0.03, 0.02, 0.61, 0.24] },
@@ -333,15 +336,16 @@ export default function ExplainedPage() {
 
   const action = shown < 3 ? { label: t('Next', 'Volgende'), onClick: () => go(shown + 1) }
     : shown === 3 ? { label: t('Look inside', 'Kijk erin'), onClick: () => go(FEATURE) }
-      : swapped ? { label: t(`Put “${first}” back`, `Zet “${first}” terug`), onClick: toggle, pressed: true }
-        : { label: t(`Replace “${first}” with “${second}”`, `Vervang “${first}” door “${second}”`), onClick: toggle, pressed: false };
+      : swapped ? { label: t(`Back to “${first}”`, `Terug naar “${first}”`), onClick: toggle, pressed: true }
+        : { label: t(`Try “${second}”`, `Probeer “${second}”`), onClick: toggle, pressed: false };
   const caption = shown === FEATURE && swapped ? sentence.swapped : PHASES[shown].text(sentence);
 
   return (
     <main className="page-content explained-page">
       <h1>{t('Inside a language model', 'In een taalmodel')}</h1>
-      <p className="page-intro">
-        {t('A sentence, followed through a model.', 'Een zin, gevolgd door een model.')}
+      {/* The sentence the model finishes, in one line: in the diagram its tokens stand below each other. */}
+      <p className="page-intro" lang="en">
+        <span key={sentence.id} className="explained__caption-text">{sentence.text}{sentence.text.endsWith('"') ? '' : ' '}…</span>
       </p>
 
       <section className="explained">
@@ -505,8 +509,8 @@ function Diagram({ model, time, phase, swap, swapTime, focus, moving }) {
       data-focus={focus === null ? undefined : PARTS[focus]}
       role="img"
       aria-label={t(
-        `Diagram: "${sentence.tokens.join(' ')}" becomes numbers, flows through layers of points and comes out as probabilities for the next token.`,
-        `Diagram: "${sentence.tokens.join(' ')}" wordt getallen, stroomt door lagen van punten en komt eruit als kansen voor het volgende token.`
+        `Diagram: "${sentence.text}" becomes numbers, flows through layers of points and comes out as probabilities for the next token.`,
+        `Diagram: "${sentence.text}" wordt getallen, stroomt door lagen van punten en komt eruit als kansen voor het volgende token.`
       )}
     >
       {labels.map((label, index) => label && (
